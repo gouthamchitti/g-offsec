@@ -1,0 +1,731 @@
+<h1 id="part-e--command-and-control-and-exfiltration-part">Part E —
+Command-and-Control and Exfiltration </h1>
+<p><span class="pn">Hunts HH-22 to HH-26</span></p>
+<h2 id="hh-22--beaconing-detection-pb">HH-22 · Beaconing Detection
+</h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Command and Control
+| T1071 · T1573 · T1008 | Network · Proxy | Intermediate | Weekly |
+HH-20, HH-23, HH-24 | </p>
+<p> Detect the regular, machine-like "check-ins" of an implant to
+its command-and-control server, which stand out from human web browsing
+by their rhythm even when the destination looks benign. </p>
+<p> A compromised host is beaconing to a C2 server at regular
+intervals (with some jitter), producing connections to one destination
+that are unusually periodic, similar in size, and sustained over time —
+unlike the irregular pattern of human activity. </p>
+<p> <strong>T1071</strong> Application Layer Protocol ·
+<strong>T1573</strong> Encrypted Channel · <strong>T1008</strong>
+Fallback Channels. Beaconing is a <em>behavioural</em> signal (timing
+regularity), which is why it sits high on the Pyramid of Pain and
+survives IP/domain changes. </p>
+<p> Network connection/flow records or proxy logs with source,
+destination, timestamp and bytes; enough history (days) to see
+periodicity; enrichment for domain age/reputation. </p>
+<p> [Hypothesis: an implant is beaconing]</p>
+<p>[Per source→destination pair, compute interval regularity + size
+similarity]</p>
+<p>[Any strongly periodic pairs?] [None: record assurance]</p>
+<p>[Filter legitimate periodic traffic (updates, telemetry,
+sync)]</p>
+<p>[Suspicious beacon remains?] [Benign periodic app: baseline
+it]</p>
+<p>[Pivot: destination reputation, the process, the host]</p>
+<p>[Malicious C2?] [Benign: tune]</p>
+<p>[Hand to IR-23 · detection + block infrastructure] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>For each source→destination pair over several days, gather
+connection timestamps and byte sizes</td>
+<td>NDR/proxy</td>
+<td>Pair series</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Compute interval regularity (low variance / high periodicity) and
+byte-size consistency; rank the most beacon-like pairs</td>
+<td>Analytics</td>
+<td>Beacon candidates</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude known periodic services (software updates, telemetry, sync,
+monitoring)</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Enrich the destination (age, reputation, category) and identify the
+process on the host making the connections</td>
+<td>Intel/EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm C2. Raise IR-23</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for periodic beaconing; block the infrastructure</td>
+<td>Detection eng.</td>
+<td>Rule + block</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>network_flow
+| summarize times=make_list(time), bytes=make_list(out_bytes), n=count() by src_ip, dst
+| where n &gt;= 12
+| extend intervals = series_delta(times)
+| extend regularity = stdev(intervals)/avg(intervals)      // lower = more beacon-like
+| where regularity &lt; 0.2 and stdev(bytes)/avg(bytes) &lt; 0.3
+| project src_ip, dst, n, regularity
+| sort by regularity asc</code></pre>
+<p>Jitter widens the interval spread, so treat "regularity" as a ranking
+signal, not a hard cutoff. </p>
+<p> Pivot to the destination's reputation and age (newly
+registered? HH-24), the process making the connections (EDR — is it a
+LOLBin? HH-03), the host's other activity, and estate-wide contacts to
+the same infrastructure. </p>
+<p> Software update checks, cloud sync, telemetry,
+monitoring agents and NTP are all periodic. Baseline these destinations;
+genuine C2 beacons to unknown/low-reputation destinations from
+unexpected processes are the leads. </p>
+<p> <strong>Outputs:</strong> beacon findings, verdicts.
+<strong>Detection:</strong> periodic-beaconing analytic plus
+infrastructure blocks. <strong>Gap:</strong> network segments or
+encrypted egress without flow/proxy visibility. </p>
+<p> <strong>Situation.</strong> Weekly beaconing hunt over 5
+days of flow.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Rank source→dest pairs by regularity</td>
+<td>Top 30 candidates</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>27 were updates/telemetry/sync</td>
+<td>3 remain</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>One host beacons every ~60 s (jittered) to a 4-day-old domain</td>
+<td>Suspicious</td>
+</tr>
+<tr>
+<td>+100 min</td>
+<td>Process is a fake <code>onedrive.exe</code>; IR-23 raised</td>
+<td>Detection + block added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A jittered C2 beacon found by timing
+analysis and blocked, with a reusable beaconing analytic. </p>
+<h2 id="hh-23--dns-tunnelling-and-dga-pb">HH-23 · DNS Tunnelling and DGA
+</h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Command and Control
+| T1071.004 · T1568.002 · T1572 | DNS | Intermediate | Weekly | HH-22,
+HH-26 | </p>
+<p> Detect command-and-control or data exfiltration hidden inside
+DNS — high-volume, high-entropy queries (tunnelling) or algorithmically
+generated domains (DGA) — which often evade web-focused controls.
+</p>
+<p> An attacker is using DNS as a covert channel: encoding data
+in long, high-entropy subdomains (tunnelling), or resolving many
+algorithmically generated domains (DGA) to reach C2. This appears as
+abnormal query length, entropy, volume, record types (TXT/NULL), or
+NXDOMAIN rates from a host. </p>
+<p> <strong>T1071.004</strong> DNS · <strong>T1568.002</strong>
+Domain Generation Algorithms · <strong>T1572</strong> Protocol
+Tunneling. </p>
+<p> DNS query logs with full query name, record type, response
+code (including NXDOMAIN), and source host; a baseline of normal DNS
+behaviour per host. </p>
+<p> [Hypothesis: C2/exfil over DNS]</p>
+<p>[Analyse query length, entropy, volume, TXT/NULL, NXDOMAIN
+rate]</p>
+<p>[Any anomalous DNS behaviour?] [None: record assurance]</p>
+<p>[Filter legitimate high-DNS services (CDNs, AV, some SaaS)]</p>
+<p>[Suspicious host/domain remains?] [Benign service: baseline
+it]</p>
+<p>[Pivot: the host, the process, the domains, data volume]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-20/IR-24 · detection + DNS controls] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather DNS queries with name, type, response code and source for the
+window</td>
+<td>DNS logs</td>
+<td>Query set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag long/high-entropy subdomains, high query volume per host to one
+domain, TXT/NULL-heavy traffic, and high NXDOMAIN rates (DGA)</td>
+<td>Analytics</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude legitimate high-DNS services (CDNs, AV telemetry, some
+SaaS)</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the host and process, the parent domain, and estimate data
+volume (tunnelling)</td>
+<td>EDR/DNS</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-20 (C2) or IR-24 (exfil)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for tunnelling/DGA; enforce DNS filtering and logging</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>dns_logs
+| extend sub = tostring(split(query,&quot;.&quot;)[0])
+| extend entropy = shannon_entropy(sub), len = strlen(query)
+| summarize q=count(), avg_len=avg(len), avg_entropy=avg(entropy),
+            txt=countif(qtype in (&quot;TXT&quot;,&quot;NULL&quot;)), nx=countif(rcode==&quot;NXDOMAIN&quot;)
+          by src_host, parent_domain=strcat_array(array_slice(split(query,&quot;.&quot;),-2,2),&quot;.&quot;)
+| where (avg_len&gt;50 and avg_entropy&gt;3.5) or q&gt;500 or txt&gt;50 or nx&gt;200</code></pre>
+<p></p>
+<p> Pivot to the querying process (EDR), the parent domain's
+reputation/age (HH-24), whether the same host also beacons over HTTP
+(HH-22), and the estimated volume (exfil? IR-24). </p>
+<p> CDNs, antivirus/telemetry, some security products and
+SaaS generate long or high-volume DNS. Baseline these parent domains;
+unknown high-entropy, high-volume, or TXT-heavy patterns are the leads.
+</p>
+<p> <strong>Outputs:</strong> DNS-tunnelling/DGA findings,
+verdicts. <strong>Detection:</strong> entropy/volume/NXDOMAIN analytics;
+enforce DNS filtering and full query logging. <strong>Gap:</strong>
+hosts bypassing internal DNS (a finding in itself). </p>
+<p> <strong>Situation.</strong> Weekly DNS hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Score hosts by DNS length/entropy/volume</td>
+<td>5 candidates</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>4 were CDN/AV telemetry</td>
+<td>1 host: long high-entropy subdomains to one domain</td>
+</tr>
+<tr>
+<td>+60 min</td>
+<td>Process is an unknown binary; ~4 MB encoded outbound</td>
+<td>Tunnelling/exfil confirmed</td>
+</tr>
+<tr>
+<td>+90 min</td>
+<td>IR-24 raised; domain blocked; DNS filtering enforced</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A DNS covert channel found by
+entropy/volume analysis and shut down. </p>
+<h2 id="hh-24--c2-over-legitimate-services-and-new-domains-pb">HH-24 ·
+C2 Over Legitimate Services and New Domains </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Command and Control
+| T1102 · T1090.004 · T1071.001 | Proxy · Network | Intermediate |
+Weekly | HH-22, HH-26 | </p>
+<p> Detect attackers hiding C2 inside trusted cloud and web
+services (a "living-off-trusted-sites" channel) or on newly registered
+domains, where reputation-based blocking alone will not catch them.
+</p>
+<p> An attacker is using legitimate services (cloud storage, code
+repos, paste sites, collaboration webhooks, serverless endpoints) or
+freshly registered domains as C2, so the destination looks trustworthy
+but the <em>usage pattern</em> is anomalous for the host or user.
+</p>
+<p> <strong>T1102</strong> Web Service ·
+<strong>T1090.004</strong> Domain Fronting · <strong>T1071.001</strong>
+Web Protocols. When the destination is trusted, hunt the anomaly in
+<em>who/what/how much/how regularly</em> rather than reputation. </p>
+<p> Proxy/web logs with URL, host, user agent, bytes and
+destination; domain-registration/age enrichment; a baseline of normal
+use of common services per host/user. </p>
+<p> [Hypothesis: C2 via trusted services / new domains]</p>
+<p>[Flag newly registered domains + anomalous use of trusted
+services]</p>
+<p>[Any anomalies?] [None: record assurance]</p>
+<p>[Filter legitimate business use of those services]</p>
+<p>[Suspicious pattern remains?] [Benign: baseline it]</p>
+<p>[Pivot: process, regularity (HH-22), data volume, user]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-23 · detection + tighten egress] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather outbound web traffic; enrich destinations with domain age and
+category</td>
+<td>Proxy/intel</td>
+<td>Enriched traffic</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag connections to newly registered domains, and anomalous use of
+trusted services (odd process, unusual API paths, machine-like
+regularity, large transfers)</td>
+<td>Baseline</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude legitimate business use of those services</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the process and user; check regularity (HH-22) and data
+volume (HH-26)</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm C2. Raise IR-23</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for the abused pattern; tighten egress and application
+controls</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>proxy_logs
+| join kind=leftouter (domain_intel) on domain
+| where domain_age_days &lt; 14                                  // newly registered
+   or (domain in (trusted_services) and process !in (expected_process_for_service))
+   or (domain in (trusted_services) and out_bytes &gt; 5000000)  // large upload to a trusted service
+| project time, host, user, domain, url, process, out_bytes, domain_age_days</code></pre>
+<p></p>
+<p> Pivot to the process (EDR), the beacon regularity to that
+destination (HH-22), the volume of data moved (HH-26/IR-24), and the
+user's other activity. </p>
+<p> Genuine use of cloud storage, code repos and
+collaboration tools, and visits to legitimately new domains. Baseline
+per service and per user; the anomaly is <em>unusual
+process/volume/regularity</em>, not the service itself. </p>
+<p> <strong>Outputs:</strong> trusted-service C2 / new-domain
+findings, verdicts. <strong>Detection:</strong> rules for newly
+registered domains and anomalous trusted-service use; tighten egress and
+app control. <strong>Gap:</strong> TLS without inspection or SNI
+logging. </p>
+<p> <strong>Situation.</strong> Weekly hunt for C2 over trusted
+services.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Flag new domains + odd trusted-service use</td>
+<td>12 candidates</td>
+</tr>
+<tr>
+<td>+35 min</td>
+<td>10 were legitimate cloud/repo use</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+65 min</td>
+<td>A non-browser process posts regularly to a paste service</td>
+<td>Suspicious</td>
+</tr>
+<tr>
+<td>+95 min</td>
+<td>Confirmed C2 over the paste service; IR-23 raised</td>
+<td>Detection + egress control added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A living-off-trusted-sites C2 channel found
+by usage anomaly rather than reputation. </p>
+<h2 id="hh-25--data-staging-and-archiving-pb">HH-25 · Data Staging and
+Archiving </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Collection | T1074 ·
+T1560 · T1005 | Endpoint | Intermediate | Weekly | HH-12, HH-26, IR-24 |
+</p>
+<p> Catch attackers <em>before</em> exfiltration, at the staging
+step: gathering and compressing data into archives in temporary
+locations, which is the last quiet moment before data leaves. </p>
+<p> An attacker is collecting and staging data prior to
+exfiltration — creating large archives (<code>.zip</code>,
+<code>.rar</code>, <code>.7z</code>) in temp/public/staging paths, often
+with archiving tools run from unusual locations or by unusual users.
+</p>
+<p> <strong>T1074</strong> Data Staged · <strong>T1560</strong>
+Archive Collected Data · <strong>T1005</strong> Data from Local System.
+Catching staging gives you a chance to stop exfiltration entirely.
+</p>
+<p> EDR file-creation events (archive files, sizes, paths),
+process execution of archiving tools (<code>7z</code>,
+<code>winrar</code>, <code>tar</code>, PowerShell
+<code>Compress-Archive</code>), and access to file shares; a baseline of
+normal archiving. </p>
+<p> [Hypothesis: data is being staged for exfil]</p>
+<p>[Hunt large archives in temp/staging + archiving-tool
+execution]</p>
+<p>[Any candidates?] [None: record assurance]</p>
+<p>[Filter legitimate backup/admin archiving]</p>
+<p>[Suspicious staging remains?] [Benign: baseline it]</p>
+<p>[Pivot: what was archived, by whom, then watch egress]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-24 · detection + block exfil path] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query creation of large archive files in temp/public/staging paths
+and execution of archiving tools</td>
+<td>EDR</td>
+<td>Staging candidates</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude legitimate backup/admin archiving; keep unusual paths,
+users, or large aggregations from many source files</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Determine what data was gathered (source files/shares), by which
+account, and watch for the archive leaving (HH-26)</td>
+<td>EDR/DLP</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-24 and block the exfil path
+pre-emptively</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for suspicious staging; DLP rule on large archives in temp
+paths</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>union
+ (file_events | where action==&quot;create&quot; and name endswith_any (&quot;.zip&quot;,&quot;.rar&quot;,&quot;.7z&quot;,&quot;.tar&quot;,&quot;.gz&quot;) and size &gt; 50000000
+                and path has_any (&quot;\\Temp\\&quot;,&quot;\\Public\\&quot;,&quot;\\ProgramData\\&quot;,&quot;\\PerfLogs\\&quot;)),
+ (process_creation | where process in~ (&quot;7z.exe&quot;,&quot;winrar.exe&quot;,&quot;rar.exe&quot;,&quot;tar.exe&quot;) 
+                     or cmdline has &quot;Compress-Archive&quot;)
+| project time, host, user, evidence=coalesce(name,cmdline), path, size</code></pre>
+<p></p>
+<p> Pivot to the source of the staged data (which shares/files
+were read — HH-12 for credentials to reach them), the account, and the
+egress that follows (HH-26/HH-23). Blocking here can prevent the breach.
+</p>
+<p> Legitimate backups, log bundling, and users zipping
+files for sharing. Baseline by tool, path and account; large
+aggregations in temp paths by unusual users are the leads. </p>
+<p> <strong>Outputs:</strong> staging findings, verdicts.
+<strong>Detection:</strong> "large archive created in a temp/staging
+path" and archiving-tool-from-unusual-location; DLP on such archives.
+<strong>Gap:</strong> hosts without file-creation telemetry. </p>
+<p> <strong>Situation.</strong> Weekly staging hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt large archives in temp + archiving tools</td>
+<td>15 candidates</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>13 were backups/user zips</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+55 min</td>
+<td>A 3 GB <code>.7z</code> built in <code>\ProgramData\</code> from
+many file-share documents</td>
+<td>Suspicious</td>
+</tr>
+<tr>
+<td>+80 min</td>
+<td>IR-24 raised; egress blocked before upload</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Data staging caught before exfiltration,
+preventing a breach and yielding a staging detection. </p>
+<h2 id="hh-26--exfiltration-to-cloud-and-web-pb">HH-26 · Exfiltration to
+Cloud and Web </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Exfiltration |
+T1567.002 · T1048 · T1041 | Network · Proxy · DLP | Intermediate |
+Weekly | HH-23, HH-24, HH-25 | </p>
+<p> Detect data actually leaving the environment — large or
+unusual uploads to cloud storage, personal accounts, or attacker
+infrastructure — and quantify what left, feeding directly into breach
+response. </p>
+<p> An attacker (or insider) is exfiltrating data via large
+outbound transfers to cloud storage, personal webmail, file-sharing
+sites, or attacker infrastructure, seen as upload volumes and
+destinations that are abnormal for the host or user. </p>
+<p> <strong>T1567.002</strong> Exfiltration to Cloud Storage ·
+<strong>T1048</strong> Exfiltration Over Alternative Protocol ·
+<strong>T1041</strong> Exfiltration Over C2 Channel. </p>
+<p> Proxy/firewall logs with upload byte counts and
+destinations, DLP events, cloud-storage and email logs; a baseline of
+normal outbound volume per host/user. </p>
+<p> [Hypothesis: data is being exfiltrated]</p>
+<p>[Rank hosts/users by outbound volume + risky destinations]</p>
+<p>[Any abnormal uploads?] [None: record assurance]</p>
+<p>[Filter legitimate large uploads (backups, transfers)]</p>
+<p>[Suspicious exfil remains?] [Benign: baseline it]</p>
+<p>[Pivot: what data, the account, staging (HH-25), C2 (HH-22)]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-24 · detection + block + notify] </p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Aggregate outbound bytes per host/user/destination for the
+window</td>
+<td>Proxy/firewall</td>
+<td>Volume table</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag volumes far above baseline, uploads to personal
+cloud/webmail/file-sharing, and transfers to low-reputation
+destinations</td>
+<td>Baseline/intel</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude legitimate large transfers (backups, sanctioned data
+flows)</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Determine what data left (correlate with staging HH-25 and DLP), and
+the account</td>
+<td>DLP/EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm exfiltration. Raise IR-24 and block the channel</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for anomalous upload volume/destination; DLP egress
+rules</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>proxy_logs
+| summarize out=sum(out_bytes) by host, user, dst_category, domain, bin(time,1h)
+| where out &gt; 500000000                                   // &gt;500MB/hour
+   or (dst_category in (&quot;personal_cloud&quot;,&quot;webmail&quot;,&quot;filesharing&quot;) and out &gt; 50000000)
+| join kind=leftouter (user_baseline) on user
+| where out &gt; baseline_hourly_out * 5
+| project time, host, user, domain, dst_category, out</code></pre>
+<p></p>
+<p> Pivot to what was staged (HH-25), the credentials/account
+used, whether it followed C2 (HH-22) or DNS exfil (HH-23), and the data
+classification — this feeds IR-24 and the notification assessment
+(IR-39). </p>
+<p> Backups to cloud, sanctioned large data transfers, media
+uploads, and developer pushes. Baseline per host/user and per sanctioned
+destination; the anomaly is volume/destination far outside the norm.
+</p>
+<p> <strong>Outputs:</strong> exfiltration findings, volume
+and destination, verdicts. <strong>Detection:</strong> anomalous-upload
+analytics and DLP egress rules. <strong>Gap:</strong> encrypted egress
+without inspection or byte accounting. </p>
+<p> <strong>Situation.</strong> Weekly exfiltration hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Rank hosts by outbound volume</td>
+<td>6 candidates</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>4 were backups/sanctioned transfers</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+50 min</td>
+<td>A server uploaded 12 GB overnight to a personal cloud account (after
+staging, HH-25)</td>
+<td>Exfiltration</td>
+</tr>
+<tr>
+<td>+75 min</td>
+<td>IR-24 raised; channel blocked; data quantified</td>
+<td>Detection + DLP rule added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Exfiltration detected and blocked, with the
+volume quantified to drive the breach response. </p>

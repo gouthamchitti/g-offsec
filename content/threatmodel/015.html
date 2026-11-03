@@ -1,0 +1,515 @@
+<h2 id="sc-12--b2b-partner-integration-api-pb">SC-12 · B2B Partner
+Integration API </h2>
+<p> <strong>SupplyLink</strong> exposes an API for business
+partners (suppliers, logistics, resellers) to exchange orders, inventory
+and invoices machine-to-machine. Partners are semi-trusted
+organisations, not end users, and integrations are long-lived and
+high-volume. <strong>What's at stake:</strong> sensitive commercial
+data, the integrity of orders and invoices (fraud), and the risk that a
+<em>compromised partner</em> becomes a path into your systems. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | API (B2B) | Gateway
++ partner mTLS + integration services | STRIDE + API Top 10 | Orders,
+invoices, commercial data | SC-09, SC-11, SC-49 | </p>
+<p>
+<svg viewBox="0 0 710 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="190" fill="#fff"/>
+<defs><marker id="a12" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="96" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="56" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Partners
+(semi-trusted)</text>
+<rect x="114" y="26" width="150" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="189" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ
+/ B2B edge</text>
+<rect x="274" y="26" width="176" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="362" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Integration
+zone</text>
+<rect x="460" y="26" width="150" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="535" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+/ ERP zone</text>
+<rect x="620" y="26" width="82" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="661" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="18" y="90" width="80" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="58" y="107" text-anchor="middle" font-size="7">Partner
+systems</text>
+<rect x="122" y="88" width="134" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="189" y="105" text-anchor="middle" fill="#7a3d00">Gateway
+(mTLS, per-partner)</text>
+<circle cx="330" cy="82" r="20" fill="#fff" stroke="#1565a8"/><text x="330" y="85" text-anchor="middle" font-size="6.5">Orders
+svc</text>
+<circle cx="404" cy="135" r="20" fill="#fff" stroke="#1565a8"/><text x="404" y="138" text-anchor="middle" font-size="6.5">Invoicing</text>
+<line x1="476" y1="76" x2="596" y2="76" stroke="#1f7a45" stroke-width="1.3"/><line x1="476" y1="96" x2="596" y2="96" stroke="#1f7a45" stroke-width="1.3"/><text x="536" y="91" text-anchor="middle" fill="#1d7a43">ERP
+/ commercial DB</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#a12)">
+<line x1="98" y1="103" x2="120" y2="101"/><line x1="256" y1="101" x2="310" y2="86"/><line x1="330" y1="102" x2="392" y2="126"/><line x1="350" y1="82" x2="474" y2="84"/></g>
+<text x="360" y="184" text-anchor="middle" font-size="7" fill="#4a5a6e">Each
+partner is a distinct identity with least-privilege scope; a compromised
+partner must not reach beyond its own data.</text> </svg></p>
+<div class="cap">Figure SC-12: B2B API — per-partner mTLS identity and least-privilege scope contain a compromised partner.</div>
+<p> Each <strong>partner is a distinct, authenticated
+identity</strong> (mutual TLS + scoped credentials) with least-privilege
+access to only its own orders/invoices — the key control, because
+partners are semi-trusted and one may be breached. The integration zone
+brokers to the ERP/commercial data zone; partners never reach the ERP
+directly. Per-partner rate limits and quotas prevent one partner (or an
+attacker using its credentials) from overwhelming or over-reaching the
+system. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: commercial data,
+order/invoice integrity. In scope: partner↔︎gateway, integration
+services, ERP conduit; treat each partner as a trust boundary.</li>
+<li><span class="ph p2">Model</span> Draw per-partner identity at the
+gateway and the ERP conduit; mark the partner boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + API Top 10; special
+focus on cross-partner access, partner-compromise blast radius, and
+order/invoice fraud.</li>
+<li><span class="ph p4">Rate</span> Cross-partner data access and
+invoice/payment-detail fraud rate high.</li>
+<li><span class="ph p5">Mitigate</span> Per-partner scope, mTLS,
+validation of business documents, monitoring, fast revocation.</li>
+<li><span class="ph p6">Validate</span> Test cross-partner isolation;
+verify revocation path (IR-43); re-model on new partners/documents.
+</li>
+</ol>
+<h3 id="top-threats-stride--api-top-10">Top threats (STRIDE + API Top
+10)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cross-partner data access</td>
+<td>E/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Per-partner authorization; scope every object to the partner</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Compromised partner → path into ERP</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least privilege, integration-zone brokering, monitoring, fast
+revocation (IR-43)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Order/invoice fraud (tampered documents)</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Validate business documents; approval/reconciliation; signed
+exchanges</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Partner credential/key theft</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>mTLS + scoped rotating keys; anomaly detection per partner</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Excessive data exposure / mass assignment</td>
+<td>I/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Strict schemas per partner</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Resource abuse via a partner</td>
+<td>D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Per-partner rate limits and quotas</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Injection via exchanged data</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Parameterise; validate all inbound documents</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Repudiation of a transaction</td>
+<td>R</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Signed, audited exchanges</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Isolation:</em>
+per-partner identity (mTLS), least-privilege scope, per-partner limits —
+contain a compromised partner. <em>Brokering:</em> integration zone
+between partners and ERP; no direct ERP access. <em>Document
+integrity:</em> validate and (ideally) sign exchanged orders/invoices;
+reconcile; watch for payment-detail changes (link to IR-11).
+<em>Lifecycle:</em> monitor per-partner behaviour; revoke fast on
+partner compromise (IR-43/IR-44). Map to OWASP API Top 10. </p>
+<p> <strong>Before:</strong> design per-partner identity, scope
+and the ERP broker; plan onboarding/offboarding and revocation.
+<strong>During:</strong> re-model each new partner type and document;
+test cross-partner isolation. <strong>After:</strong> monitor
+per-partner anomalies and document-fraud signals; keep the ability to
+revoke a partner quickly; re-model as the partner ecosystem grows.
+</p>
+<p> Partners are semi-trusted and outside your control —
+assume one will be compromised and design so it can reach only its own
+data. Residual risk: business-document fraud (fake/altered invoices,
+changed bank details) needs process controls beyond the API (IR-11).
+Long-lived integrations accumulate stale access — review and offboard.
+</p>
+<h2 id="sc-13--microservices-with-a-service-mesh-pb">SC-13 ·
+Microservices with a Service Mesh </h2>
+<p> <strong>MeshCore</strong> is a platform of dozens of
+microservices communicating east-west over a service mesh, behind an
+ingress gateway. The network is explicitly <em>not</em> a trust boundary
+— services authenticate each other. <strong>What's at stake:</strong>
+the blast radius of a single compromised service, unauthenticated
+internal calls, and token/credential propagation across the mesh.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Microservices |
+Ingress + service mesh (mTLS) + data | STRIDE + zero trust | Data across
+services | SC-09, SC-18, SC-20 | </p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="a13" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="80" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="48" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Clients</text>
+<rect x="98" y="26" width="120" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="158" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="228" y="26" width="270" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="363" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Mesh
+(every hop authenticated — zero trust)</text>
+<rect x="508" y="26" width="120" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="568" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data</text>
+<rect x="638" y="26" width="64" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="670" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="16" y="92" width="64" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="48" y="109" text-anchor="middle" font-size="7">Users</text>
+<rect x="106" y="90" width="104" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="158" y="107" text-anchor="middle" fill="#7a3d00">Ingress
+GW</text>
+<circle cx="270" cy="72" r="18" fill="#fff" stroke="#1565a8"/><text x="270" y="75" text-anchor="middle" font-size="6">Svc
+A</text>
+<circle cx="345" cy="110" r="18" fill="#fff" stroke="#1565a8"/><text x="345" y="113" text-anchor="middle" font-size="6">Svc
+B</text>
+<circle cx="420" cy="72" r="18" fill="#fff" stroke="#1565a8"/><text x="420" y="75" text-anchor="middle" font-size="6">Svc
+C</text>
+<circle cx="420" cy="140" r="18" fill="#fff" stroke="#1565a8"/><text x="420" y="143" text-anchor="middle" font-size="6">Svc
+D</text>
+<line x1="524" y1="76" x2="614" y2="76" stroke="#1f7a45" stroke-width="1.3"/><line x1="524" y1="96" x2="614" y2="96" stroke="#1f7a45" stroke-width="1.3"/><text x="568" y="91" text-anchor="middle" fill="#1d7a43">Stores</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#a13)">
+<line x1="80" y1="103" x2="104" y2="103"/><line x1="210" y1="100" x2="253" y2="80"/><line x1="288" y1="80" x2="330" y2="102"/><line x1="363" y1="105" x2="404" y2="80"/><line x1="360" y1="118" x2="404" y2="135"/><line x1="438" y1="76" x2="522" y2="82"/></g>
+</svg></p>
+<div class="cap">Figure SC-13: Service mesh — many east-west hops, each authenticated with mTLS; no implicit internal trust.</div>
+<p> The defining principle is <strong>zero trust
+east-west</strong>: the mesh gives every service an identity and
+enforces <strong>mutual TLS</strong> on every call, so network position
+confers no privilege. Each service authorizes each request with a
+<strong>scoped, short-lived token</strong>, and network policies limit
+which services may talk at all (micro-segmentation), so a compromised
+service is boxed in. The ingress gateway is the north-south boundary;
+the data zone is reached only by the services that own that data.
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: data across services;
+the isolation between services. In scope: ingress, every east-west hop,
+tokens, data access.</li>
+<li><span class="ph p2">Model</span> Draw ingress + services + data with
+the many east-west flows; mark every hop as a boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per service/flow with
+zero-trust lens; attack tree for "compromise one service → reach the
+data/other services"; abuse cases for token propagation.</li>
+<li><span class="ph p4">Rate</span> Unauthenticated internal calls and
+blast radius rate high.</li>
+<li><span class="ph p5">Mitigate</span> mTLS, per-request authZ, scoped
+tokens, network policies, least-privilege service accounts.</li>
+<li><span class="ph p6">Validate</span> Verify mesh enforces mTLS and
+policies; test blast-radius containment; re-model on new services.
+</li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Unauthenticated service-to-service calls</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>mTLS + service identity on every call (mesh-enforced)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Over-trust of internal traffic</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Zero trust: authorize each request; no implicit trust</td>
+</tr>
+<tr>
+<td>3</td>
+<td>One compromised service → large blast radius</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege service accounts; network policies; scoped
+tokens</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Token propagation/reuse abuse</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Short-lived, audience-scoped tokens; no blanket reuse</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Inconsistent input validation across services</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Validate at every service; treat each as an API (SC-09)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Ingress bypass to internal services</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>No direct internal exposure; all north-south via ingress</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak observability (can't trace attacks)</td>
+<td>R/D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Distributed tracing; per-service audit; correlation IDs</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>From one service, reach sensitive data or
+another service (OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Call another service unauthenticated (OR): no mTLS · accepts any
+caller · reachable by network with no policy</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>Reuse/propagate a token beyond scope (OR): over-broad token · no
+audience check</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>Reach the data store directly (OR): over-privileged service account
+· no network policy </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls (zero trust).</strong>
+<em>Identity:</em> mesh-enforced mTLS + per-service identity on every
+hop. <em>AuthZ:</em> per-request authorization with scoped, short-lived,
+audience-bound tokens. <em>Blast radius:</em> least-privilege service
+accounts and default-deny network policies (micro-segmentation).
+<em>Consistency:</em> validate input at every service; model each
+service as an API. <em>Observability:</em> distributed tracing and
+per-service audit. Map to zero-trust and OWASP API Top 10. </p>
+<p> <strong>Before:</strong> design mesh mTLS, per-request authZ
+and network policies as defaults, not opt-ins. <strong>During:</strong>
+every new service inherits identity, authZ and policy; test that it
+can't reach beyond its need. <strong>After:</strong> monitor east-west
+traffic and token use; verify policies stay default-deny; re-model as
+services are added or split. </p>
+<p> The classic failure is trusting "internal" traffic — a
+mesh helps only if mTLS and policies are actually enforced, not just
+available. Residual risk: complexity hides gaps, so automate identity
+and policy and use tracing to see the real call graph. Each service is
+also an API needing its own model (SC-09). </p>
+<h2 id="sc-14--serverless--backend-as-a-service-pb">SC-14 · Serverless /
+Backend-as-a-Service </h2>
+<p> <strong>SnapFunctions</strong> is a serverless application:
+event-triggered functions (HTTP, queue, storage events) run on a cloud
+FaaS platform, backed by managed databases, storage and auth (a BaaS).
+There are no servers to patch, but the attack surface shifts to
+functions, event sources, and — above all — the IAM permissions each
+function holds. <strong>What's at stake:</strong> over-privileged
+functions, injection via diverse event sources, and secrets/permissions
+abuse. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Serverless / BaaS |
+FaaS + managed data + event sources | STRIDE + cloud IAM | Data in
+managed stores | SC-15, SC-16, SC-09 | </p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="a14" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="92" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="54" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Clients
+/ events</text>
+<rect x="110" y="26" width="130" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="175" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">API
+GW / event sources</text>
+<rect x="250" y="26" width="190" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="345" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Functions
+(per-function IAM)</text>
+<rect x="450" y="26" width="160" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="530" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Managed
+data (BaaS)</text>
+<rect x="620" y="26" width="82" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="661" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Secrets/IAM</text>
+<rect x="16" y="92" width="78" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="55" y="109" text-anchor="middle" font-size="7">Users,
+queues</text>
+<rect x="118" y="90" width="116" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="176" y="107" text-anchor="middle" fill="#7a3d00">API
+GW / triggers</text>
+<circle cx="300" cy="76" r="18" fill="#fff" stroke="#1565a8"/><text x="300" y="79" text-anchor="middle" font-size="6">Fn
+1</text>
+<circle cx="368" cy="110" r="18" fill="#fff" stroke="#1565a8"/><text x="368" y="113" text-anchor="middle" font-size="6">Fn
+2</text>
+<circle cx="410" cy="72" r="18" fill="#fff" stroke="#1565a8"/><text x="410" y="75" text-anchor="middle" font-size="6">Fn
+3</text>
+<line x1="466" y1="72" x2="596" y2="72" stroke="#1f7a45" stroke-width="1.3"/><line x1="466" y1="92" x2="596" y2="92" stroke="#1f7a45" stroke-width="1.3"/><text x="530" y="87" text-anchor="middle" fill="#1d7a43">Managed
+DB</text>
+<line x1="466" y1="140" x2="596" y2="140" stroke="#1f7a45" stroke-width="1.3"/><line x1="466" y1="158" x2="596" y2="158" stroke="#1f7a45" stroke-width="1.3"/><text x="530" y="153" text-anchor="middle" fill="#1d7a43">Object
+store</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#a14)">
+<line x1="94" y1="103" x2="116" y2="103"/><line x1="234" y1="100" x2="284" y2="82"/><line x1="318" y1="76" x2="392" y2="76"/><line x1="386" y1="106" x2="464" y2="86"/></g>
+<text x="360" y="188" text-anchor="middle" font-size="7" fill="#4a5a6e">Each
+function has its own least-privilege IAM role; the blast radius of a
+compromised function = its permissions.</text> </svg></p>
+<div class="cap">Figure SC-14: Serverless — the security centre of gravity is per-function IAM and diverse event-source inputs.</div>
+<p> There is no network perimeter to lean on; segregation is by
+<strong>identity and permission</strong>. Each function gets its
+<strong>own least-privilege IAM role</strong> so a compromised function
+can reach only what it truly needs — the blast radius equals its
+permissions. Event sources (HTTP, queues, storage, database triggers)
+are all untrusted input paths. Managed data and secrets are reached only
+via those scoped roles; secrets come from a secrets manager, never
+hard-coded. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: managed data and the
+IAM permissions. In scope: every event source → function → managed
+resource path, and each function's role.</li>
+<li><span class="ph p2">Model</span> Draw event sources, functions and
+managed stores; mark each function's IAM role as its boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per function; cloud IAM
+abuse; injection via each event-source type; secrets exposure.</li>
+<li><span class="ph p4">Rate</span> Over-privileged functions and event
+injection rate high.</li>
+<li><span class="ph p5">Mitigate</span> Least-privilege per-function
+roles, validate all event input, secrets manager, dependency
+scanning.</li>
+<li><span class="ph p6">Validate</span> Review each function's IAM in
+CI; re-model on new functions/triggers. </li>
+</ol>
+<h3 id="top-threats-stride-1">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Over-privileged function role (large blast radius)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Least-privilege per-function IAM; no wildcard permissions</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Injection via event data (HTTP, queue, storage)</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Validate/parameterise all event input from every source</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Secrets in code/env → theft</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Secrets manager; no hard-coded secrets; scanning</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Broken auth/authZ on function endpoints</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Gateway auth + per-object authZ in the function (SC-09)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Vulnerable dependencies in functions</td>
+<td>T</td>
+<td>High</td>
+<td>High</td>
+<td>SCA scanning (Volume 5); minimal dependencies</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Event-source spoofing / injection</td>
+<td>S/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Authenticate/verify event sources; validate triggers</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Resource/cost abuse (function DoS/billing)</td>
+<td>D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Concurrency limits, timeouts, quotas</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Insufficient logging across functions</td>
+<td>R/D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Centralised function logging and tracing</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>IAM:</em> strict
+least-privilege per-function roles — the single most important
+serverless control. <em>Input:</em> validate and parameterise data from
+every event source; verify/authenticate sources. <em>Secrets:</em>
+secrets manager, no hard-coding, scanning. <em>Supply chain:</em> SCA on
+function dependencies. <em>Abuse:</em> concurrency/timeouts/quotas.
+<em>Visibility:</em> centralised logging/tracing. Model the underlying
+cloud (SC-15) alongside. Map to cloud provider well-architected security
++ OWASP. </p>
+<p> <strong>Before:</strong> design per-function least-privilege
+IAM and input validation as defaults; choose a secrets manager.
+<strong>During:</strong> every new function gets a scoped role and input
+validation; scan dependencies; review IAM in CI. <strong>After:</strong>
+monitor function invocations, IAM anomalies and cost; re-model on new
+triggers/functions. </p>
+<p> Serverless removes server patching but shifts risk to IAM
+and event inputs — an over-privileged function is the serverless
+equivalent of a flat network. Residual risk: many small functions
+multiply the number of roles and inputs to get right, so automate
+least-privilege and validation. The cloud account itself is a dependency
+(SC-15). </p>

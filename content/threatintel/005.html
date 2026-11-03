@@ -1,0 +1,689 @@
+<h1
+id="part-c--vulnerability-strategic-and-requirements-playbooks-part">Part
+C — Vulnerability, Strategic and Requirements Playbooks </h1>
+<p><span class="pn">Playbooks TI-P06 to TI-P10</span></p>
+<h2 id="ti-p06--zero-day--active-exploitation-response-pb">TI-P06 ·
+Zero-Day / Active-Exploitation Response </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A rapid, coordinated response to
+weaponised vulnerabilities | VM / IT / SOC / leadership | On
+active-exploitation intel | TI-R09, TI-P02, VM emergency | </p>
+<p> When a vulnerability is being actively exploited (a zero-day
+or a freshly weaponised CVE), move fast and in a coordinated way:
+confirm exposure, apply mitigations, hunt for prior exploitation, and
+drive emergency patching. </p>
+<p> <em>Are we exposed to this actively exploited vulnerability,
+have we already been hit, and how fast can we mitigate?</em> </p>
+<p> <strong>Triggers:</strong> intel of active exploitation /
+a zero-day in a product you may run (from TI-R09).
+<strong>Inputs:</strong> the vulnerability and any mitigations;
+asset/exposure data; detection/hunt capability; the emergency-change
+process. </p>
+<p> [Active-exploitation / zero-day intel]</p>
+<p>[Confirm exposure fast (asset + internet-facing check)] [Not
+exposed: monitor, ready to act]</p>
+<p>[Apply interim mitigations (workaround, restrict, virtual
+patch)]</p>
+<p>[Hunt for prior exploitation (assume it may have happened)]</p>
+<p>[Signs of exploitation?] [None: continue to patch]</p>
+<p>[Invoke IR (IR-21/IR-25) for the compromised systems]</p>
+<p>[Drive emergency patching · brief leadership · monitor] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Confirm exposure quickly: do we run the product, and is it
+internet-facing/critical?</td>
+<td>Asset data</td>
+<td>Exposure verdict</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Apply interim mitigations immediately: vendor workaround, access
+restriction, WAF/virtual patch</td>
+<td>IT/NET</td>
+<td>Mitigations live</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Hunt for prior exploitation using the known indicators/behaviours
+(assume it may have already happened)</td>
+<td>SOC/hunt</td>
+<td>Hunt result</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>If exploited, invoke IR (IR-21 edge / IR-25 web) for those
+systems</td>
+<td>IR</td>
+<td>Escalation</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Drive emergency patching through the change process; track to
+completion</td>
+<td>VM/IT</td>
+<td>Patch status</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Brief leadership; keep monitoring as exploitation intel evolves</td>
+<td>CTI lead</td>
+<td>Brief + monitoring</td>
+</tr>
+</tbody>
+</table>
+<p> Speed with coordination. Interim mitigations buy time when
+a patch isn't available or can't be deployed instantly. Always hunt for
+<em>prior</em> exploitation — with a zero-day, the attackers were there
+before the advisory. This is the emergency lane of vulnerability
+management, triggered by intelligence. </p>
+<p> Early zero-day intel is often incomplete and evolving. Act
+on the best current information, apply reversible mitigations first, and
+re-assess as details firm up. State what is known vs. assessed. </p>
+<p> <strong>Product:</strong> a coordinated response record —
+exposure, mitigations, hunt result, patch status. <strong>Dissemination
+&amp; action:</strong> mitigations and patching driven through IT/VM; IR
+if exploited; leadership briefed; links to TI-R09 and the VM emergency
+process. </p>
+<p> <strong>Situation.</strong> Intel confirms active
+exploitation of a zero-day in your internet-facing gateway.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Exposure: 3 internet-facing appliances</td>
+<td>Exposed</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Vendor workaround + access restriction applied</td>
+<td>Mitigated</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Hunt: one appliance shows exploitation indicators</td>
+<td>Prior compromise</td>
+</tr>
+<tr>
+<td>4</td>
+<td>IR-21 invoked for that appliance</td>
+<td>Escalated</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Emergency patch deployed to all three</td>
+<td>Patched</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Leadership briefed; monitoring continues</td>
+<td>Coordinated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Exposure mitigated within hours, a prior
+compromise caught by hunting, and emergency patching completed. </p>
+<h2 id="ti-p07--executive-and-vip-threat-monitoring-pb">TI-P07 ·
+Executive and VIP Threat Monitoring </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | Protection intelligence for high-risk
+individuals | Security / execs / IT | Continuous | TI-R07, TI-R08, IR-04
+| </p>
+<p> Protect high-value individuals (executives, board, key staff)
+who are disproportionately targeted, by monitoring for threats against
+them — exposed credentials, impersonation, doxxing, targeted phishing —
+and acting to reduce their risk. </p>
+<p> <em>Are our executives and key personnel being targeted or
+exposed, and how do we reduce their personal attack surface?</em>
+</p>
+<p> <strong>Triggers:</strong> continuous; onboarding a new
+VIP; a specific concern. <strong>Inputs:</strong> the VIP list (with
+consent/policy); monitoring for their identities; brand/impersonation
+monitoring; IAM. </p>
+<p> [Monitor threats against VIPs]</p>
+<p>[Collect: exposed creds, impersonation, doxxing, targeted
+phishing]</p>
+<p>[Validate and classify each finding] [False/irrelevant:
+log]</p>
+<p>[Assess risk to the individual and the organisation]</p>
+<p>[Act: resets (IR-04), takedowns (TI-R08), protective
+guidance]</p>
+<p>[Brief the individual/security discreetly · reduce attack
+surface] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Monitor for VIP identities: leaked credentials (TI-R07),
+impersonation accounts/domains, doxxing, and targeted phishing</td>
+<td>Monitoring</td>
+<td>VIP findings</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Validate and classify each finding; assess risk to the individual
+and organisation</td>
+<td>Analyst</td>
+<td>Risk assessment</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Determine protective actions: credential resets (IR-04/IR-10),
+impersonation takedowns (TI-R08), and guidance</td>
+<td>Analyst</td>
+<td>Action plan</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Act on the plan; brief the individual and their support staff
+discreetly</td>
+<td>Security</td>
+<td>Actions + brief</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Reduce the VIP's attack surface (privacy hardening, MFA) and keep
+monitoring</td>
+<td>Security/IT</td>
+<td>Reduced exposure</td>
+</tr>
+</tbody>
+</table>
+<p> VIPs blend personal and corporate exposure, so monitoring
+extends beyond corporate accounts to public exposure and impersonation.
+Handle findings with discretion and within privacy policy and consent —
+this is sensitive, person-focused work. </p>
+<p> Respect privacy, consent and legal limits; monitor within
+policy and only what is agreed. Validate before alarming an executive;
+false positives here are especially damaging to trust. </p>
+<p> <strong>Product:</strong> discreet protection
+intelligence and an action plan per VIP. <strong>Dissemination &amp;
+action:</strong> resets/takedowns/guidance executed; discreet briefings;
+attack-surface reduction; continuous monitoring. </p>
+<p> <strong>Situation.</strong> Monitoring finds an executive's
+reused password in a breach dump and a fake social account impersonating
+them.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Two findings: credential exposure + impersonation</td>
+<td>VIP findings</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Validated; moderate-high risk</td>
+<td>Assessed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Plan: reset + MFA (IR-04); takedown the account (TI-R08)</td>
+<td>Plan</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Actions executed; executive briefed discreetly</td>
+<td>Protected</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Privacy hardening advised; monitoring continues</td>
+<td>Reduced exposure</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> An executive's exposed credential and
+impersonation handled quickly and discreetly, reducing their risk.
+</p>
+<h2 id="ti-p08--strategic-threat-landscape-report-pb">TI-P08 · Strategic
+Threat-Landscape Report </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A strategic threat-landscape
+assessment | Board / CISO / risk | Quarterly / annual | TI-P03, TI-P09,
+TI-R04 | </p>
+<p> Produce the periodic strategic assessment that helps
+leadership understand who threatens the organisation, how the landscape
+is changing, and where to invest — translating a year of tactical work
+into decisions. </p>
+<p> <em>How is our threat landscape evolving, and where should we
+invest to reduce risk?</em> </p>
+<p> <strong>Triggers:</strong> the quarterly/annual reporting
+cycle. <strong>Inputs:</strong> the year's incidents and intel, actor
+tracking (TI-P03), sector/peer trends, business context and priorities.
+</p>
+<p> [Strategic reporting cycle]</p>
+<p>[Gather inputs: incidents, actor trends, sector data, business
+context]</p>
+<p>[Analyse trends: who, what, how — and what is changing]</p>
+<p>[Relate threats to business risk and priorities]</p>
+<p>[Draft assessment with clear judgements + confidence]</p>
+<p>[Recommend prioritised investments/actions]</p>
+<p>[Brief the board/CISO · capture feedback into requirements
+(TI-P09)] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather the period's incidents, intelligence, actor tracking, and
+sector/peer trends</td>
+<td>TIP/analysts</td>
+<td>Input set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Identify trends and shifts: emerging actors, changing TTPs,
+rising/falling threats</td>
+<td>Analyst</td>
+<td>Trend analysis</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Relate the threats to the organisation's business risk, crown jewels
+and priorities</td>
+<td>Analyst + business</td>
+<td>Risk linkage</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Write the assessment: clear judgements, confidence levels, and
+prioritised recommendations — in business language</td>
+<td>Analyst</td>
+<td>Strategic report</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Brief the board/CISO; support investment decisions</td>
+<td>CTI lead</td>
+<td>Briefing</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Capture leadership's questions and priorities into refreshed
+requirements (TI-P09)</td>
+<td>CTI lead</td>
+<td>Updated PIRs</td>
+</tr>
+</tbody>
+</table>
+<p> Strategic reporting is about <strong>so what</strong>, not
+indicator counts. Write for executives: lead with judgements and
+implications, support with evidence, state confidence, and end with
+prioritised, costed-in-principle recommendations. Tie every threat to
+business risk. </p>
+<p> Avoid both alarmism and false reassurance. Base judgements
+on evidence, state confidence and uncertainty, and separate what you
+know from what you assess. Leadership decisions rest on this honesty.
+</p>
+<p> <strong>Product:</strong> a strategic threat-landscape
+assessment and board briefing. <strong>Dissemination &amp;
+action:</strong> to the board/CISO/risk for investment and strategy
+decisions; feedback loops into the requirements process (TI-P09).
+</p>
+<p> <strong>Situation.</strong> The annual board threat briefing
+is due.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Gather year's incidents, actor tracking, sector trends</td>
+<td>Inputs</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Trend: ransomware and supply-chain risk rising for the sector</td>
+<td>Trends</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Linked to crown-jewel systems and third parties</td>
+<td>Risk linkage</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Report with judgements, confidence, 4 prioritised investments</td>
+<td>Report</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Board briefed; two investments approved</td>
+<td>Decisions</td>
+</tr>
+<tr>
+<td>6</td>
+<td>New board questions become next-cycle PIRs</td>
+<td>Requirements updated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A year of intelligence distilled into
+board-level decisions and refreshed priorities. </p>
+<h2
+id="ti-p09--priority-intelligence-requirements-pir-management-pb">TI-P09
+· Priority Intelligence Requirements (PIR) Management </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A maintained set of intelligence
+requirements | CTI lead / stakeholders | Quarterly + on change | All
+procedures | </p>
+<p> Define, prioritise and maintain the intelligence requirements
+that steer the whole CTI function, so collection and analysis serve real
+decisions instead of drifting into collecting whatever is easy. </p>
+<p> <em>What are the questions our stakeholders actually need
+answered, and are we collecting to answer them?</em> </p>
+<p> <strong>Triggers:</strong> program setup; the quarterly
+review; a major business or threat change. <strong>Inputs:</strong>
+stakeholder needs, business priorities and crown jewels, the current
+threat landscape, and existing collection coverage. </p>
+<p> [Define/refresh intelligence requirements]</p>
+<p>[Engage stakeholders: what decisions do they need to make?]</p>
+<p>[Draft PIRs tied to decisions; prioritise them]</p>
+<p>[Map PIRs to collection sources; find coverage gaps] [Gaps:
+adjust collection (TI-R10)]</p>
+<p>[Publish PIRs; align tasking and reporting to them]</p>
+<p>[Review quarterly; retire/add as needs change] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Engage stakeholders (leadership, SOC, IR, risk) to learn the
+decisions they must make</td>
+<td>CTI lead</td>
+<td>Stakeholder needs</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Draft PIRs as decision-linked questions; prioritise by importance
+and likelihood</td>
+<td>CTI lead</td>
+<td>Prioritised PIRs</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Map each PIR to collection sources; identify coverage gaps</td>
+<td>Analyst</td>
+<td>Coverage map</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Adjust collection to close gaps (onboard/drop feeds — TI-R10); align
+tasking and reporting to PIRs</td>
+<td>CTI lead</td>
+<td>Aligned program</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Review quarterly and on major change; retire stale PIRs and add new
+ones</td>
+<td>CTI lead</td>
+<td>Updated PIRs</td>
+</tr>
+</tbody>
+</table>
+<p> Good PIRs are specific, decision-linked and prioritised —
+"will ransomware group X target us in the next quarter and are we
+defended?" beats "tell us about ransomware". Everything the CTI function
+does should trace back to a PIR; work that doesn't is a candidate to
+stop. </p>
+<p> Requirements drift as the business and threats change;
+stale PIRs waste effort. Review regularly and be willing to retire
+requirements. Too many PIRs is as bad as none — prioritise ruthlessly.
+</p>
+<p> <strong>Product:</strong> a maintained, prioritised,
+decision-linked PIR set with a collection-coverage map.
+<strong>Dissemination &amp; action:</strong> published to the team to
+steer all tasking; drives feed decisions (TI-R10) and reporting focus
+(TI-P08). </p>
+<p> <strong>Situation.</strong> The CTI program's quarterly
+requirements review.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Stakeholder interviews: IR needs faster actor context</td>
+<td>Needs</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Draft 6 prioritised PIRs tied to decisions</td>
+<td>PIRs</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Map to sources: one PIR has no coverage</td>
+<td>Gap</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Onboard a source (TI-R10); align reporting</td>
+<td>Aligned</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Two stale PIRs retired</td>
+<td>Updated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> The CTI function re-focused on the
+decisions stakeholders actually face, with coverage gaps closed. </p>
+<h2
+id="ti-p10--supply-chain-and-third-party-threat-intelligence-pb">TI-P10
+· Supply-Chain and Third-Party Threat Intelligence </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | Third-party threat exposure
+intelligence | Risk / procurement / SOC | Continuous + on onboarding |
+TI-R07, IR-43, IR-44 | </p>
+<p> Extend threat visibility to your suppliers and third parties,
+since attackers increasingly reach organisations through their vendors —
+monitoring for supplier compromise and assessing the threat exposure
+your supply chain adds. </p>
+<p> <em>Which of our suppliers could be a route to us, and are
+any of them currently compromised or targeted?</em> </p>
+<p> <strong>Triggers:</strong> continuous; vendor onboarding;
+a supply-chain threat report. <strong>Inputs:</strong> the vendor
+inventory with access/criticality; monitoring for vendor names;
+supply-chain threat reporting. </p>
+<p> [Monitor supply-chain threat exposure]</p>
+<p>[Prioritise vendors by access + criticality to us]</p>
+<p>[Monitor for vendor compromise, breaches, targeting]</p>
+<p>[Signal on a relevant vendor?] [None: maintain watch]</p>
+<p>[Assess our exposure via that vendor (access, data)]</p>
+<p>[Act: engage the vendor (IR-43/44), restrict access, hunt]</p>
+<p>[Feed risk/procurement · improve vendor requirements] </p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Prioritise vendors by their access to your environment and
+criticality of their service</td>
+<td>Risk/inventory</td>
+<td>Vendor tiering</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Monitor for supplier breaches, compromise, and targeting (TI-R07,
+reports, disclosures)</td>
+<td>Monitoring</td>
+<td>Vendor signals</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>On a relevant signal, assess your exposure through that vendor
+(their access, your data with them)</td>
+<td>Analyst</td>
+<td>Exposure assessment</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Act: engage the vendor (IR-43/IR-44), restrict/monitor their access,
+and hunt for related activity</td>
+<td>SOC/risk</td>
+<td>Actions</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Feed findings to risk/procurement; strengthen vendor security
+requirements and monitoring</td>
+<td>Risk</td>
+<td>Improved posture</td>
+</tr>
+</tbody>
+</table>
+<p> Prioritise by <em>access and criticality</em> — a small
+vendor with deep access to your network is a bigger risk than a large
+one with none. Supply-chain intelligence links external monitoring to
+your own third-party risk management and to the IR-43/IR-44 response
+playbooks. </p>
+<p> You have limited visibility into vendors' internal
+security, so intelligence here is often indirect (public breaches,
+external posture). State confidence and rely on contractual notification
+for the rest. Prioritise where you cannot see everywhere. </p>
+<p> <strong>Product:</strong> third-party threat-exposure
+intelligence and a vendor-risk feed. <strong>Dissemination &amp;
+action:</strong> vendor engagement (IR-43/44), access changes and hunts;
+input to risk/procurement and vendor security requirements. </p>
+<p> <strong>Situation.</strong> A managed IT provider with deep
+access to your network is reported breached.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The provider is a tier-1 vendor (deep access)</td>
+<td>High priority</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Breach disclosure detected</td>
+<td>Signal</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Exposure: they manage our endpoints — high</td>
+<td>Assessed</td>
+</tr>
+<tr>
+<td>4</td>
+<td>IR-43 engaged; their access restricted; hunt tasked</td>
+<td>Actions</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Risk/procurement informed; requirements tightened</td>
+<td>Posture improved</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A supplier compromise turned into fast
+protective action before it could reach the organisation. </p>

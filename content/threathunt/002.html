@@ -1,0 +1,340 @@
+<h1 id="part-a--initial-access-and-execution-part">Part A — Initial
+Access and Execution </h1>
+<p><span class="pn">Hunts HH-01 to HH-05</span></p>
+<h2 id="hh-01--phishing-payload-execution-office--script-pb">HH-01 ·
+Phishing Payload Execution (Office → Script) </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Execution / Initial
+Access | T1566 · T1204.002 · T1059 | Endpoint (EDR) | Foundational |
+Weekly | HH-02, HH-22 | </p>
+<p> Find hosts where an email-delivered document caused code to
+run — a productivity application spawning a scripting or command
+interpreter — before it is caught by an alert or escalates into an
+intrusion. </p>
+<p> An attacker is using malicious documents so that when a user
+opens the attachment, an Office application (Word, Excel, Outlook)
+spawns a child process such as <code>powershell</code>,
+<code>cmd</code>, <code>wscript</code>, <code>mshta</code> or
+<code>rundll32</code>. This parent-child relationship is rare in normal
+use and should stand out in process-creation telemetry. </p>
+<p> <strong>T1566.001</strong> Spear-phishing Attachment ·
+<strong>T1204.002</strong> User Execution: Malicious File ·
+<strong>T1059.001/.003/.005</strong> Command and Scripting Interpreter
+(PowerShell / cmd / VBScript). Detecting the <em>behaviour</em> (Office
+spawning an interpreter) sits high on the Pyramid of Pain — it holds
+regardless of the specific lure or payload. </p>
+<p> Endpoint process-creation events with <strong>parent and
+child process names and full command lines</strong> (EDR, or Windows
+4688 with command-line auditing and Sysmon 1). Optional enrichment:
+email message-trace and proxy logs to connect the document to its
+delivery. </p>
+<p> [Hypothesis: Office apps are spawning interpreters]</p>
+<p>[Query process creation where parent = Office app, child =
+interpreter]</p>
+<p>[Any results?] [None: record assurance + confirm EDR coverage of
+these hosts]</p>
+<p>[Filter out known-good add-ins, macros and management
+tooling]</p>
+<p>[Do any survive as suspicious (encoded/remote/hidden)?] [All
+benign: document look-alikes, tune]</p>
+<p>[Pivot: user, delivery email, child network connections, dropped
+files]</p>
+<p>[Confirmed malicious execution?] [Benign: close, refine
+query]</p>
+<p>[Hand to IR-07 · build a detection for
+Office-spawns-interpreter] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Scope</span></td>
+<td>Decide the window (e.g. last 7 days) and host scope (start with user
+endpoints, not servers)</td>
+<td>Asset inventory</td>
+<td>Hunt scope</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query process creation where the parent is an Office/productivity
+app and the child is an interpreter</td>
+<td>EDR / 4688</td>
+<td>Candidate list</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Remove known-good: signed add-ins, IT deployment scripts, and
+legitimate macro tools used by finance/engineering</td>
+<td>EDR + baseline</td>
+<td>Reduced list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag command lines with encoding, download cradles, hidden windows,
+or references to <code>%Temp%</code>/<code>%AppData%</code></td>
+<td>EDR</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>For each hit, pull the user, the source document, subsequent child
+processes, network connections and dropped files</td>
+<td>EDR + email</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Decide malicious vs. benign. If malicious, raise an incident (IR-07)
+with evidence</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Create a detection for Office-spawning-interpreter (with the tuned
+exclusions), and an ASR rule to block it</td>
+<td>Detection eng.</td>
+<td>New rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_creation
+| where parent_process in~ (&quot;winword.exe&quot;,&quot;excel.exe&quot;,&quot;powerpnt.exe&quot;,&quot;outlook.exe&quot;,&quot;mspub.exe&quot;,&quot;onenote.exe&quot;)
+| where child_process in~ (&quot;powershell.exe&quot;,&quot;pwsh.exe&quot;,&quot;cmd.exe&quot;,&quot;wscript.exe&quot;,&quot;cscript.exe&quot;,&quot;mshta.exe&quot;,&quot;rundll32.exe&quot;,&quot;regsvr32.exe&quot;)
+| where child_cmdline has_any (&quot;-enc&quot;,&quot;-nop&quot;,&quot;-w hidden&quot;,&quot;FromBase64&quot;,&quot;http&quot;,&quot;IEX&quot;,&quot;/c &quot;)
+      or child_cmdline matches regex @&quot;\\(Temp|AppData|Public)\\&quot;
+| project time, host, user, parent_process, child_process, child_cmdline
+| sort by time desc</code></pre>
+<p>Adapt field names to your platform. Loosen the <code>has_any</code>
+filter first to see the full population, then tighten. </p>
+<p> From a confirmed hit, pivot to: <strong>the user's
+mailbox</strong> (find and purge the delivering email — IR-09);
+<strong>the child's network connections</strong> (C2 — HH-22);
+<strong>dropped files</strong> (hash and hunt estate-wide — HH-03); and
+<strong>other recipients</strong> of the same campaign (message-trace on
+sender/subject/attachment hash). </p>
+<p> Legitimate macros in finance/engineering workbooks;
+add-ins that shell out; IT logon scripts launched via Office; software
+that genuinely uses <code>rundll32</code>/<code>regsvr32</code> as part
+of installation. Build an allow-list of these by publisher, path and
+command pattern rather than switching the hunt off. </p>
+<p> <strong>Outputs:</strong> the list of hosts/users with
+confirmed or benign execution, the tuned exclusion list, and any
+incident raised. <strong>Detection hand-off:</strong> an alert rule
+"Office application spawned a script/command interpreter" with the
+exclusions applied, plus an Attack-Surface-Reduction / EDR block rule
+for the same behaviour. <strong>Visibility gap:</strong> any hosts
+lacking command-line logging. </p>
+<p> <strong>Situation.</strong> A weekly HH-01 run over the last
+7 days of endpoint data.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run start</td>
+<td>Query Office→interpreter across 4,000 endpoints</td>
+<td>22 candidate events</td>
+</tr>
+<tr>
+<td>+20 min</td>
+<td>Removed 18 signed finance-macro and IT-script events</td>
+<td>4 suspicious remain</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>3 were a legitimate but noisy add-in; 1 was
+<code>EXCEL.EXE → powershell -enc</code> on WS-SALES-12</td>
+<td>1 true lead</td>
+</tr>
+<tr>
+<td>+60 min</td>
+<td>Pivot: the encoded command downloaded a payload; the delivering
+email hit 6 mailboxes</td>
+<td>Incident raised (IR-07); emails purged (IR-09)</td>
+</tr>
+<tr>
+<td>+1 day</td>
+<td>Detection built; the noisy add-in added to the allow-list</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> One real phishing execution caught
+proactively, a reusable detection created, and a benign add-in
+documented so future runs are quieter. </p>
+<h2 id="hh-02--malicious-attachment-types-and-html-smuggling-pb">HH-02 ·
+Malicious Attachment Types and HTML Smuggling </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Initial Access |
+T1566.001 · T1027.006 · T1204 | Email · Endpoint | Foundational | Weekly
+| HH-01, HH-03 | </p>
+<p> Surface risky inbound file types and HTML-smuggling behaviour
+that email filtering may have missed, and see who received, opened or
+extracted them. </p>
+<p> An attacker is delivering payloads inside container or script
+file types (ISO, IMG, VHD, one-note, LNK, HTA, or password-protected
+archives) or via HTML smuggling, so that a file is reconstructed on the
+endpoint and then a script or shortcut executes from the extracted or
+mounted location. </p>
+<p> <strong>T1566.001</strong> Spear-phishing Attachment ·
+<strong>T1027.006</strong> HTML Smuggling · <strong>T1204.002</strong>
+User Execution. HTML smuggling assembles the payload in the browser to
+bypass gateway scanning, so it is best hunted at the endpoint (a file
+written, then executed from <code>Downloads</code>) rather than at the
+mail gateway. </p>
+<p> Email message-trace with attachment names/types and hashes;
+endpoint file-creation and process-creation events (especially execution
+from mounted ISO/IMG or from <code>Downloads</code>); proxy logs for
+HTML pages that write files. </p>
+<p> [Hypothesis: risky containers/HTML smuggling are getting
+through]</p>
+<p>[List inbound risky file types + endpoint writes of
+ISO/IMG/HTA/LNK]</p>
+<p>[Correlate a write with an execution from that file/mount point]
+[Delivered but not executed: warn recipients, tune gateway]</p>
+<p>[Pivot: user, sender, child processes, network]</p>
+<p>[Malicious?] [Benign (legit software distribution):
+document]</p>
+<p>[Hand to IR-07 · block the file type · build detection] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>List inbound emails carrying ISO/IMG/VHD/ONE/LNK/HTA and
+password-protected archives</td>
+<td>Email trace</td>
+<td>Delivery list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>List endpoint file-creation of those types, and executions from
+mounted images or <code>Downloads</code></td>
+<td>EDR</td>
+<td>Endpoint events</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Correlate delivery → write → execution. Prioritise a script/LNK
+running from a mounted ISO or extracted archive</td>
+<td>EDR + trace</td>
+<td>Correlated hits</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>For each hit: user, sender, child processes, dropped files, network
+connections</td>
+<td>EDR + email</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Malicious vs. legitimate software distribution. Raise IR-07 if
+malicious</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Recommend blocking the mark-of-the-web bypass file types at the
+gateway; detection for execution-from-mounted-image</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>// endpoint: execution originating from a mounted image or extracted archive
+process_creation
+| where child_process in~ (&quot;wscript.exe&quot;,&quot;cscript.exe&quot;,&quot;cmd.exe&quot;,&quot;powershell.exe&quot;,&quot;mshta.exe&quot;)
+| where parent_cmdline matches regex @&quot;[D-Z]:\\.*\.(lnk|js|vbs|hta|bat)$&quot;
+      or process_path matches regex @&quot;\\Device\\CdRom|\\Downloads\\&quot;
+| join kind=leftouter (email_trace | where attachment_ext in (&quot;iso&quot;,&quot;img&quot;,&quot;vhd&quot;,&quot;one&quot;,&quot;hta&quot;,&quot;lnk&quot;)) on user
+| project time, host, user, parent_cmdline, child_process, sender, attachment_name</code></pre>
+<p></p>
+<p> Pivot to the delivering campaign (sender, subject, hash
+across all mailboxes — HH-03), the payload's C2 (HH-22), and any
+persistence created after execution (HH-06). </p>
+<p> Legitimate software shipped as ISO/VHD (some vendor
+installers, OS images); developers mounting disk images; IT distributing
+signed MSIs inside archives. Exclude by signer and known distribution
+paths. </p>
+<p> <strong>Outputs:</strong> correlated
+delivery-to-execution list, recipients to warn, verdicts.
+<strong>Detection:</strong> "script/LNK executed from a mounted image or
+extracted archive"; gateway policy to strip or quarantine
+mark-of-the-web bypass container types. <strong>Gap:</strong> mailboxes
+or hosts without the needed telemetry. </p>
+<p> <strong>Situation.</strong> Intel warns of an ISO-smuggling
+campaign; you run HH-02 for the last 14 days.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>14 inbound ISO/IMG attachments found</td>
+<td>Delivery list built</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>2 hosts executed a LNK from a mounted ISO</td>
+<td>2 correlated hits</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>1 was a developer testing an OS image; 1 launched <code>mshta</code>
+to a remote HTA</td>
+<td>1 true lead</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>Pivot confirmed C2; campaign hit 9 mailboxes</td>
+<td>IR-07 raised; ISO type quarantined at the gateway</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A smuggling campaign caught, gateway policy
+tightened, and a durable endpoint detection added. </p>

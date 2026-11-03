@@ -1,0 +1,470 @@
+<h1 id="part-l--reference-part">Part L — Reference </h1>
+<p><span class="pn">Scenario index, quick references and
+glossary</span></p>
+<h1 id="scenario-index">Scenario Index</h1>
+<p>All fifty scenarios at a glance, for quick navigation and to pick the
+closest template to your system.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Scenario</th>
+<th>Category</th>
+<th>Architecture pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SC-01</td>
+<td>E-Commerce Platform</td>
+<td>Web</td>
+<td>3-tier + DMZ + payment</td>
+</tr>
+<tr>
+<td>SC-02</td>
+<td>Online Banking Portal</td>
+<td>Web (regulated)</td>
+<td>3-tier + secure core</td>
+</tr>
+<tr>
+<td>SC-03</td>
+<td>Healthcare Patient Portal</td>
+<td>Web (regulated)</td>
+<td>3-tier + EHR</td>
+</tr>
+<tr>
+<td>SC-04</td>
+<td>Multi-Tenant SaaS</td>
+<td>Web (SaaS)</td>
+<td>Shared app + partitioned data</td>
+</tr>
+<tr>
+<td>SC-05</td>
+<td>CMS / Publishing</td>
+<td>Web</td>
+<td>CMS + CDN + admin</td>
+</tr>
+<tr>
+<td>SC-06</td>
+<td>Government Citizen Services</td>
+<td>Web (public sector)</td>
+<td>Portal + register integrations</td>
+</tr>
+<tr>
+<td>SC-07</td>
+<td>Online Learning (LMS)</td>
+<td>Web (EdTech)</td>
+<td>App + media + proctoring</td>
+</tr>
+<tr>
+<td>SC-08</td>
+<td>Social / Community</td>
+<td>Web (social)</td>
+<td>App + media + feeds</td>
+</tr>
+<tr>
+<td>SC-09</td>
+<td>Public REST API</td>
+<td>API</td>
+<td>Gateway + services</td>
+</tr>
+<tr>
+<td>SC-10</td>
+<td>GraphQL API</td>
+<td>API</td>
+<td>Gateway + resolvers</td>
+</tr>
+<tr>
+<td>SC-11</td>
+<td>Payment Gateway API</td>
+<td>API (fintech)</td>
+<td>Gateway + CDE + HSM</td>
+</tr>
+<tr>
+<td>SC-12</td>
+<td>B2B Partner API</td>
+<td>API (B2B)</td>
+<td>Gateway + partner mTLS</td>
+</tr>
+<tr>
+<td>SC-13</td>
+<td>Microservices + Service Mesh</td>
+<td>Microservices</td>
+<td>Ingress + mesh (mTLS)</td>
+</tr>
+<tr>
+<td>SC-14</td>
+<td>Serverless / BaaS</td>
+<td>Serverless</td>
+<td>FaaS + managed data</td>
+</tr>
+<tr>
+<td>SC-15</td>
+<td>Cloud IaaS 3-Tier</td>
+<td>Cloud (IaaS)</td>
+<td>VPC + subnets + managed DB</td>
+</tr>
+<tr>
+<td>SC-16</td>
+<td>PaaS Application</td>
+<td>Cloud (PaaS)</td>
+<td>Managed app + services</td>
+</tr>
+<tr>
+<td>SC-17</td>
+<td>Kubernetes Platform</td>
+<td>Cloud (containers)</td>
+<td>Ingress + API server + nodes</td>
+</tr>
+<tr>
+<td>SC-18</td>
+<td>Hybrid / Multi-Cloud</td>
+<td>Cloud (hybrid)</td>
+<td>On-prem + clouds + federation</td>
+</tr>
+<tr>
+<td>SC-19</td>
+<td>Object Storage + CDN</td>
+<td>Cloud (storage)</td>
+<td>Storage + CDN + signed URLs</td>
+</tr>
+<tr>
+<td>SC-20</td>
+<td>Landing Zone / Governance</td>
+<td>Cloud (governance)</td>
+<td>Multi-account org + guardrails</td>
+</tr>
+<tr>
+<td>SC-21</td>
+<td>Banking Mobile App</td>
+<td>Mobile</td>
+<td>Native app + backend</td>
+</tr>
+<tr>
+<td>SC-22</td>
+<td>Healthcare / IoMT App</td>
+<td>Mobile + IoMT</td>
+<td>App + BLE device + backend</td>
+</tr>
+<tr>
+<td>SC-23</td>
+<td>Retail Mobile + Payments</td>
+<td>Mobile</td>
+<td>App + backend + wallet</td>
+</tr>
+<tr>
+<td>SC-24</td>
+<td>Thin-Client / VDI</td>
+<td>Endpoint</td>
+<td>Broker + virtual desktops</td>
+</tr>
+<tr>
+<td>SC-25</td>
+<td>Enterprise SSO / IdP</td>
+<td>Identity</td>
+<td>IdP + MFA + federation</td>
+</tr>
+<tr>
+<td>SC-26</td>
+<td>Customer Identity (CIAM)</td>
+<td>Identity</td>
+<td>CIAM + social + profile store</td>
+</tr>
+<tr>
+<td>SC-27</td>
+<td>Privileged Access (PAM)</td>
+<td>Identity</td>
+<td>Vault + session broker</td>
+</tr>
+<tr>
+<td>SC-28</td>
+<td>B2B / Guest Federation</td>
+<td>Identity</td>
+<td>External federation + guests</td>
+</tr>
+<tr>
+<td>SC-29</td>
+<td>Active Directory Forest</td>
+<td>Enterprise IT</td>
+<td>AD tiers: DCs/servers/workstations</td>
+</tr>
+<tr>
+<td>SC-30</td>
+<td>Corporate Email / M365</td>
+<td>Enterprise IT</td>
+<td>Cloud suite + identity</td>
+</tr>
+<tr>
+<td>SC-31</td>
+<td>File Sharing / Collaboration</td>
+<td>Enterprise IT</td>
+<td>Platform + sync + sharing</td>
+</tr>
+<tr>
+<td>SC-32</td>
+<td>VPN / Remote Access</td>
+<td>Enterprise IT</td>
+<td>Gateway + internal access</td>
+</tr>
+<tr>
+<td>SC-33</td>
+<td>Backup &amp; Recovery</td>
+<td>Enterprise IT</td>
+<td>Servers + immutable/offline</td>
+</tr>
+<tr>
+<td>SC-34</td>
+<td>Endpoint Management / Patching</td>
+<td>Enterprise IT</td>
+<td>Mgmt server + agents + repo</td>
+</tr>
+<tr>
+<td>SC-35</td>
+<td>Data Warehouse / Analytics</td>
+<td>Data</td>
+<td>Ingest + lake + BI</td>
+</tr>
+<tr>
+<td>SC-36</td>
+<td>ML Training Pipeline</td>
+<td>Data / ML</td>
+<td>Data → train → registry → serving</td>
+</tr>
+<tr>
+<td>SC-37</td>
+<td>LLM / RAG Application</td>
+<td>AI</td>
+<td>App + LLM + retrieval + tools</td>
+</tr>
+<tr>
+<td>SC-38</td>
+<td>Real-Time Streaming Pipeline</td>
+<td>Data</td>
+<td>Producers → bus → processing</td>
+</tr>
+<tr>
+<td>SC-39</td>
+<td>Electric Power Substation</td>
+<td>OT / ICS</td>
+<td>Purdue + IDMZ + control centre</td>
+</tr>
+<tr>
+<td>SC-40</td>
+<td>Water / Wastewater Treatment</td>
+<td>OT / ICS</td>
+<td>Purdue + IDMZ + safety system</td>
+</tr>
+<tr>
+<td>SC-41</td>
+<td>Manufacturing (DCS/PLC)</td>
+<td>OT / ICS</td>
+<td>Purdue + MES + safety</td>
+</tr>
+<tr>
+<td>SC-42</td>
+<td>Oil &amp; Gas Pipeline SCADA</td>
+<td>OT / ICS</td>
+<td>Control centre + WAN + RTUs + SIS</td>
+</tr>
+<tr>
+<td>SC-43</td>
+<td>Building Management (BMS)</td>
+<td>OT</td>
+<td>BMS + IT convergence</td>
+</tr>
+<tr>
+<td>SC-44</td>
+<td>Smart Grid / AMI</td>
+<td>OT (grid)</td>
+<td>Meters + concentrators + head-end</td>
+</tr>
+<tr>
+<td>SC-45</td>
+<td>Pharma Batch (GMP)</td>
+<td>OT (pharma)</td>
+<td>Batch control + e-records</td>
+</tr>
+<tr>
+<td>SC-46</td>
+<td>Rail / Transport Signaling</td>
+<td>OT (transport)</td>
+<td>Control + vital interlockings</td>
+</tr>
+<tr>
+<td>SC-47</td>
+<td>Consumer IoT Ecosystem</td>
+<td>IoT</td>
+<td>Devices + app + cloud</td>
+</tr>
+<tr>
+<td>SC-48</td>
+<td>Medical Device Fleet (IoMT)</td>
+<td>IoT (medical)</td>
+<td>Devices on clinical VLAN</td>
+</tr>
+<tr>
+<td>SC-49</td>
+<td>Connected / Autonomous Vehicle</td>
+<td>IoT (automotive)</td>
+<td>ECUs + telematics + cloud + OTA</td>
+</tr>
+<tr>
+<td>SC-50</td>
+<td>Smart-City Platform</td>
+<td>IoT (smart city)</td>
+<td>Many subsystems + platform</td>
+</tr>
+</tbody>
+</table>
+<h1 id="stride--control-quick-reference">STRIDE → Control Quick
+Reference</h1>
+<p>A fast lookup from each STRIDE category to the controls that most
+often address it. Use it as a prompt during enumeration and
+mitigation.</p>
+<table>
+<thead>
+<tr>
+<th>STRIDE category</th>
+<th>Property</th>
+<th>Go-to controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Spoofing</strong></td>
+<td>Authentication</td>
+<td>MFA (phishing-resistant), strong session/token handling, mutual TLS
+for services, per-device identity</td>
+</tr>
+<tr>
+<td><strong>Tampering</strong></td>
+<td>Integrity</td>
+<td>Input validation, parameterised interpreters, signing
+(code/artifacts/messages), integrity checks, WORM/immutable storage</td>
+</tr>
+<tr>
+<td><strong>Repudiation</strong></td>
+<td>Non-repudiation</td>
+<td>Tamper-evident audit logging, e-signatures, correlation IDs, time
+sync</td>
+</tr>
+<tr>
+<td><strong>Information disclosure</strong></td>
+<td>Confidentiality</td>
+<td>TLS + encryption at rest, least-privilege access, data minimisation,
+masking/tokenisation, secret management</td>
+</tr>
+<tr>
+<td><strong>Denial of service</strong></td>
+<td>Availability</td>
+<td>Rate/quota/size limits, autoscaling, CDN/WAF, redundancy, safe
+degradation</td>
+</tr>
+<tr>
+<td><strong>Elevation of privilege</strong></td>
+<td>Authorization</td>
+<td>Deny-by-default, per-object/function authorization, least privilege,
+segmentation, admin tiering</td>
+</tr>
+</tbody>
+</table>
+<h1 id="controls--standards-map">Controls → Standards Map</h1>
+<p>Where the recurring controls map in common frameworks (indicative;
+verify current versions).</p>
+<table>
+<thead>
+<tr>
+<th>Control theme</th>
+<th>OWASP</th>
+<th>NIST / CIS</th>
+<th>OT (IEC 62443 / NIST 800-82)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App authZ / authN</td>
+<td>ASVS, API Top 10</td>
+<td>800-53 AC/IA</td>
+<td>zones/conduits access control</td>
+</tr>
+<tr>
+<td>Injection / input</td>
+<td>Top 10, ASVS</td>
+<td>800-53 SI</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Segmentation / zoning</td>
+<td>—</td>
+<td>CIS network; 800-53 SC</td>
+<td>zones &amp; conduits; IDMZ</td>
+</tr>
+<tr>
+<td>Identity / MFA / PAM</td>
+<td>ASVS</td>
+<td>800-63; 800-53 IA/AC</td>
+<td>least privilege; remote-access control</td>
+</tr>
+<tr>
+<td>Logging / monitoring</td>
+<td>ASVS</td>
+<td>800-53 AU; CIS 8</td>
+<td>passive OT monitoring</td>
+</tr>
+<tr>
+<td>Supply chain / signing</td>
+<td>—</td>
+<td>SSDF 800-218; SLSA</td>
+<td>patch mgmt in windows</td>
+</tr>
+<tr>
+<td>Data protection / privacy</td>
+<td>ASVS; LINDDUN</td>
+<td>800-53 SC/MP; 800-122</td>
+<td>data integrity requirements</td>
+</tr>
+<tr>
+<td>Safety (OT)</td>
+<td>—</td>
+<td>—</td>
+<td>SIS isolation; safety-first</td>
+</tr>
+</tbody>
+</table>
+<p> These mappings are indicative starting points, not a
+compliance checklist — confirm the exact control identifiers and current
+versions for your obligations. The point is that the controls the
+scenarios recommend are the same ones the major frameworks require, so a
+good threat model doubles as evidence toward compliance. </p>
+<h1 id="glossary">Glossary</h1>
+<p> <strong>Threat model</strong> — a structured analysis of how
+a system could be attacked and what to do about it. <strong>DFD</strong>
+— data-flow diagram (external entities, processes, data stores, flows,
+trust boundaries). <strong>Trust boundary</strong> — where data crosses
+between different trust levels; threats concentrate here.
+<strong>STRIDE</strong> — Spoofing, Tampering, Repudiation, Information
+disclosure, Denial of service, Elevation of privilege.
+<strong>PASTA</strong> — a seven-stage risk/attacker-centric method.
+<strong>LINDDUN</strong> — a privacy-threat method. <strong>Attack
+tree</strong> — an attacker goal decomposed into paths.
+<strong>DREAD</strong> — a threat-rating scheme. <strong>DMZ</strong> —
+a buffer network for internet-facing components. <strong>IDMZ</strong> —
+the OT industrial DMZ between plant and enterprise. <strong>Purdue
+model</strong> — the layered reference model for OT networks.
+<strong>SIS</strong> — safety instrumented system (independent safe
+shutdown). <strong>BOLA/IDOR</strong> — broken object-level
+authorization (reaching others' objects). <strong>Zero trust</strong> —
+authenticate/authorize every request; the network confers no trust.
+<strong>Least privilege</strong> — grant only the access needed.
+<strong>Tier 0</strong> — the most critical systems (identity, DCs, PAM,
+management planes) whose compromise is catastrophic. <strong>Blast
+radius</strong> — how far a single compromise can spread.
+<strong>Mitigate / eliminate / transfer / accept</strong> — the four
+responses to a threat. </p>
+<p> This manual gives you a repeatable way to work — the four
+questions, drawn diagrams, systematic enumeration, honest rating, and
+controls mapped to standards — plus fifty worked models to adapt. Draw
+your real system, zone it, break it on paper, rate what you find, fix
+the design, and re-model when it changes. That habit, applied early and
+often, is the cheapest and most powerful security you can practise.
+</p>

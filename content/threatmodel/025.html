@@ -1,0 +1,689 @@
+<h1 id="part-k--iot-and-emerging-scenarios-part">Part K — IoT and
+Emerging Scenarios </h1>
+<p><span class="pn">Scenarios SC-47 to SC-50</span></p>
+<h2 id="sc-47--consumer-iot-ecosystem-pb">SC-47 · Consumer IoT Ecosystem
+</h2>
+<p> <strong>HomeHub</strong> is a consumer smart-home
+ecosystem: connected devices (cameras, locks, sensors) pair with a
+mobile app and a cloud backend that stores data and enables remote
+control. <strong>What's at stake:</strong> physical safety and privacy
+in people's homes (a compromised camera or lock is deeply invasive),
+device fleets weaponised into botnets, and the classic consumer-IoT
+weaknesses — default passwords, no updates, and insecure cloud APIs.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | IoT (consumer) |
+Devices + mobile app + cloud backend | STRIDE + LINDDUN | Device
+control, home video/PII | SC-14, SC-21, SC-19 | </p>
+<p>
+<svg viewBox="0 0 710 185" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.8">
+<rect width="710" height="185" fill="#fff"/>
+<defs><marker id="t47" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="150" height="150" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="83" y="37" text-anchor="middle" font-weight="700" fill="#7a3d00">Home
+(untrusted, physical)</text>
+<rect x="168" y="24" width="120" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="228" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Mobile
+app</text>
+<rect x="298" y="24" width="130" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="363" y="37" text-anchor="middle" font-weight="700" fill="#b45309">Cloud
+edge/API</text>
+<rect x="438" y="24" width="164" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="520" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Cloud
+backend</text>
+<rect x="612" y="24" width="90" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="657" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">Data</text>
+<circle cx="60" cy="90" r="18" fill="#fff" stroke="#f5a623"/><text x="60" y="93" text-anchor="middle" font-size="6" fill="#7a3d00">Camera</text>
+<circle cx="110" cy="130" r="16" fill="#fff" stroke="#f5a623"/><text x="110" y="133" text-anchor="middle" font-size="6" fill="#7a3d00">Lock</text>
+<circle cx="228" cy="95" r="18" fill="#fff" stroke="#b83b3b"/><text x="228" y="98" text-anchor="middle" font-size="6" fill="#992d2d">App</text>
+<rect x="308" y="90" width="108" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="362" y="106" text-anchor="middle" fill="#7a3d00">API
++ device auth</text>
+<circle cx="510" cy="88" r="18" fill="#fff" stroke="#1565a8"/><text x="510" y="91" text-anchor="middle" font-size="6">Services</text>
+<line x1="620" y1="84" x2="694" y2="84" stroke="#1f7a45" stroke-width="1.2"/><line x1="620" y1="102" x2="694" y2="102" stroke="#1f7a45" stroke-width="1.2"/><text x="657" y="97" text-anchor="middle" fill="#1d7a43">video/PII</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#t47)">
+<line x1="78" y1="92" x2="296" y2="96" stroke-dasharray="3,2"/><line x1="246" y1="95" x2="306" y2="98"/><line x1="416" y1="100" x2="490" y2="92"/><line x1="528" y1="88" x2="610" y2="92"/></g>
+<text x="360" y="181" text-anchor="middle" font-size="6.8" fill="#992d2d">Devices
+are physically accessible and rarely updated; the cloud API and
+per-device identity are the key controls.</text> </svg></p>
+<div class="cap">Figure SC-47: Consumer IoT — physically accessible devices, a mobile app, and a cloud backend holding sensitive home data.</div>
+<p> Three domains, each a trust boundary: <strong>physically
+accessible devices</strong> (assume tampering — secure boot, per-device
+identity, signed OTA updates), the <strong>mobile app</strong> (SC-21
+patterns), and the <strong>cloud backend</strong> (the real control
+plane — SC-14/SC-19). The critical control is <strong>per-device
+identity and authorization at the cloud API</strong> so one compromised
+device or account can't control others' devices (a classic consumer-IoT
+flaw). LINDDUN applies heavily — home video/audio and presence data are
+deeply private. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "home
+safety/privacy breach" and "device botnet". STRIDE + LINDDUN across
+device, app, cloud.</li>
+<li><span class="ph p2">Model</span> Draw devices, app, cloud API and
+backend; mark all three boundaries and the OTA path.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per domain: default
+creds, no updates, insecure API (cross-account device control), physical
+tampering; LINDDUN for home data.</li>
+<li><span class="ph p4">Rate</span> Cross-account device control and
+privacy breach rate high.</li>
+<li><span class="ph p5">Mitigate</span> Per-device identity, no
+defaults, signed OTA, secure cloud API/authZ, privacy controls.</li>
+<li><span class="ph p6">Validate</span> Test cross-account isolation and
+OTA integrity; re-model on new device types. </li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cross-account/device control via cloud API (BOLA)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Per-device/per-user authZ at the API; no client-supplied device
+IDs</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Default/weak device credentials</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>Unique per-device credentials; no shared defaults; forced setup</td>
+</tr>
+<tr>
+<td>3</td>
+<td>No/insecure firmware updates</td>
+<td>T</td>
+<td>High</td>
+<td>High</td>
+<td>Signed, verified OTA; rollback protection; a real update path</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Home video/PII disclosure (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt end to end; minimise; strict access; privacy controls</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Physical device tampering</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Secure boot, encrypted storage, no debug ports</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Device weaponised into a botnet</td>
+<td>E</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Hardening, updates, no defaults, egress limits</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Insecure local/pairing comms</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Encrypted, authenticated pairing and comms</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Cloud (control
+plane):</em> per-device/per-user authorization at the API — the key fix
+for cross-account control; harden the backend (SC-14/19).
+<em>Devices:</em> unique credentials (no defaults), secure boot, signed
+OTA, encrypted storage. <em>Privacy (LINDDUN):</em> end-to-end
+encryption, minimisation, strong access controls on home data.
+<em>Comms:</em> encrypted/authenticated pairing. Map to consumer-IoT
+baselines (e.g. ETSI EN 303 645 — verify). </p>
+<p> <strong>Before:</strong> design per-device identity,
+cloud-API authZ, signed OTA and privacy protection from the start.
+<strong>During:</strong> re-model new device types and cloud features;
+test cross-account isolation. <strong>After:</strong> run the OTA
+pipeline reliably (many devices, long life), monitor for botnet/abuse
+patterns; re-model as the ecosystem grows. </p>
+<p> Consumer IoT's chronic failures are default credentials,
+no updates, and insecure cloud APIs enabling cross-account control — fix
+those first. Residual risk: fielded devices are physically accessible
+and long-lived, so the signed-OTA path is the lifeline; home data is
+exceptionally sensitive (LINDDUN). </p>
+<h2 id="sc-48--medical-device-fleet-iomt-pb">SC-48 · Medical Device
+Fleet (IoMT) </h2>
+<p> <strong>MediFleet</strong> is a hospital's fleet of
+connected medical devices — infusion pumps, patient monitors, imaging
+systems — on the clinical network, managed centrally and integrated with
+clinical systems. <strong>What's at stake:</strong> patient safety (a
+manipulated infusion pump or monitor is life-threatening), PHI, and the
+reality that many medical devices are legacy, un-patchable and regulated
+— so segmentation and monitoring do the heavy lifting. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | IoT (medical, IoMT)
+| Devices on clinical network + management + EHR | STRIDE +
+consequence-driven | Patient safety, PHI | SC-03, SC-22, SC-41 | </p>
+<p> Patient safety is paramount — a compromised infusion pump or
+monitor can directly harm a patient, so this is treated with OT-grade,
+safety-first discipline. Many devices are legacy, regulated (you often
+cannot patch or even scan them without vendor/FDA constraints), so
+<strong>segmentation and passive monitoring are the primary
+controls</strong>. Security actions must never disrupt a device
+delivering care. </p>
+<p>
+<svg viewBox="0 0 710 185" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.8">
+<rect width="710" height="185" fill="#fff"/>
+<defs><marker id="t48" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="120" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Hospital
+IT</text>
+<rect x="138" y="24" width="110" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="193" y="37" text-anchor="middle" font-weight="700" fill="#b45309">Segmentation
+/ NAC</text>
+<rect x="258" y="24" width="180" height="150" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="348" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">Clinical
+device VLAN</text>
+<rect x="448" y="24" width="150" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="523" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Clinical
+systems / EHR</text>
+<rect x="608" y="24" width="94" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="655" y="37" text-anchor="middle" font-weight="700" fill="#5b21b6">Device
+mgmt</text>
+<rect x="16" y="92" width="104" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="68" y="109" text-anchor="middle">General
+IT network</text>
+<rect x="146" y="92" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="193" y="109" text-anchor="middle" fill="#7a3d00">NAC
+/ firewall</text>
+<circle cx="300" cy="76" r="15" fill="#fff" stroke="#1f7a45"/><text x="300" y="79" text-anchor="middle" font-size="5.5">Pumps</text>
+<circle cx="352" cy="120" r="15" fill="#fff" stroke="#1f7a45"/><text x="352" y="123" text-anchor="middle" font-size="5.5">Monitors</text>
+<circle cx="404" cy="76" r="15" fill="#fff" stroke="#1f7a45"/><text x="404" y="79" text-anchor="middle" font-size="5.5">Imaging</text>
+<circle cx="512" cy="88" r="18" fill="#fff" stroke="#1565a8"/><text x="512" y="91" text-anchor="middle" font-size="6">EHR</text>
+<rect x="614" y="92" width="82" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="655" y="109" text-anchor="middle" font-size="6.5">Mgmt/monitor</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#t48)">
+<line x1="120" y1="105" x2="144" y2="105"/><line x1="240" y1="105" x2="282" y2="86"/><line x1="420" y1="80" x2="494" y2="86"/></g>
+<text x="360" y="181" text-anchor="middle" font-size="6.8" fill="#992d2d">Legacy,
+un-patchable, regulated devices — isolate on a clinical VLAN, monitor
+passively, never disrupt care.</text> </svg></p>
+<div class="cap">Figure SC-48: Medical device fleet — safety-critical, often legacy devices isolated on a clinical network and monitored passively.</div>
+<p> Because devices are legacy, un-patchable and regulated,
+<strong>segmentation is the primary control</strong>: medical devices
+live on a dedicated, tightly controlled <strong>clinical VLAN</strong>,
+separated from general IT, with NAC restricting what they can talk to
+(only their clinical systems/management). Device-to-EHR flows are
+controlled and authenticated. <strong>Passive monitoring</strong> (never
+active scanning — it can crash devices, an OT-grade rule) watches for
+anomalies. Management/update happens only through vendor-approved,
+controlled processes. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "patient
+harm from a manipulated device" and "PHI breach". Engage clinical
+engineering and safety.</li>
+<li><span class="ph p2">Model</span> Draw the clinical VLAN, device
+types, EHR and management; mark the IT/clinical boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with safety lens; focus
+on device manipulation, legacy vulnerabilities, IT→clinical pivot,
+PHI.</li>
+<li><span class="ph p4">Rate</span> Device manipulation (patient safety)
+rate Critical.</li>
+<li><span class="ph p5">Mitigate</span> Clinical-VLAN segmentation, NAC,
+passive monitoring, controlled updates, PHI protection.</li>
+<li><span class="ph p6">Validate</span> Clinical engineering signs off;
+verify segmentation and passive-only monitoring; response via IR-47/48.
+</li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Device manipulation → patient harm</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>Segmentation, restrict who can reach devices, monitor, vendor safety
+controls</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Legacy device vulnerability (un-patchable)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Compensating controls: VLAN isolation, NAC, passive monitoring</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IT→clinical pivot (ransomware on devices)</td>
+<td>E/D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment clinical VLAN; NAC; backups for supporting systems</td>
+</tr>
+<tr>
+<td>4</td>
+<td>PHI disclosure from devices/flows</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt where supported; control device↔︎EHR flows; access
+control</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Active scanning crashing a device</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Passive monitoring only; never scan clinical devices</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Rogue device on the clinical VLAN</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>NAC; device inventory; port control</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Unauthorised/insecure management</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Vendor-approved, controlled management; MFA</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first).</strong>
+<em>Segmentation (primary):</em> dedicated clinical VLAN, NAC
+restricting device communications to only what's needed — the main
+control for un-patchable devices. <em>Monitoring:</em> passive only
+(active scanning can crash devices). <em>Access:</em> control who/what
+can reach devices; vendor-approved management. <em>Data:</em> protect
+PHI in device flows. <em>Resilience:</em> backups for supporting systems
+(ransomware). Response via IR-47/48. Map to FDA/IEC 80001 and NIST
+800-82 (verify). </p>
+<p> <strong>Before:</strong> design the clinical VLAN, NAC and
+passive monitoring; build a device inventory. <strong>During:</strong>
+onboard each device type onto the segmented network with
+least-connectivity rules; re-model new device classes.
+<strong>After:</strong> passive monitoring for anomalies, maintain the
+inventory, and coordinate updates through vendors; response for a device
+incident via IR-47/48. </p>
+<p> Many medical devices can't be patched or scanned without
+regulatory/vendor constraints, and active scanning can crash them —
+segmentation and passive monitoring carry the load, exactly as in OT.
+Residual risk: a device delivering care must never be disrupted by
+security action; patient-safety impact makes even low-likelihood
+manipulation Critical. </p>
+<h2 id="sc-49--connected--autonomous-vehicle-pb">SC-49 · Connected /
+Autonomous Vehicle </h2>
+<p> <strong>AutoLink</strong> is a connected vehicle platform:
+vehicles contain many electronic control units (ECUs) on internal buses,
+a telematics/connectivity unit linking to a cloud backend, and
+over-the-air update capability. <strong>What's at stake:</strong> the
+ultimate safety consequence (remote manipulation of steering/braking),
+fleet-scale attacks via the cloud/OTA, and driver privacy from location
+and behaviour data — a convergence of OT-grade safety, IoT scale and
+cloud risk. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | IoT (automotive) |
+ECUs + internal bus + telematics + cloud + OTA | STRIDE +
+consequence-driven + LINDDUN | Vehicle safety control, location/PII |
+SC-47, SC-11, SC-44 | </p>
+<p> Safety is absolute — remote access to steering/braking is the
+nightmare consequence, so <strong>safety-critical ECUs are isolated from
+connectivity by design</strong> (gateways/domain separation between the
+connected domain and the safety-critical domain). Fleet scale means an
+OTA or cloud compromise could affect many vehicles at once. The
+safety-critical bus must never be reachable from the
+telematics/connectivity path. Automotive safety and cybersecurity
+standards govern (ISO 26262, ISO/SAE 21434). </p>
+<p>
+<svg viewBox="0 0 710 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="190" fill="#fff"/>
+<defs><marker id="t49" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="230" height="158" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="123" y="37" text-anchor="middle" font-weight="700" fill="#7a3d00">Vehicle</text>
+<rect x="20" y="48" width="100" height="120" rx="4" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="3,2"/><text x="70" y="60" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1d7a43">Safety
+domain</text>
+<rect x="130" y="48" width="98" height="120" rx="4" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="3,2"/><text x="179" y="60" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1f5a8f">Connected
+domain</text>
+<rect x="258" y="24" width="130" height="158" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="323" y="37" text-anchor="middle" font-weight="700" fill="#b45309">Mobile
+network</text>
+<rect x="398" y="24" width="160" height="158" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="478" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Cloud
+backend</text>
+<rect x="568" y="24" width="134" height="158" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="635" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">OTA
+/ data</text>
+<rect x="28" y="80" width="84" height="20" rx="3" fill="#fff" stroke="#1f7a45"/><text x="70" y="94" text-anchor="middle" font-size="6">Brake/steer
+ECU</text>
+<rect x="28" y="120" width="84" height="20" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="70" y="134" text-anchor="middle" font-size="6" fill="#7a3d00">Safety
+gateway</text>
+<rect x="138" y="80" width="82" height="20" rx="3" fill="#fff" stroke="#1565a8"/><text x="179" y="94" text-anchor="middle" font-size="6">Telematics</text>
+<rect x="138" y="120" width="82" height="20" rx="3" fill="#fff" stroke="#1565a8"/><text x="179" y="134" text-anchor="middle" font-size="6">Infotainment</text>
+<circle cx="323" cy="95" r="16" fill="#fff" stroke="#f97316"/><text x="323" y="98" text-anchor="middle" font-size="6" fill="#7a3d00">cellular</text>
+<circle cx="478" cy="90" r="18" fill="#fff" stroke="#1565a8"/><text x="478" y="93" text-anchor="middle" font-size="6">Fleet
+svc</text>
+<rect x="576" y="90" width="118" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="635" y="106" text-anchor="middle" font-size="6.5">Signed
+OTA + telemetry</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#t49)">
+<line x1="112" y1="130" x2="136" y2="120" /><line x1="228" y1="90" x2="306" y2="94"/><line x1="340" y1="93" x2="458" y2="90"/><line x1="498" y1="90" x2="574" y2="98"/></g>
+<text x="360" y="187" text-anchor="middle" font-size="6.8" fill="#992d2d">The
+safety gateway isolates brake/steer ECUs from the connected domain —
+connectivity must never reach safety directly.</text> </svg></p>
+<div class="cap">Figure SC-49: Connected vehicle — a safety gateway separates safety-critical ECUs from the connected/telematics domain.</div>
+<p> The decisive control is <strong>domain separation inside the
+vehicle</strong>: a <strong>safety gateway</strong> isolates the
+safety-critical bus (brake/steer ECUs) from the connected domain
+(telematics/infotainment), so an attacker who reaches connectivity
+cannot send commands to safety systems. The <strong>cloud/OTA backend is
+a fleet-scale control plane</strong> protected like any critical cloud
+(SC-14/20) with <strong>signed, verified OTA</strong> (a poisoned update
+could hit the whole fleet). Telematics comms are
+authenticated/encrypted. Location/behaviour data is protected for
+privacy (LINDDUN). </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "remote
+safety manipulation" and "fleet-scale attack / privacy". Engage vehicle
+safety and security engineers.</li>
+<li><span class="ph p2">Model</span> Draw in-vehicle domains,
+telematics, cloud and OTA; mark the safety-gateway boundary and the
+fleet control plane.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with safety + scale
+lens; attack tree for "reach safety ECUs remotely"; OTA/cloud
+compromise; LINDDUN for driver data.</li>
+<li><span class="ph p4">Rate</span> Remote safety manipulation and
+fleet-wide OTA/cloud compromise are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Safety-domain isolation, signed
+OTA, hardened cloud, authenticated comms, privacy controls.</li>
+<li><span class="ph p6">Validate</span> Safety engineers sign off on
+domain isolation; test OTA integrity; per ISO/SAE 21434. </li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven-1">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Remote manipulation of safety ECUs (brake/steer)</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>Safety gateway/domain isolation; connected domain can't reach safety
+bus</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Fleet-scale attack via cloud/OTA</td>
+<td>E/T</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Harden cloud (SC-14/20); signed, verified OTA; staged rollout</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Telematics compromise (entry point)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden telematics; authenticate/encrypt comms; isolate from
+safety</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Poisoned OTA update</td>
+<td>T</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Signed firmware, verification, rollback protection</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Driver location/behaviour privacy (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt, minimise, consent, access-control telemetry</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Physical/bus access (diagnostics)</td>
+<td>T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Authenticate diagnostics; protect physical ports</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Infotainment as a pivot</td>
+<td>E</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Isolate infotainment from safety; sandbox apps</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first).</strong>
+<em>In-vehicle:</em> safety-domain isolation via a gateway so
+connectivity/infotainment can never reach brake/steer ECUs — the
+cornerstone. <em>Fleet/OTA:</em> hardened cloud control plane,
+signed/verified OTA with staged rollout. <em>Comms:</em> authenticated,
+encrypted telematics. <em>Privacy (LINDDUN):</em> minimise and protect
+location/behaviour data. <em>Diagnostics:</em> authenticated, protected
+ports. Map to ISO/SAE 21434 and ISO 26262 (verify). </p>
+<p> <strong>Before:</strong> design safety-domain isolation,
+signed OTA and cloud hardening within the automotive safety/security
+framework. <strong>During:</strong> re-model each new connected feature
+and OTA capability; verify the safety gateway holds.
+<strong>After:</strong> monitor the fleet/telematics, run OTA reliably
+and safely (staged), and coordinate safety-and-security response;
+re-model per ISO/SAE 21434 lifecycle. </p>
+<p> The one non-negotiable is that connectivity must never
+reach safety-critical control — the safety gateway is what prevents a
+remote hack from becoming a crash. Residual risk: fleet-scale OTA/cloud
+compromise could affect many vehicles, so protect that plane and stage
+rollouts; automotive safety and cybersecurity standards govern the whole
+lifecycle (verify). </p>
+<h2 id="sc-50--smart-city--public-infrastructure-platform-pb">SC-50 ·
+Smart-City / Public Infrastructure Platform </h2>
+<p> <strong>CityGrid</strong> is a smart-city platform
+integrating many public systems — traffic signals, street lighting,
+environmental sensors, public Wi-Fi, surveillance — into a central
+operations platform on shared connectivity. <strong>What's at
+stake:</strong> public safety (traffic control), mass surveillance and
+privacy of citizens, the sheer heterogeneity and scale of devices from
+many vendors, and the platform as a single point that concentrates
+control over city services. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | IoT (smart city) |
+Many device types + connectivity + central platform | STRIDE + LINDDUN +
+consequence-driven | Traffic/service control, citizen data | SC-44,
+SC-47, SC-46 | </p>
+<p> Public safety leads where traffic signals and similar systems
+are involved — manipulation could cause accidents, so those subsystems
+get OT-grade, safety-first treatment and isolation. Mass surveillance
+makes citizen privacy a first-order concern (LINDDUN). The platform's
+scale and vendor heterogeneity mean segmentation between subsystems is
+essential so one weak vendor device can't compromise city-wide control.
+</p>
+<p>
+<svg viewBox="0 0 710 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="190" fill="#fff"/>
+<defs><marker id="t50" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="170" height="158" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="93" y="37" text-anchor="middle" font-weight="700" fill="#274a67">Field
+devices (many vendors)</text>
+<rect x="188" y="24" width="130" height="158" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="253" y="37" text-anchor="middle" font-weight="700" fill="#b45309">City
+connectivity / IDMZ</text>
+<rect x="328" y="24" width="160" height="158" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="408" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Central
+platform</text>
+<rect x="498" y="24" width="120" height="158" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="558" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">Data
+/ analytics</text>
+<rect x="628" y="24" width="74" height="158" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="665" y="37" text-anchor="middle" font-weight="700" fill="#5b21b6">Ops</text>
+<rect x="16" y="60" width="154" height="18" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="93" y="73" text-anchor="middle" font-size="6" fill="#7a3d00">Traffic
+signals (safety)</text>
+<rect x="16" y="88" width="154" height="18" rx="3" fill="#fff" stroke="#34597a"/><text x="93" y="101" text-anchor="middle" font-size="6">Lighting
+/ sensors</text>
+<rect x="16" y="116" width="154" height="18" rx="3" fill="#fff" stroke="#34597a"/><text x="93" y="129" text-anchor="middle" font-size="6">Surveillance
+(privacy)</text>
+<rect x="196" y="90" width="114" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="253" y="106" text-anchor="middle" fill="#7a3d00">Gateways
+/ segmentation</text>
+<circle cx="408" cy="90" r="18" fill="#fff" stroke="#1565a8"/><text x="408" y="93" text-anchor="middle" font-size="6">Ops
+platform</text>
+<line x1="514" y1="86" x2="612" y2="86" stroke="#1f7a45" stroke-width="1.2"/><line x1="514" y1="104" x2="612" y2="104" stroke="#1f7a45" stroke-width="1.2"/><text x="558" y="99" text-anchor="middle" fill="#1d7a43">city
++ citizen data</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#t50)">
+<line x1="170" y1="100" x2="194" y2="100"/><line x1="310" y1="100" x2="388" y2="94"/><line x1="426" y1="90" x2="496" y2="94"/></g>
+<text x="360" y="187" text-anchor="middle" font-size="6.8" fill="#992d2d">Segment
+subsystems: a weak vendor device or one subsystem must not compromise
+safety-critical traffic control city-wide.</text> </svg></p>
+<div class="cap">Figure SC-50: Smart city — heterogeneous subsystems segmented so a weak device can't reach safety-critical or city-wide control.</div>
+<p> Segregation between <strong>subsystems</strong> is the core:
+traffic signals (safety-critical) are isolated and treated as OT
+(SC-46-style), separate from lighting, sensors and surveillance, so a
+compromise in one vendor's devices can't reach another or the
+safety-critical layer. The central platform concentrates control, so it
+is hardened and its access to each subsystem is least-privilege and
+gated. <strong>Surveillance data is governed for privacy</strong>
+(LINDDUN — mass citizen data). Device heterogeneity means per-subsystem
+gateways enforce what each can do. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from
+"public-safety event (traffic) / mass privacy breach / city-service
+disruption". Engage city ops, traffic and privacy officers.</li>
+<li><span class="ph p2">Model</span> Draw subsystems,
+connectivity/gateways, the platform and data; mark subsystem boundaries
+and the safety-critical isolation.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + LINDDUN + consequence
+lens; focus on cross-subsystem spread, platform compromise,
+traffic-safety, surveillance privacy.</li>
+<li><span class="ph p4">Rate</span> Traffic manipulation (safety) and
+platform/mass-privacy compromise rate Critical/high.</li>
+<li><span class="ph p5">Mitigate</span> Subsystem segmentation, isolate
+safety-critical, harden platform, privacy governance, vendor security
+requirements.</li>
+<li><span class="ph p6">Validate</span> Traffic/safety and privacy
+sign-off; verify subsystem isolation; response via IR-47/48. </li>
+</ol>
+<h3 id="top-threats-stride--linddun-consequence-driven">Top threats
+(STRIDE + LINDDUN, consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Traffic-signal manipulation (public safety)</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>Isolate + treat as OT (SC-46); fail-safe signal design; monitor</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cross-subsystem spread (weak vendor device)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment subsystems; per-subsystem gateways; least connectivity</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Central-platform compromise (city-wide control)</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Harden/isolate platform; least-privilege to subsystems;
+monitoring</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Mass surveillance/citizen-data privacy (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Governance, minimisation, encryption, access control, retention
+limits</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Heterogeneous/weak IoT devices</td>
+<td>E</td>
+<td>High</td>
+<td>Medium</td>
+<td>Vendor security requirements; segmentation; monitoring</td>
+</tr>
+<tr>
+<td>6</td>
+<td>City-service disruption (DoS)</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Resilience, redundancy, safe degradation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Insecure connectivity</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Authenticated, encrypted comms; segmented networks</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Segmentation:</em>
+isolate each subsystem and especially the safety-critical (traffic)
+layer, so a weak vendor device or one subsystem can't reach others or
+city-wide control. <em>Platform:</em> harden and isolate the central
+platform, least-privilege access to each subsystem. <em>Privacy
+(LINDDUN):</em> strong governance, minimisation, retention limits and
+access control on surveillance/citizen data. <em>Vendors:</em> security
+requirements for heterogeneous devices. <em>Resilience:</em> safe
+degradation. Response via IR-47/48. Map to smart-city/NIST 800-82
+guidance (verify). </p>
+<p> <strong>Before:</strong> design subsystem segmentation,
+safety-critical isolation, platform hardening and privacy governance
+before integration. <strong>During:</strong> re-model each new
+subsystem/vendor onboarded; verify isolation and vendor security.
+<strong>After:</strong> monitor across subsystems, govern citizen data
+and retention, and coordinate a safety-aware response; re-model as the
+city platform expands. </p>
+<p> The platform's value — integrating everything — is also
+its risk: it concentrates control and citizen data, so segmentation
+between subsystems and strong platform protection are essential.
+Residual risk: heterogeneous, multi-vendor devices vary widely in
+security, so contain them by segmentation and monitoring; mass
+surveillance data is a major privacy and civil-liberties concern
+(LINDDUN), governed by law (verify). </p>

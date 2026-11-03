@@ -1,0 +1,645 @@
+<h2 id="ir-22--lateral-movement-inside-the-network-pb">IR-22 · Lateral
+Movement Inside the Network </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Network / Intrusion | SEV-2 | T1021 ·
+T1570 · T1550 · T1563 | SOC2 + IR | IR-02, IR-16, IR-23 | </p>
+<p> Map every host the attacker has reached, understand the
+credentials and technique they are using to move, and cut the movement
+paths before they reach the crown jewels. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR</td>
+<td>Remote service creation (PsExec), WMI/WinRM execution from an
+unusual source, RDP chains</td>
+<td>High</td>
+</tr>
+<tr>
+<td>AD / SIEM</td>
+<td>The same account authenticating to many hosts quickly; Kerberos
+ticket anomalies</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>NDR</td>
+<td>Internal SMB/RDP scanning; admin-share writes between
+workstations</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authentication logs (Windows 4624/4648, Kerberos), EDR remote-exec
+telemetry</td>
+<td>The movement graph: source → targets, accounts, techniques</td>
+</tr>
+<tr>
+<td>Network flow between segments</td>
+<td>Movement paths blocked; compromised accounts reset</td>
+</tr>
+<tr>
+<td>Privileged-account inventory</td>
+<td>Segmentation improvements; detections for the technique used</td>
+</tr>
+</tbody>
+</table>
+<p> [Lateral-movement alert
+(PsExec/WMI/RDP/pass-the-hash)]</p>
+<p>[Identify the source host, the account used and the
+target(s)]</p>
+<p>[Build the movement graph across all hosts and accounts]</p>
+<p>[Is a domain controller or tier-0 asset a target?] [No: contain
+the known hosts]</p>
+<p>[Escalate to IR-18 · protect DCs immediately]</p>
+<p>[Isolate involved hosts · disable/rotate the moving account]</p>
+<p>[Block the movement protocol between segments where not
+needed]</p>
+<p>[Eradicate footholds · monitor for new paths · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the source, destination and account for the flagged
+movement, and the exact technique (service creation, WMI, WinRM, RDP,
+SMB)</td>
+<td>SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Trace the account across all hosts (logon events 4624 type 3/10,
+4648 explicit credentials) to build the movement graph</td>
+<td>SOC2</td>
+<td>Movement graph</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine the credential technique: reused local admin,
+pass-the-hash, stolen domain creds, or Kerberos abuse</td>
+<td>SOC2</td>
+<td>Technique finding</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate the source and confirmed target hosts. Disable or rotate the
+moving account</td>
+<td>IR / IAM</td>
+<td>Isolation, reset</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the movement protocol between segments where it is not needed
+(e.g. workstation-to-workstation SMB/RDP)</td>
+<td>NET</td>
+<td>Firewall rule</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove footholds on each host (services, tasks, tools) and rotate
+local admin passwords (LAPS if available)</td>
+<td>IR / IAM</td>
+<td>Eradication log</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify the entry point and the attacker's objective; feed findings
+back into scope</td>
+<td>SOC2</td>
+<td>Attack path</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce unique local admin passwords, admin tiering, and detections
+for the technique. Reduce lateral paths</td>
+<td>IAM / NET</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a shared local admin password is being reused across hosts →
+<strong>rotate all of them</strong> (deploy LAPS) as an urgent
+action.</li>
+<li>IF a DC or backup server is a target → <strong>IR-18 /
+SEV-1</strong>.</li>
+<li>IF movement uses a legitimate admin tool (PsExec, RDP) → restrict
+those tools to jump hosts and alert on other use. </li>
+</ul>
+<p> <strong>Preserve:</strong> authentication logs from source
+and target hosts, EDR remote-execution events, memory from the source
+host, and Kerberos ticket logs.<br />
+<strong>IOCs / IOAs:</strong> 4624 type 3 to many hosts from one
+workstation; service named <code>PSEXESVC</code>;
+<code>wmic /node:</code> execution; RDP from a workstation to servers;
+the same NTLM hash used on multiple systems. </p>
+<p> TO: IT Operations · FROM: IC · TLP:RED<br />
+We are tracking active lateral movement using the account [name] from
+[source host]. Do not log in with privileged accounts to workstations,
+and report any unexpected admin prompts. A containment action is planned
+for [time]. Hold all non-essential changes. </p>
+<p> <strong>Situation.</strong> EDR flags <code>PSEXESVC</code>
+created on three servers by local account <code>administrator</code>
+from workstation WS-IT-08.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16:05</td>
+<td>Movement graph: WS-IT-08 → 3 file servers using a shared local admin
+password</td>
+<td>Steps 1–2</td>
+</tr>
+<tr>
+<td>16:20</td>
+<td>Technique: reused local admin (pass-the-hash)</td>
+<td>WS-IT-08 and the 3 servers isolated (steps 3–4)</td>
+</tr>
+<tr>
+<td>16:40</td>
+<td>No DC reached yet</td>
+<td>Workstation-to-server SMB blocked. LAPS rollout accelerated (steps
+5, 8)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Entry point: an infostealer on WS-IT-08</td>
+<td>IR-04 root cause recorded</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The movement graph is complete, all involved hosts contained, shared
+admin passwords rotated, and paths reduced.</li>
+<li><strong>Metrics:</strong> hosts reached before detection, time to
+contain, and number of lateral paths closed. </li>
+</ul>
+<h2 id="ir-23--confirmed-command-and-control--beaconing-host-pb">IR-23 ·
+Confirmed Command-and-Control / Beaconing Host </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Network / C2 | SEV-2 | T1071 · T1105 ·
+T1572 · T1090 | FOR + SOC2 | IR-08, IR-20, IR-22 | </p>
+<p> Capture the volatile evidence of an active implant, remove it
+and every persistence mechanism it uses, and make sure the attacker
+cannot simply reconnect through a second channel. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR / NDR</td>
+<td>A confirmed C2 framework verdict (Cobalt Strike, Sliver, Metasploit)
+or a matched named pipe/beacon</td>
+<td>High</td>
+</tr>
+<tr>
+<td>IR-20 escalation</td>
+<td>A beaconing host confirmed as malicious</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Threat intel</td>
+<td>Host-to-known-C2 infrastructure match</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR access and memory-acquisition capability</td>
+<td>Memory image; extracted C2 config and second channels</td>
+</tr>
+<tr>
+<td>Network logs for the host</td>
+<td>All persistence removed; host rebuilt</td>
+</tr>
+<tr>
+<td>Threat-intel context on the C2 family</td>
+<td>IOCs and TTPs added to detection; estate hunt result</td>
+</tr>
+</tbody>
+</table>
+<p> [Confirmed C2 on a host]</p>
+<p>[Capture memory and volatile data BEFORE isolating]</p>
+<p>[Isolate the host · block the C2 at the network]</p>
+<p>[Analyse memory: implant config, secondary C2, injected
+processes]</p>
+<p>[Enumerate ALL persistence: tasks, services, registry, WMI, DLL
+hijacks]</p>
+<p>[Are there backup C2 channels or other implants?] [Single
+channel: eradicate]</p>
+<p>[Block all channels · hunt the estate for the same implant]</p>
+<p>[Rebuild the host · reset associated creds · close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Acquire memory and volatile data (processes, connections, injected
+threads) while the implant is live</td>
+<td>FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate the host through EDR and block the C2 domains/IPs at proxy,
+DNS and firewall</td>
+<td>SOC2 / NET</td>
+<td>Isolation, blocks</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Analyse memory for the C2 configuration, sleep/jitter, secondary
+channels, and process injection targets</td>
+<td>FOR</td>
+<td>Config extract</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Enumerate persistence: scheduled tasks, services, Run keys, WMI
+subscriptions, DLL search-order hijacks, startup items</td>
+<td>FOR</td>
+<td>Persistence list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Hunt the estate for the implant's IOCs and behaviours (named pipes,
+config, hashes, TTPs)</td>
+<td>SOC2</td>
+<td>Affected hosts</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rebuild the host from a clean image. Do not merely delete the
+implant, because backup channels are common</td>
+<td>IT</td>
+<td>Rebuild record</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Reset credentials used or stored on the host</td>
+<td>IAM</td>
+<td>Reset log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add detections for the C2 family's TTPs. Feed IOCs to threat intel
+and blocklists</td>
+<td>SOC2</td>
+<td>Detection tickets</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the implant is on multiple hosts → treat it as an active
+intrusion (IR-02) and plan a coordinated eviction.</li>
+<li>IF the C2 uses a legitimate service (cloud storage, a collaboration
+webhook) → block at the application layer and alert on that abuse.</li>
+<li>IF you must keep the host online briefly for monitoring → do so only
+with IC approval and strict network controls. </li>
+</ul>
+<p> <strong>Preserve:</strong> the memory image (primary
+evidence), the implant binary, network capture of the beacon, and the
+persistence artefacts.<br />
+<strong>IOCs / IOAs:</strong> a known C2 named pipe; a beacon with fixed
+sleep and jitter; process injection into <code>explorer.exe</code>; a
+scheduled task launching a signed binary that sideloads a malicious DLL.
+</p>
+<p> TO: SOC team · FROM: Incident lead<br />
+Confirmed C2 on [host]. Memory captured (E-0__). Host isolated and C2
+blocked. Estate hunt is running for [family] IOCs: [pipe name], [config
+domains], [hash]. Report any matches to the bridge. Do not clean and
+return the host; it will be rebuilt. </p>
+<p> <strong>Situation.</strong> EDR gives a high-confidence
+"Cobalt Strike beacon" verdict on a developer's workstation.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11:00</td>
+<td>Memory captured while the beacon is live</td>
+<td>Step 1</td>
+</tr>
+<tr>
+<td>11:10</td>
+<td>Host isolated, C2 domains blocked</td>
+<td>Step 2</td>
+</tr>
+<tr>
+<td>12:00</td>
+<td>Memory analysis: a second DNS-based C2 channel and a WMI persistence
+entry</td>
+<td>Both blocked and removed (steps 3–4)</td>
+</tr>
+<tr>
+<td>13:30</td>
+<td>Estate hunt: no other hosts affected</td>
+<td>Host rebuilt, developer credentials and tokens reset (IR-04)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>All C2 channels blocked, persistence removed, host rebuilt, and
+estate confirmed clean.</li>
+<li><strong>Metrics:</strong> dwell time, number of C2 channels found,
+and other hosts affected. </li>
+</ul>
+<h2 id="ir-24--data-exfiltration-pb">IR-24 · Data Exfiltration
+</h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Data / Exfiltration | SEV-1 (with
+confirmed sensitive data) | T1041 · T1567 · T1048 · T1030 | IC + SOC2 +
+LEG | IR-20, IR-36, IR-39 | </p>
+<p> Stop data leaving, establish exactly what and how much left,
+preserve the evidence that legal and privacy teams need, and start the
+notification clock assessment on solid facts rather than guesses.
+</p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DLP</td>
+<td>Large or sensitive-classified data moving to external destinations
+or personal accounts</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>NDR / proxy</td>
+<td>Large outbound transfers, uploads to file-sharing or cloud storage,
+<code>rclone</code>/MEGA usage</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Extortion</td>
+<td>Attacker claims to hold your data, or lists you on a leak site</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network/proxy/DLP logs with volumes and destinations</td>
+<td>The exfiltration channel closed; volume and destination
+confirmed</td>
+</tr>
+<tr>
+<td>Data classification and the source repositories</td>
+<td>A defensible list of what data was taken</td>
+</tr>
+<tr>
+<td>LEG/PRV engagement and the notification matrix</td>
+<td>Preserved evidence; a notification decision (IR-39)</td>
+</tr>
+</tbody>
+</table>
+<p> [Exfiltration signal or extortion claim]</p>
+<p>[Identify the channel, source data and destination]</p>
+<p>[Block the channel (proxy/DNS/firewall/DLP) · isolate the source
+host]</p>
+<p>[Quantify: what data, how much, over what period]</p>
+<p>[Is the data sensitive/regulated (PII, PCI, PHI, IP)?]
+[Non-sensitive: eradicate and close]</p>
+<p>[Engage LEG/PRV · preserve evidence · assess notification
+clocks]</p>
+<p>[Is this double extortion with ransomware?] [Exfil only:
+continue recovery]</p>
+<p>[Coordinate with IR-01 / IR-42 · close via IR-39] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the channel (cloud upload, email, DNS, direct transfer),
+the source host/account and the destination</td>
+<td>SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the destination and channel at proxy, DNS, firewall and DLP.
+Isolate the source host</td>
+<td>SOC2 / NET</td>
+<td>Blocks</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Quantify the transfer: bytes out, file names/types, the repositories
+accessed, and the time window</td>
+<td>SOC2</td>
+<td>Volume report</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Map the bytes to actual data: which datasets, and whether they
+contain personal, payment, health or trade-secret information</td>
+<td>APP / data owner</td>
+<td>Data inventory</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Engage LEG and PRV. Preserve all evidence under chain of custody,
+because this may become a legal matter</td>
+<td>LEG / FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine whether the data was only staged, actually transferred, or
+published on a leak site</td>
+<td>SOC2</td>
+<td>Exfil verdict</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Assess notification obligations against the matrix (T-08). Prepare
+communications with COM</td>
+<td>PRV / LEG</td>
+<td>Notification decision</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Tighten DLP and egress controls, restrict access to the exposed
+repositories, and add detections</td>
+<td>SOC2</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF regulated personal data left → <strong>notification clocks may
+already be running</strong> (T-08); LEG/PRV lead the timeline.</li>
+<li>IF an attacker is extorting with the data → do not negotiate
+directly; LEG, EXE and insurers decide (IR-42).</li>
+<li>IF the exfiltration is by an insider → involve HR and preserve
+evidence carefully (IR-36). </li>
+</ul>
+<p> <strong>Preserve:</strong> proxy/DLP/firewall logs with
+volumes and destinations, the list of files accessed, the source host
+image, and any leak-site screenshots.<br />
+<strong>IOCs / IOAs:</strong> large archives created before upload;
+<code>rclone</code>, MEGA, Dropbox or <code>curl</code> uploads; data
+sent to personal webmail; slow DNS tunnelling exfil; access to whole
+repositories at once. </p>
+<p> TO: Legal &amp; Privacy · FROM: IC · TLP:RED<br />
+We have evidence that data was exfiltrated from [system] between
+[dates]. Estimated volume: [amount]. Data categories (preliminary):
+[PII/PCI/PHI/IP]. The channel is now blocked. We need your assessment of
+notification obligations and deadlines. Evidence is being preserved
+under chain of custody. Next update: [time]. </p>
+<p> <strong>Situation.</strong> DLP flags 12 GB uploaded to a
+personal cloud-storage account from a database server overnight.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>02:30</td>
+<td>Upload detected from DB-CRM-02 to an external storage domain</td>
+<td>Domain blocked, server isolated (steps 1–2)</td>
+</tr>
+<tr>
+<td>08:00</td>
+<td>The data is a customer-export containing PII for ~90,000 people</td>
+<td>LEG/PRV engaged (steps 4–5)</td>
+</tr>
+<tr>
+<td>10:00</td>
+<td>Access traced to a compromised service account (IR-16)</td>
+<td>Notification assessment started (IR-39)</td>
+</tr>
+<tr>
+<td>D+3</td>
+<td>Regulator notified within the deadline (verify)</td>
+<td>DLP egress rules tightened</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Channel closed, the data taken is defensibly quantified, evidence
+preserved, and the notification decision made.</li>
+<li><strong>Metrics:</strong> time from exfil start to block, volume
+exfiltrated, records involved, and notification timeliness. </li>
+</ul>

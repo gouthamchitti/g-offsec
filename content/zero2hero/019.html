@@ -1,0 +1,213 @@
+<h1 id="part-6--operational-technology-ot--ics-part">Part 6 —
+Operational Technology (OT / ICS) </h1>
+<p><span class="pn">When cybersecurity meets the physical
+world</span></p>
+<h1 id="chapter-19--ot-and-ics-security">Chapter 19 — OT and ICS
+Security</h1>
+<p> <strong>The factory floor.</strong> Ravi takes Maya to the
+plant. Machines hum; pumps move fluid; screens show pressures and
+temperatures. "Everything you've learned still applies here," he says
+over the noise, "but the stakes change. In IT a bad day is lost data.
+Here, a bad day can be a fire, an injury, or a town without water. This
+is Operational Technology, and it has its own rules." </p>
+<h2 id="191-what-ot-is-and-why-its-different">19.1 What OT is, and why
+it's different</h2>
+<p><strong>Operational Technology (OT)</strong> is the hardware and
+software that <strong>monitors and controls physical processes</strong>
+— in factories, power grids, water plants, oil and gas, transport and
+buildings. The umbrella term for the control systems is
+<strong>Industrial Control Systems (ICS)</strong>. Where IT manages
+information, OT manages <strong>motors, valves, temperatures and
+pressures</strong> — the physical world.</p>
+<p>That single fact reorders everything. In IT the priority is
+<strong>Confidentiality, Integrity, Availability</strong>. In OT it is
+<strong>Safety first, then Availability, then Integrity, and
+Confidentiality last</strong> — because a control system that misbehaves
+can hurt people or the environment, and a line that stops costs
+enormously.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>IT</th>
+<th>OT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top priority</td>
+<td>Confidentiality</td>
+<td><strong>Safety &amp; Availability</strong></td>
+</tr>
+<tr>
+<td>Lifespan</td>
+<td>3–5 years</td>
+<td>15–30 years (Windows XP/7 still common)</td>
+</tr>
+<tr>
+<td>Patching</td>
+<td>Monthly, automatic</td>
+<td>Rare, only in maintenance windows, sometimes never</td>
+</tr>
+<tr>
+<td>Downtime</td>
+<td>Tolerable</td>
+<td>Often unacceptable (24×7 processes)</td>
+</tr>
+<tr>
+<td>A false positive</td>
+<td>Annoyance</td>
+<td>Can stop production or endanger safety</td>
+</tr>
+<tr>
+<td>Protocols</td>
+<td>Encrypted, authenticated</td>
+<td>Many legacy protocols have <strong>no authentication or
+encryption</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="192-the-components-and-the-purdue-model">19.2 The components and
+the Purdue model</h2>
+<p><strong>The devices:</strong> <strong>PLC</strong> (Programmable
+Logic Controller — runs the control logic), <strong>RTU</strong> (Remote
+Terminal Unit), <strong>HMI</strong> (Human-Machine Interface — the
+operator screen), <strong>EWS</strong> (Engineering Workstation — where
+engineers program PLCs; the crown jewel), <strong>SCADA</strong>
+(Supervisory Control and Data Acquisition — supervises distributed
+sites), <strong>DCS</strong> (Distributed Control System — plant process
+control), <strong>Historian</strong> (records process data), and the
+<strong>SIS</strong> (Safety Instrumented System — the independent last
+line that trips the process to a safe state).</p>
+<p><strong>The Purdue model</strong> organises an industrial network
+into levels, and it is the standard way to place controls (you met
+segmentation in Chapter 2):</p>
+<p>
+<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<rect width="720" height="260" fill="#fff"/>
+<rect x="20" y="14" width="680" height="30" rx="4" fill="#143a5a"/><text x="30" y="34" fill="#fff" font-weight="700">L4/L5
+Enterprise IT &amp; Cloud — email, ERP, corporate (agents; normal IT
+security)</text>
+<rect x="40" y="50" width="660" height="30" rx="4" fill="#8a5a1e"/><text x="50" y="70" fill="#fff" font-weight="700">L3.5
+Industrial DMZ — the one controlled crossing IT↔︎OT (jump hosts,
+patch/AV, data broker)</text>
+<rect x="60" y="86" width="640" height="30" rx="4" fill="#0e6655"/><text x="70" y="106" fill="#fff" font-weight="700">L3
+Site Operations — historians, OT domain, MES (agents; monitored)</text>
+<rect x="80" y="122" width="620" height="30" rx="4" fill="#0e6655"/><text x="90" y="142" fill="#fff" font-weight="700">L2
+Supervisory — HMIs, SCADA, EWS (agents where possible;
+alert-first)</text>
+<rect x="100" y="158" width="600" height="30" rx="4" fill="#7d2f2f"/><text x="110" y="178" fill="#fff" font-weight="700">L1
+Basic Control — PLCs, RTUs, safety controllers (NO agent;
+network-monitored)</text>
+<rect x="120" y="194" width="580" height="30" rx="4" fill="#7d2f2f"/><text x="130" y="214" fill="#fff" font-weight="700">L0
+Physical Process — sensors, actuators, valves, motors (NO agent)</text>
+<text x="360" y="246" text-anchor="middle" fill="#55657d">Agents live at
+L2/L3/DMZ/IT; L0–L1 are protected by segmentation + passive network
+monitoring.</text> </svg></p>
+<div class="cap">Figure 19.1 — The Purdue model: security controls placed by level; the Industrial DMZ is the single controlled IT/OT crossing.</div>
+<h2 id="193-how-ot-gets-attacked-and-how-you-defend">19.3 How OT gets
+attacked, and how you defend</h2>
+<p>Attackers reach OT mostly <strong>through IT</strong> (phishing an
+office user, then crossing a weak boundary), via <strong>remote
+access</strong> (vendor/VPN), or via <strong>removable media</strong>
+(USB — the classic, as in Stuxnet). Once in, the danger is manipulation
+of the process: changing PLC logic from an EWS, altering setpoints, or
+disabling safety.</p>
+<p></p>
+<h3
+id="s065--it-to-ot-pivot-and-process-manipulation-ics-attck-t0883-t0843-t0836-t0880">S065
+— IT-to-OT pivot and process manipulation (ICS ATT&amp;CK: T0883, T0843,
+T0836, T0880)</h3>
+<p><strong>What it is.</strong> After compromising IT, the attacker
+crosses into OT and manipulates control — downloading modified PLC logic
+(T0843), changing parameters/setpoints (T0836), or defeating safety
+(T0880, as Triton attempted). Plus internet-exposed OT devices with
+default credentials (T0883). <strong>Impact.</strong> Physical: unsafe
+process, damaged equipment, stopped production, environmental release —
+potentially injury or death. <strong>How it appears.</strong> <em>OT
+network monitor (Nozomi/Claroty/Dragos):</em> PLC program downloads
+outside a change window; unexpected engineering-protocol writes
+(Modbus/S7); mode changes (run→program); a new device on the OT segment.
+<em>Endpoint:</em> engineering software on a non-EWS host; a
+remote-access tool on an HMI. <em>Correlate:</em> a script/credential
+event on the EWS + a PLC download. <strong>IOA/IOC.</strong> Program
+download without a change record; setpoint/parameter changes;
+engineering tool on non-EWS; internet-exposed HMI/PLC;
+default-credential logins.  <strong>Passive OT network
+monitoring</strong> (never active scanning of fragile PLCs) for program
+downloads, mode changes and abnormal protocol writes; endpoint
+monitoring on HMIs/EWS; <strong>correlate endpoint + OT-network in the
+SIEM</strong>; alert on any change without a matching change record.
+Engineers <strong>compare running PLC logic to a known-good
+backup</strong> to verify integrity.  <strong>Segmentation
+and a strong Industrial DMZ</strong> (the top defence — break the IT→OT
+path); MFA + brokered, time-boxed <strong>remote access</strong> via
+jump hosts; <strong>Device Control</strong> for USB (Chapter S008);
+application allowlisting on fixed HMIs; alert-then-enforce on any OT
+endpoint protection; <strong>never auto-contain a Level 2 host</strong>
+(isolating an HMI mid-process can be unsafe — operations decide);
+protect the SIS independently. Response: involve <strong>operations
+first</strong> (safety), confirm process state, restore validated logic
+in a window. </p>
+<p> The golden rule of OT response: <strong>safety and
+availability come before everything, and operations — not security — own
+the decision to act on a live process.</strong> In IT your instinct is
+"isolate and rebuild." In OT you pause and ask: <em>could this action
+stop the process or hurt someone, and who owns that decision?</em>
+Everything else — segmentation, monitoring, allowlisting — flows from
+that reordering. A junior analyst who internalises "safety first,
+operations owns the process" will make good OT decisions even in
+situations no one trained them for. </p>
+<h2 id="194-ot-standards-name-these">19.4 OT standards (name these)</h2>
+<ul>
+<li><strong>IEC 62443</strong> — the core OT/ICS security standard:
+<strong>zones and conduits</strong>, <strong>security levels (SL
+1–4)</strong>, foundational and system requirements. The one to
+know.</li>
+<li><strong>NIST SP 800-82</strong> — the US Guide to OT Security.</li>
+<li><strong>NERC CIP</strong> — mandatory security standards for the
+North American power grid.</li>
+<li><strong>MITRE ATT&amp;CK for ICS</strong> — the OT version of the
+ATT&amp;CK matrix, adding tactics like <strong>Inhibit Response
+Function, Impair Process Control, Impact</strong>.</li>
+</ul>
+<p></p>
+<ul>
+<li><strong>OT/ICS</strong> controls the <strong>physical
+world</strong>; priority is <strong>Safety → Availability → Integrity →
+Confidentiality</strong> (inverted from IT).</li>
+<li>Devices: <strong>PLC, RTU, HMI, EWS (crown jewel), SCADA, DCS,
+Historian, SIS</strong>. Legacy protocols (Modbus, S7, DNP3) often have
+<strong>no authentication</strong>.</li>
+<li><strong>Purdue model</strong>: agents at
+<strong>L2/L3/DMZ/IT</strong>; <strong>no agents on L0/L1</strong>
+(network-monitor them); the <strong>Industrial DMZ</strong> is the
+single IT/OT crossing.</li>
+<li>Attacks come <strong>via IT, remote access, or USB</strong>; the
+danger is <strong>process manipulation</strong> (PLC
+logic/setpoints/safety).</li>
+<li>Defend with <strong>segmentation + DMZ, brokered MFA remote access,
+USB device control, allowlisting, passive OT monitoring, endpoint
+alert-then-enforce</strong>; <strong>never auto-contain L2</strong>;
+<strong>operations own process decisions</strong>.</li>
+<li>Standards: <strong>IEC 62443 (zones/conduits, SL1–4), NIST 800-82,
+NERC CIP, ATT&amp;CK for ICS.</strong> </li>
+</ul>
+<p> Stuxnet (discovered 2010) crossed an air gap on
+<strong>USB drives</strong>, spread to engineering workstations, and
+secretly reprogrammed PLCs to damage centrifuges while showing operators
+normal readings — the first widely known cyber attack to cause physical
+destruction. Triton/Trisis (2017) went further, targeting a plant's
+<strong>Safety Instrumented System</strong>. Together they teach OT's
+hardest lesson: cyber attacks can cause <strong>physical harm</strong>,
+so <strong>safety, segmentation, USB control and integrity of control
+logic</strong> are not optional. (Public history.) </p>
+<p></p>
+<p class="q">Q1. Why is the security priority order different in OT than in IT?</p>
+<p class="a">Because OT controls physical processes, so a failure can injure people, harm the environment or halt production. Safety and availability therefore come before confidentiality — the reverse of IT — and a control that causes an outage is treated as a failure even if it stopped an attack.</p>
+<p class="q">Q2. Why do you never auto-contain (network-isolate) a Level 2 host like an HMI?</p>
+<p class="a">Isolating an HMI mid-process can blind operators or drop a control node, creating a safety or availability event worse than the malware. Containment on a live process is an operations decision, not an automatic one; security proposes, operations decides.</p>
+<p class="q">Q3. How do attackers usually reach OT, and what's the top defence?</p>
+<p class="a">Most reach OT through compromised IT (phishing then crossing a weak boundary), via remote access, or via USB. The top defence is segmentation with a strong Industrial DMZ so there's a single, monitored, controlled crossing between IT and OT, plus brokered MFA remote access and USB device control.</p>
+<p class="q">Q4. How would you detect unauthorised changes to PLC logic without endangering the PLCs?</p>
+<p class="a">Use passive OT network monitoring (Nozomi/Claroty/Dragos) — never active scanning of fragile PLCs — to detect program downloads, mode changes and abnormal protocol writes, alert on any change lacking a change record, correlate with endpoint activity on the EWS, and have engineers compare running logic to a known-good backup.</p>

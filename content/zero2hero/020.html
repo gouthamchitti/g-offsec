@@ -1,0 +1,232 @@
+<h1 id="part-7--governance-risk-and-compliance-part">Part 7 —
+Governance, Risk and Compliance </h1>
+<p><span class="pn">The rules, the paperwork, and why they keep you safe
+and legal</span></p>
+<h1 id="chapter-20--grc-compliance-and-auditing">Chapter 20 — GRC,
+Compliance and Auditing</h1>
+<p> <strong>A different kind of meeting.</strong> Dr. Fields
+hands Maya a binder. "Not everything is packets and alerts. Someone has
+to decide <em>how much</em> risk we accept, prove to regulators and
+customers that we're doing the right things, and check that our controls
+actually work. That's governance, risk and compliance — GRC. It's where
+security meets the business, and where careers grow." </p>
+<h2 id="201-what-grc-is">20.1 What GRC is</h2>
+<p><strong>GRC</strong> stands for <strong>Governance, Risk and
+Compliance</strong> — the management side of security:</p>
+<ul>
+<li><strong>Governance</strong> — how security is directed and held
+accountable: strategy, policies, roles and responsibilities, oversight.
+It answers "who decides, and by what rules?"</li>
+<li><strong>Risk management</strong> — identifying, assessing and
+treating risk (Chapter 1). You <strong>treat</strong> risk four ways:
+<strong>mitigate</strong> (add controls), <strong>transfer</strong>
+(insurance/outsourcing), <strong>accept</strong> (document and live with
+it), or <strong>avoid</strong> (don't do the risky thing). Leadership
+decides the organisation's <strong>risk appetite</strong>.</li>
+<li><strong>Compliance</strong> — meeting external obligations (laws,
+regulations, standards, contracts) and internal policies, and
+<strong>proving</strong> it.</li>
+</ul>
+<p>GRC matters to even a junior analyst because it explains <em>why</em>
+controls exist (a policy or law requires them), <em>why</em> you log and
+retain evidence (to prove compliance and support investigations/legal),
+and <em>how</em> your technical work maps to what auditors and the
+business care about.</p>
+<h2 id="202-the-frameworks-and-regulations-to-know">20.2 The frameworks
+and regulations to know</h2>
+<p>Distinguish <strong>frameworks</strong> (how to build/run a security
+program — voluntary best practice) from
+<strong>regulations/standards</strong> (obligations you must meet).</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>What it is / who it's for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ISO/IEC 27001</strong></td>
+<td>Standard (certifiable)</td>
+<td>The international standard for an <strong>Information Security
+Management System (ISMS)</strong> — a risk-based system of policies and
+controls (controls listed in <strong>ISO 27002</strong>). Companies get
+<strong>certified</strong> to prove maturity.</td>
+</tr>
+<tr>
+<td><strong>NIST Cybersecurity Framework (CSF 2.0)</strong></td>
+<td>Framework</td>
+<td>Organises security into <strong>Govern, Identify, Protect, Detect,
+Respond, Recover</strong> (Chapter 1). Common in the US and widely
+adopted.</td>
+</tr>
+<tr>
+<td><strong>NIST SP 800-53 / 800-171</strong></td>
+<td>Control catalog</td>
+<td>Detailed controls (800-53 for US federal; 800-171 for protecting
+controlled unclassified info in the supply chain).</td>
+</tr>
+<tr>
+<td><strong>CIS Controls v8</strong></td>
+<td>Framework</td>
+<td>18 prioritised, practical safeguards — a great starting
+checklist.</td>
+</tr>
+<tr>
+<td><strong>PCI DSS</strong></td>
+<td>Regulation (contractual)</td>
+<td><strong>Payment Card Industry Data Security Standard</strong> —
+mandatory for anyone handling <strong>credit-card data</strong>; strict
+rules on storing/processing card data, network segmentation, encryption,
+logging.</td>
+</tr>
+<tr>
+<td><strong>HIPAA</strong></td>
+<td>Regulation (US law)</td>
+<td><strong>Health Insurance Portability and Accountability Act</strong>
+— protects US <strong>health information (PHI)</strong>; Security Rule
+mandates safeguards; breaches carry penalties.</td>
+</tr>
+<tr>
+<td><strong>GDPR</strong></td>
+<td>Regulation (EU law)</td>
+<td><strong>General Data Protection Regulation</strong> — protects EU
+residents' <strong>personal data</strong>; strict consent, rights, and
+<strong>72-hour breach notification</strong>; large fines.</td>
+</tr>
+<tr>
+<td><strong>SOC 2</strong></td>
+<td>Attestation</td>
+<td>A report (by auditors) on a service provider's controls across
+security/availability/confidentiality etc. — customers demand it.</td>
+</tr>
+<tr>
+<td><strong>NIS2 / DORA</strong></td>
+<td>EU regulations</td>
+<td>Cyber resilience for essential entities (NIS2) and financial sector
+(DORA).</td>
+</tr>
+<tr>
+<td><strong>CERT-In (India), country CERTs</strong></td>
+<td>Regulation</td>
+<td>National incident-reporting rules (e.g. India's
+<strong>6-hour</strong> reporting).</td>
+</tr>
+<tr>
+<td><strong>IEC 62443</strong></td>
+<td>Standard</td>
+<td>OT/ICS security (Chapter 19).</td>
+</tr>
+</tbody>
+</table>
+<p> You don't memorise every clause; you learn <strong>which
+regime applies to which data/industry</strong> and <strong>what it
+demands of you technically</strong>. Cards → PCI DSS (segment the card
+environment, encrypt, log). Health data → HIPAA (safeguards, breach
+rules). EU personal data → GDPR (consent, 72-hour notification). A
+general security program → ISO 27001 / NIST CSF / CIS. When a control
+seems bureaucratic, trace it to the obligation it satisfies — that's how
+you justify it and how you pass an audit. </p>
+<h2 id="203-auditing--proving-the-controls-work">20.3 Auditing — proving
+the controls work</h2>
+<p>An <strong>audit</strong> is an independent check that controls exist
+and are effective, against a standard or policy. Audits can be
+<strong>internal</strong> (your own assurance) or
+<strong>external</strong> (a certification body, a regulator, or a
+customer). The rhythm:</p>
+<ol type="1">
+<li><strong>Scope</strong> — what's being audited and against which
+standard.</li>
+<li><strong>Evidence gathering</strong> — the auditor reviews policies,
+configurations, logs, tickets and interviews people, and samples to
+test.</li>
+<li><strong>Testing</strong> — do the controls operate as claimed? (Is
+MFA actually enforced? Are logs actually retained? Are access reviews
+actually done?)</li>
+<li><strong>Findings</strong> — gaps and non-conformities, rated by
+severity.</li>
+<li><strong>Remediation</strong> — you fix findings and provide
+evidence.</li>
+<li><strong>Report / certification</strong> — the outcome.</li>
+</ol>
+<p>Two ideas you'll hear: a control can be <strong>designed</strong>
+well but not <strong>operating</strong> effectively (it exists on paper
+but nobody runs it) — auditors test both. And <strong>evidence is
+everything</strong>: "we do access reviews" means nothing without the
+signed, dated review records.</p>
+<h3 id="an-audit-checklist-what-auditors-actually-look-for">An audit
+checklist (what auditors actually look for)</h3>
+<p> This is a practical, standard-agnostic checklist you can
+use to self-assess or prepare — it maps to the controls throughout this
+book. </p>
+<ul>
+<li><strong>Asset inventory</strong> — do you know every device, account
+and data store? (You can't protect what you don't know.)</li>
+<li><strong>Access control</strong> — least privilege, RBAC,
+joiner/mover/leaver process, <strong>regular access reviews</strong>, no
+shared accounts.</li>
+<li><strong>MFA</strong> — enforced everywhere, especially admin and
+remote access.</li>
+<li><strong>Patch &amp; vulnerability management</strong> — SLAs,
+KEV-first prioritisation, evidence of remediation.</li>
+<li><strong>Logging &amp; monitoring</strong> — coverage, retention,
+central SIEM, alerting, time sync.</li>
+<li><strong>Configuration &amp; hardening</strong> — secure baselines,
+no defaults, change management.</li>
+<li><strong>Data protection</strong> — encryption in transit and at
+rest, classification, DLP, retention/disposal.</li>
+<li><strong>Backup &amp; recovery</strong> — offline/immutable backups,
+<strong>tested restores</strong>, documented RTO/RPO.</li>
+<li><strong>Incident response</strong> — a plan, defined roles,
+<strong>tested (tabletop/exercise)</strong>, reporting process.</li>
+<li><strong>Network security</strong> — segmentation, firewall rule
+reviews, remote access with MFA.</li>
+<li><strong>Security awareness</strong> — training, phishing
+simulations, records.</li>
+<li><strong>Third-party/vendor risk</strong> — assessments, contracts,
+monitoring.</li>
+<li><strong>Policies &amp; governance</strong> — documented, approved,
+reviewed annually, roles defined.</li>
+<li><strong>Physical security</strong> — access to facilities/servers
+controlled and logged.</li>
+</ul>
+<p></p>
+<ul>
+<li><strong>GRC = Governance (who decides/rules), Risk
+(identify/assess/treat), Compliance (meet &amp; prove
+obligations).</strong></li>
+<li>Risk treatment: <strong>Mitigate, Transfer, Accept, Avoid</strong>;
+leadership sets <strong>risk appetite</strong>.</li>
+<li>Frameworks (best practice): <strong>ISO 27001 (ISMS, certifiable),
+NIST CSF, NIST 800-53/171, CIS Controls</strong>. Regulations (must-do):
+<strong>PCI DSS (cards), HIPAA (US health), GDPR (EU personal data,
+72-hr breach), SOC 2, NIS2/DORA, CERT-In, IEC 62443 (OT).</strong></li>
+<li>Match <strong>data/industry → regime</strong>; trace every control
+to the obligation it satisfies.</li>
+<li><strong>Audit</strong> tests controls' <strong>design and operating
+effectiveness</strong>; <strong>evidence is everything</strong> (signed,
+dated records).</li>
+<li>Audit checklist essentials: <strong>inventory, access control +
+reviews, MFA, patching, logging/monitoring, hardening, data protection,
+tested backups, tested IR, segmentation, awareness, vendor risk,
+policies, physical.</strong> </li>
+</ul>
+<p> Regulators increasingly fine organisations not only for
+breaches but for <strong>failing to have and evidence basic
+controls</strong> — missing MFA, poor logging, no access reviews,
+unpatched known-exploited flaws. Under GDPR, companies have faced very
+large fines partly for inadequate security and slow breach notification;
+PCI DSS non-compliance can cut off a merchant's ability to take card
+payments. The lesson for a technical person: the "paperwork" controls
+are enforced by law and money, and your logs, tickets and records are
+the evidence that keeps the business safe and legal. </p>
+<p></p>
+<p class="q">Q1. What are the four ways to treat a risk, with an example of each?</p>
+<p class="a">Mitigate (add a control — e.g. enable MFA), Transfer (shift it — e.g. cyber insurance or outsourcing), Accept (document and live with it — e.g. a low-impact legacy system with compensating controls), and Avoid (don't do the risky activity — e.g. stop storing data you don't need). Leadership chooses based on risk appetite.</p>
+<p class="q">Q2. A company takes credit-card payments and stores EU customers' personal and health data. Which regimes apply and what does each chiefly demand?</p>
+<p class="a">PCI DSS for card data (segment and protect the card environment, encrypt, log, restrict access), GDPR for EU personal data (lawful basis/consent, data-subject rights, 72-hour breach notification), and HIPAA if it's US health data (safeguards and breach rules; for EU health data, GDPR's special-category protections apply). Match each data type to its regime.</p>
+<p class="q">Q3. What does it mean that a control can be "designed effectively but not operating effectively," and why do auditors test both?</p>
+<p class="a">The control exists on paper and is well-designed (e.g. a policy says access reviews happen quarterly) but isn't actually performed (no one runs them). Auditors test design and operation because a control that isn't operated provides no protection; evidence of it actually running (signed, dated records) is what counts.</p>
+<p class="q">Q4. Why should a technical analyst care about GRC?</p>
+<p class="a">GRC explains why controls exist (a policy, law or contract requires them), justifies logging and evidence retention (for compliance, investigations and legal defensibility), and maps technical work to business and regulatory priorities. It's also where security decisions and careers connect to the business.</p>

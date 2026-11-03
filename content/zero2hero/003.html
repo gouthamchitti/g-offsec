@@ -1,0 +1,355 @@
+<h1
+id="chapter-3--operating-systems-for-defenders-windows--linux">Chapter 3
+— Operating Systems for Defenders (Windows &amp; Linux)</h1>
+<p> <strong>Day 3.</strong> "The network gets the attacker to
+the door," Ravi says, "but they do their work <em>inside</em> a machine
+— running programs, stealing passwords from memory, hiding so they
+survive a reboot. If you don't know how Windows and Linux work inside,
+you can't tell a normal process from a parasite. Today you learn the
+anatomy of the patient." </p>
+<h2 id="31-why-operating-system-internals-matter">3.1 Why
+operating-system internals matter</h2>
+<p>An attacker who lands on a host has to do everything <em>through the
+operating system</em>: start a process, read a file, open a network
+socket, store a secret, survive a reboot. Every one of those actions
+leaves a trace the operating system can record. If you understand
+processes, accounts, privileges, the registry, services and logs, you
+can look at a machine and separate the normal from the malicious.
+Detection is, in large part, <strong>knowing what an operating system
+does when it is healthy</strong>.</p>
+<h2 id="32-core-operating-system-concepts-both-worlds">3.2 Core
+operating-system concepts (both worlds)</h2>
+<ul>
+<li><strong>Kernel vs user space.</strong> The <strong>kernel</strong>
+is the trusted core that talks to hardware and enforces separation;
+<strong>user space</strong> is where applications run, isolated from
+each other. Code running in the kernel can do anything, which is why
+<strong>kernel drivers</strong> are prized by attackers (and why "Bring
+Your Own Vulnerable Driver" attacks exist) and why security tools also
+run there.</li>
+<li><strong>Process</strong> — a running program, with its own memory.
+Processes have a <strong>parent</strong> (what started them). The
+<strong>parent-child relationship</strong> is one of the most powerful
+detection signals: Word starting PowerShell is suspicious;
+<code>explorer.exe</code> starting Word is normal.</li>
+<li><strong>Thread</strong> — a unit of execution inside a process.
+Attackers inject code into other processes' threads (process injection)
+to hide.</li>
+<li><strong>Memory</strong> — where running code and secrets live.
+Credentials sit in memory while you are logged on, which is why
+memory-scraping (e.g. from the Windows LSASS process) is a prime
+attacker goal.</li>
+<li><strong>File system &amp; permissions</strong> — who can
+read/write/execute what. Misconfigured permissions are a classic
+privilege-escalation path.</li>
+<li><strong>Accounts &amp; privileges</strong> — identities and what
+they may do. The crown jewel is <strong>administrator</strong> (Windows)
+/ <strong>root</strong> (Linux).</li>
+<li><strong>Persistence</strong> — how a program arranges to run again
+after a reboot or logon. Attackers must persist, and every persistence
+method is a place you can look.</li>
+<li><strong>Logging</strong> — the operating system's own record of what
+happened. Chapter 5 is devoted to it.</li>
+</ul>
+<h2 id="33-windows-internals-a-defender-must-know">3.3 Windows internals
+a defender must know</h2>
+<p>Windows dominates corporate endpoints and servers, so most attacks
+target it.</p>
+<h3 id="processes-and-the-tree">Processes and the tree</h3>
+<p>Windows boots a chain of processes. Knowing the normal tree lets you
+spot impostors:</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Normal parent</th>
+<th>Normal behaviour</th>
+<th>Red flags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>System</code> / <code>smss.exe</code></td>
+<td>— / System</td>
+<td>Session manager</td>
+<td>Odd path, odd child</td>
+</tr>
+<tr>
+<td><code>csrss.exe</code></td>
+<td>smss</td>
+<td>Client/server runtime</td>
+<td>Multiple copies from wrong path</td>
+</tr>
+<tr>
+<td><code>wininit.exe</code> → <code>services.exe</code>,
+<code>lsass.exe</code></td>
+<td>wininit</td>
+<td>Service control, security</td>
+<td><strong>A second <code>lsass.exe</code>, or lsass with a non-System
+parent</strong> = credential theft masquerade</td>
+</tr>
+<tr>
+<td><code>services.exe</code></td>
+<td>wininit</td>
+<td>Starts services</td>
+<td>Unexpected service children</td>
+</tr>
+<tr>
+<td><code>svchost.exe</code></td>
+<td>services</td>
+<td>Hosts service DLLs (many copies)</td>
+<td><code>svchost.exe</code> <strong>not</strong> parented by
+services.exe; svchost with a weird command line</td>
+</tr>
+<tr>
+<td><code>lsass.exe</code></td>
+<td>wininit</td>
+<td><strong>Holds credentials</strong></td>
+<td>Anything <strong>reading</strong> lsass memory; a fake lsass
+(<code>Isass</code>, <code>lsass </code> with a space)</td>
+</tr>
+<tr>
+<td><code>explorer.exe</code></td>
+<td>(userinit)</td>
+<td>The desktop</td>
+<td>Spawning cmd/powershell from a document</td>
+</tr>
+<tr>
+<td><code>winlogon.exe</code></td>
+<td>wininit</td>
+<td>Logon</td>
+<td>Odd children</td>
+</tr>
+</tbody>
+</table>
+<p> Analysts memorise the "normal" process tree so deviations
+jump out. Three cheap, powerful questions for any suspicious process:
+<strong>(1) What is its parent?</strong> (Office spawning a shell is
+bad.) <strong>(2) Where does its file live?</strong> (System binaries in
+<code>C:\Users\...\Temp</code> or <code>\AppData</code> are bad.)
+<strong>(3) What is its command line?</strong> (Encoded or
+download-cradle commands are bad.) You can triage most endpoint alerts
+with those three questions alone. </p>
+<h3 id="accounts-privileges-and-authentication">Accounts, privileges and
+authentication</h3>
+<ul>
+<li><strong>Local accounts</strong> live on one machine; <strong>domain
+accounts</strong> live in <strong>Active Directory</strong> and work
+across the company. The powerful ones: local
+<strong>Administrator</strong>, domain <strong>Domain Admins</strong>,
+and the special <strong>SYSTEM</strong> account (the operating system
+itself, more powerful than admin).</li>
+<li><strong>Active Directory (AD)</strong> is the central directory and
+authentication system for Windows networks — users, computers, groups,
+policies. Compromising AD (especially <strong>Domain Admin</strong> or
+the <code>krbtgt</code> account) means owning the whole estate, which is
+why so many attacks aim there (Chapters 12–13 of the library).</li>
+<li><strong>Authentication</strong> uses <strong>Kerberos</strong>
+(ticket-based, modern) and legacy <strong>NTLM</strong> (hash-based).
+Both can be abused (pass-the-hash, Kerberoasting, Golden Ticket) —
+covered in the credential-access scenarios.</li>
+<li><strong>LSASS</strong> (Local Security Authority Subsystem Service)
+is the process that handles logons and <strong>holds credential material
+in memory</strong>. Reading LSASS memory is the number-one
+credential-theft technique; protecting and monitoring LSASS is a core
+defence.</li>
+<li><strong>UAC</strong> (User Account Control) is the prompt that
+separates standard actions from administrative ones; attackers "bypass
+UAC" to elevate quietly.</li>
+</ul>
+<h3 id="the-registry">The registry</h3>
+<p>The <strong>registry</strong> is Windows' central configuration
+database, a tree of keys and values. It matters to defenders because
+attackers use it for <strong>persistence</strong> and
+<strong>configuration</strong>:</p>
+<ul>
+<li><strong>Run keys</strong> — <code>HKCU\...\CurrentVersion\Run</code>
+and <code>HKLM\...\Run</code> launch programs at logon. A classic, noisy
+persistence spot.</li>
+<li><strong>Services</strong> —
+<code>HKLM\SYSTEM\CurrentControlSet\Services</code> defines services
+(another persistence and privilege path).</li>
+<li><strong>Winlogon, AppInit_DLLs, Image File Execution
+Options</strong> — subtler persistence and hijack locations.</li>
+</ul>
+<p>Knowing these keys tells you exactly where to hunt for "how did this
+survive the reboot?"</p>
+<h3 id="services-scheduled-tasks-wmi">Services, scheduled tasks,
+WMI</h3>
+<p>Three legitimate mechanisms that attackers repurpose to <strong>run
+and persist</strong>:</p>
+<ul>
+<li><strong>Services</strong> — background programs that start
+automatically, often as SYSTEM. Attackers create malicious services
+(Event ID 7045).</li>
+<li><strong>Scheduled Tasks</strong> — run programs on a schedule or
+trigger (Event ID 4698). A favourite persistence spot.</li>
+<li><strong>WMI (Windows Management Instrumentation)</strong> — a
+management framework; its <strong>event subscriptions</strong> provide
+stealthy persistence and it enables remote execution.</li>
+</ul>
+<h3 id="key-windows-security-logs-preview-of-chapter-5">Key Windows
+security logs (preview of Chapter 5)</h3>
+<p>Windows records security-relevant events with numeric <strong>Event
+IDs</strong>. The essential ones: <strong>4624</strong> (successful
+logon), <strong>4625</strong> (failed logon), <strong>4688</strong>
+(process created, with command line if enabled), <strong>4672</strong>
+(privileged logon), <strong>4720</strong> (account created),
+<strong>4698</strong> (scheduled task created), <strong>7045</strong>
+(service installed), <strong>4104</strong> (PowerShell script block),
+<strong>1102</strong> (audit log cleared). You will use these
+constantly.</p>
+<p></p>
+<ul>
+<li><strong>Kernel vs user space</strong>; <strong>process → parent →
+command line → file path</strong> is the triage triad.</li>
+<li>Windows crown jewels: <strong>Administrator, SYSTEM, Domain Admins,
+<code>krbtgt</code></strong>; <strong>Active Directory</strong> is the
+central target.</li>
+<li><strong>LSASS</strong> holds credentials in memory → the #1
+credential-theft target.</li>
+<li>Persistence homes: <strong>Run keys, Services (7045), Scheduled
+Tasks (4698), WMI subscriptions</strong>.</li>
+<li>Auth: <strong>Kerberos</strong> (tickets) and legacy
+<strong>NTLM</strong> (hashes) — both abusable.</li>
+<li>Must-know Event IDs: <strong>4624/4625, 4688, 4672, 4720, 4698,
+7045, 4104, 1102</strong>. </li>
+</ul>
+<h2 id="34-linux-internals-a-defender-must-know">3.4 Linux internals a
+defender must know</h2>
+<p>Linux runs most servers, cloud workloads and many OT devices. Its
+model is different but the defensive questions are the same.</p>
+<h3 id="processes-users-and-permissions">Processes, users and
+permissions</h3>
+<ul>
+<li>Everything starts from <strong>PID 1</strong> (<code>init</code> /
+<code>systemd</code>), which launches everything else.
+<code>ps -ef</code> or <code>ps aux</code> shows the process tree;
+<code>/proc/&lt;pid&gt;/</code> exposes a live process's details (its
+executable, open files, network).</li>
+<li>Users are defined in <strong><code>/etc/passwd</code></strong>;
+password hashes in <strong><code>/etc/shadow</code></strong>; groups in
+<strong><code>/etc/group</code></strong>. The all-powerful user is
+<strong>root (UID 0)</strong>. Any account with UID 0 is effectively
+root — a sneaky backdoor is a second UID-0 account.</li>
+<li><strong>Permissions</strong> are read/write/execute for
+<strong>owner/group/other</strong> (e.g. <code>rwxr-xr--</code>).
+<strong><code>sudo</code></strong> grants controlled elevation; its
+config (<code>/etc/sudoers</code>) is a prime privilege-escalation
+target. The <strong>SUID bit</strong> lets a program run as its owner
+(often root) — misconfigured SUID binaries are a classic escalation path
+(see the privilege-escalation scenarios).</li>
+<li><strong><code>cron</code></strong> (<code>/etc/crontab</code>,
+<code>/etc/cron.*</code>, user crontabs) and <strong>systemd
+timers/units</strong> schedule jobs — the Linux persistence homes,
+equivalent to Windows tasks/services.</li>
+</ul>
+<h3 id="where-the-evidence-lives">Where the evidence lives</h3>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Location / command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auth events (logons, sudo, SSH)</td>
+<td><code>/var/log/auth.log</code> (Debian/Ubuntu) or
+<code>/var/log/secure</code> (RHEL); <code>journalctl</code></td>
+</tr>
+<tr>
+<td>System messages</td>
+<td><code>/var/log/syslog</code> or <code>/var/log/messages</code>;
+<code>journalctl -k</code> for kernel</td>
+</tr>
+<tr>
+<td>Who is/was logged in</td>
+<td><code>who</code>, <code>w</code>, <code>last</code>,
+<code>lastb</code> (bad logins)</td>
+</tr>
+<tr>
+<td>Running processes</td>
+<td><code>ps aux</code>, <code>top</code>, <code>/proc</code></td>
+</tr>
+<tr>
+<td>Network connections</td>
+<td><code>ss -tulpen</code>, <code>netstat -antup</code>,
+<code>lsof -i</code></td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>crontabs, <code>systemctl list-units</code>, <code>~/.bashrc</code>,
+<code>~/.ssh/authorized_keys</code></td>
+</tr>
+<tr>
+<td>Command history</td>
+<td><code>~/.bash_history</code> (attackers clear it — its absence is
+itself a tell)</td>
+</tr>
+<tr>
+<td>Scheduled/started services</td>
+<td><code>systemctl</code>, <code>/etc/systemd/system/</code></td>
+</tr>
+</tbody>
+</table>
+<p> On a possibly-compromised Linux host, an analyst's quick
+sweep: <strong>who is/was on it</strong> (<code>last</code>,
+<code>lastb</code>), <strong>what is running and talking to the
+network</strong> (<code>ps aux</code>, <code>ss -tulpen</code> — an
+unexpected listener or an outbound connection to a strange IP),
+<strong>what persists</strong> (cron, systemd units,
+<code>authorized_keys</code> — a new SSH key is a backdoor), and
+<strong>what was done</strong> (<code>.bash_history</code>, auth logs).
+An empty or missing history file, a new UID-0 user, or an outbound shell
+(<code>bash -i</code> to a socket) are loud alarms. </p>
+<h3 id="cloud-and-containers-a-note">Cloud and containers (a note)</h3>
+<p>Modern Linux often runs as <strong>cloud instances</strong> and
+<strong>containers</strong> (Docker/Kubernetes). The concepts carry
+over, but add: the <strong>cloud metadata service</strong> (a special
+address holding instance credentials, a theft target), <strong>container
+escapes</strong>, and <strong>orchestration</strong> logs. Part 5
+returns to cloud.</p>
+<h2 id="35-macos-brief">3.5 macOS (brief)</h2>
+<p>macOS appears on developer and executive laptops. Key ideas: it is
+Unix-based (so much Linux thinking applies), uses
+<strong>LaunchAgents/LaunchDaemons</strong> (plist files) for
+persistence, <strong>Gatekeeper/XProtect/Notarisation</strong> for code
+trust, <strong>TCC</strong> (Transparency, Consent and Control) for
+privacy permissions, and <strong><code>codesign</code></strong> to check
+signatures. Malicious LaunchAgents pointing to hidden binaries are the
+common persistence tell.</p>
+<p></p>
+<ul>
+<li>Linux: <strong>PID 1 (systemd)</strong>; users in
+<strong>/etc/passwd</strong>, hashes in <strong>/etc/shadow</strong>;
+<strong>root = UID 0</strong> (watch for extra UID-0 accounts).</li>
+<li>Escalation paths: <strong>sudoers, SUID binaries, weak
+permissions</strong>.</li>
+<li>Persistence: <strong>cron, systemd units/timers, ~/.bashrc,
+authorized_keys (new SSH key = backdoor)</strong>.</li>
+<li>Evidence: <strong>/var/log/auth.log|secure</strong>,
+<code>last</code>/<code>lastb</code>, <code>ps aux</code>,
+<code>ss -tulpen</code>, <code>~/.bash_history</code> (missing =
+suspicious).</li>
+<li>macOS persistence: <strong>LaunchAgents/Daemons (plist)</strong>;
+trust via <strong>Gatekeeper/XProtect/Notarisation/TCC</strong>.
+</li>
+</ul>
+<p> In 2014 a destructive attack on a major film studio
+wiped systems and leaked internal data. The malware used legitimate
+Windows mechanisms — services and drivers — to run and to erase disks.
+The lesson for a beginner: attackers overwhelmingly <strong>abuse
+built-in operating-system features</strong> (services, tasks, WMI,
+scripting) rather than exotic tools, precisely because those features
+are trusted and everywhere. Learn the built-ins and you can spot the
+abuse. </p>
+<p></p>
+<p class="q">Q1. You see `winword.exe` as the parent of `powershell.exe` with a long encoded command line. Why is this alarming?</p>
+<p class="a">Word does not normally launch PowerShell; this parent-child pair is a hallmark of a malicious document (phishing) executing a script, and an encoded command line indicates deliberate obfuscation. It hits two of the triage triad (bad parent, bad command line).</p>
+<p class="q">Q2. Why is LSASS a special target on Windows?</p>
+<p class="a">LSASS holds credential material (hashes, tickets, sometimes plaintext) in memory for logged-on users. Reading its memory yields credentials an attacker can reuse to move laterally. So any non-security process opening/reading LSASS is a top-priority detection.</p>
+<p class="q">Q3. On Linux, name three places you would check for attacker persistence.</p>
+<p class="a">cron (system and user crontabs), systemd units/timers, and per-user startup files plus `~/.ssh/authorized_keys` (a newly added key is a silent backdoor). Also a new UID-0 account in /etc/passwd.</p>
+<p class="q">Q4. What are the three questions that triage most endpoint process alerts?</p>
+<p class="a">What is the process's parent, where does its executable file live, and what is its command line. Bad parent (e.g. Office→shell), bad path (system name in a temp/AppData folder), or obfuscated command line each flag likely malice.</p>

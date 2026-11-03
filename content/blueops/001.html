@@ -1,0 +1,187 @@
+<h1 id="how-to-use-this-handbook">How to Use This Handbook</h1>
+<p>This is a working manual, not a textbook. It gives a security team
+<strong>numbered, ready-to-adapt procedures</strong> for the things they
+do over and over: respond to incidents, hunt for hidden threats, turn
+intelligence into action, model risk before it bites, and drive
+vulnerabilities down. Each procedure is written in plain language so
+that anyone on the team — not only the specialists — can follow it under
+pressure.</p>
+<p>Everything here is <strong>original, general guidance</strong> built
+from public frameworks (MITRE ATT&amp;CK, NIST, OWASP, CISA and vendor
+advisories). It is a starting point you must <strong>adapt to your own
+environment</strong>, test in exercises, and keep current. It does not
+replace your organisation's own authorised policies, your legal and
+regulatory duties, or professional judgement in a live crisis.</p>
+<h2 id="runbook-vs-playbook--the-difference-and-why-both">Runbook vs
+playbook — the difference (and why both)</h2>
+<p>People use these words loosely; this handbook keeps them distinct,
+because the distinction changes how you write and use them.</p>
+<p> A <strong>runbook</strong> is a <em>routine operational
+procedure</em> — repeatable, largely deterministic, done the same way
+each time. "Onboard a new log source." "Run the weekly coverage
+reconciliation." "Patch a critical vulnerability." If you can write it
+as steps that rarely branch, it's a runbook.</p>
+<p>A <strong>playbook</strong> is a <em>response procedure for a
+situation that varies</em> — it guides decisions when the details differ
+every time. "Respond to ransomware." "Hunt for credential theft." A
+playbook is a decision framework with steps, not a rigid script, because
+no two incidents are identical.</p>
+<p>Rule of thumb: <strong>runbooks tell you how to do a known task;
+playbooks tell you how to think and act through an uncertain
+event.</strong> This handbook has both, clearly labelled. </p>
+<h2 id="the-house-style-for-every-procedure">The house style for every
+procedure</h2>
+<p>To make them usable at 3 a.m., every card in this book follows a
+consistent shape:</p>
+<ul>
+<li><strong>A number and a name</strong> (IR-07, HH-22, VM-03…) so you
+can reference them precisely.</li>
+<li><strong>When it applies / trigger</strong> — how you know to use
+this one.</li>
+<li><strong>Roles</strong> — who does what (adapt to your team; see the
+RACI below).</li>
+<li><strong>The steps</strong> — for playbooks, arranged along the
+response lifecycle; for runbooks, in order.</li>
+<li><strong>Evidence &amp; data sources</strong> — where the truth lives
+(so you don't scramble).</li>
+<li><strong>Communications &amp; notifications</strong> — who to tell,
+and any regulatory clock.</li>
+<li><strong>Cautions</strong> — where the safety, legal or OT line
+is.</li>
+</ul>
+<h2 id="the-response-lifecycle-the-spine-of-the-playbooks">The response
+lifecycle (the spine of the playbooks)</h2>
+<p>Incident-response playbooks follow a lifecycle. This handbook uses
+the widely-taught <strong>PICERL</strong> shape, which maps cleanly onto
+the NIST phases.</p>
+<p>
+<svg viewBox="0 0 720 130" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#12395c"/></marker></defs>
+<rect width="720" height="130" fill="#fff"/>
+<g text-anchor="middle" font-weight="700" fill="#fff">
+<rect x="8" y="42" width="104" height="46" rx="6" fill="#0a1929"/><text x="60" y="62">Prepare</text><text x="60" y="78" font-weight="400" font-size="8" fill="#cfe0ef">before
+the crisis</text>
+<rect x="120" y="42" width="104" height="46" rx="6" fill="#12395c"/><text x="172" y="62">Identify</text><text x="172" y="78" font-weight="400" font-size="8" fill="#cfe0ef">detect
+&amp; scope</text>
+<rect x="232" y="42" width="104" height="46" rx="6" fill="#1c5a86"/><text x="284" y="62">Contain</text><text x="284" y="78" font-weight="400" font-size="8" fill="#cfe0ef">stop
+the bleeding</text>
+<rect x="344" y="42" width="104" height="46" rx="6" fill="#2a6f7a"/><text x="396" y="62">Eradicate</text><text x="396" y="78" font-weight="400" font-size="8" fill="#d7f2ea">remove
+the cause</text>
+<rect x="456" y="42" width="104" height="46" rx="6" fill="#1d7a43"/><text x="508" y="62">Recover</text><text x="508" y="78" font-weight="400" font-size="8" fill="#d7f2ea">restore
+safely</text>
+<rect x="568" y="42" width="144" height="46" rx="6" fill="#6c4fbf"/><text x="640" y="62">Lessons
+Learned</text><text x="640" y="78" font-weight="400" font-size="8" fill="#e6defa">improve</text>
+</g>
+<g stroke="#12395c" stroke-width="1.8"><line x1="112" y1="65" x2="119" y2="65" marker-end="url(#a)"/><line x1="224" y1="65" x2="231" y2="65" marker-end="url(#a)"/><line x1="336" y1="65" x2="343" y2="65" marker-end="url(#a)"/><line x1="448" y1="65" x2="455" y2="65" marker-end="url(#a)"/><line x1="560" y1="65" x2="567" y2="65" marker-end="url(#a)"/></g>
+<text x="360" y="24" text-anchor="middle" font-weight="900" fill="#0a1929" font-size="11">PICERL
+— the shape every IR playbook follows</text>
+<text x="360" y="112" text-anchor="middle" fill="#55657d">Preparation
+and Lessons Learned matter most — incidents are won before and after the
+fire.</text> </svg></p>
+<div class="cap">Figure 0.1 — The incident-response lifecycle used throughout Part 2.</div>
+<h2 id="roles-a-default-raci--adapt-to-your-team">Roles (a default RACI
+— adapt to your team)</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility in an incident</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Incident Commander (IC)</strong></td>
+<td>Owns the incident, decisions and timeline; coordinates, does not do
+keyboard work</td>
+</tr>
+<tr>
+<td><strong>Investigator / Analyst</strong></td>
+<td>Gathers evidence, scopes, performs technical actions</td>
+</tr>
+<tr>
+<td><strong>Containment lead</strong></td>
+<td>Executes isolation, blocking, account actions</td>
+</tr>
+<tr>
+<td><strong>Comms lead</strong></td>
+<td>Internal updates, and external/customer messaging with legal</td>
+</tr>
+<tr>
+<td><strong>Legal &amp; compliance</strong></td>
+<td>Regulatory notification decisions and evidence handling</td>
+</tr>
+<tr>
+<td><strong>Business / system owner</strong></td>
+<td>Owns the affected service; approves impactful actions</td>
+</tr>
+<tr>
+<td><strong>OT operations</strong> (where relevant)</td>
+<td>Owns any decision affecting a physical process — security advises,
+operations decides</td>
+</tr>
+<tr>
+<td><strong>Executive sponsor</strong></td>
+<td>Major decisions (ransom stance, shutdown, disclosure)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="severity-at-a-glance-tune-the-thresholds">Severity at a glance
+(tune the thresholds)</h2>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Rough criteria</th>
+<th>Response target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P1 Critical</strong></td>
+<td>Active attack on crown jewels / OT / mass impact; confirmed major
+breach</td>
+<td>Immediate, IC + bridge</td>
+</tr>
+<tr>
+<td><strong>P2 High</strong></td>
+<td>Confirmed compromise contained to a segment; high-value target</td>
+<td>Within 1 hour</td>
+</tr>
+<tr>
+<td><strong>P3 Medium</strong></td>
+<td>Suspicious activity needing investigation, no confirmed
+compromise</td>
+<td>Within 4 hours</td>
+</tr>
+<tr>
+<td><strong>P4 Low</strong></td>
+<td>Policy violations, informational</td>
+<td>Next business day</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-map-of-this-handbook">The map of this handbook</h2>
+<p>
+<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10.5">
+<rect width="720" height="200" fill="#fff"/>
+<g text-anchor="middle" font-weight="900" fill="#fff">
+<rect x="10" y="14" width="700" height="28" rx="5" fill="#0a1929"/><text x="360" y="33">Part
+1 — Foundations: running a security operation</text>
+<rect x="10" y="50" width="700" height="30" rx="5" fill="#12395c"/><text x="360" y="69">Part
+2 — Incident-Response Playbooks (IR-01 … IR-40+)</text>
+<rect x="10" y="88" width="700" height="30" rx="5" fill="#6c4fbf"/><text x="360" y="107">Part
+3 — Threat-Hunting Hypotheses &amp; Playbooks (HH-01 … 50+)</text>
+<rect x="10" y="126" width="342" height="30" rx="5" fill="#1c5a86"/><text x="181" y="145">Part
+4 — Threat Intelligence (TI-)</text>
+<rect x="368" y="126" width="342" height="30" rx="5" fill="#2a6f7a"/><text x="539" y="145">Part
+5 — Threat Modeling (TM-)</text>
+<rect x="10" y="164" width="700" height="30" rx="5" fill="#1d7a43"/><text x="360" y="183">Part
+6 — Vulnerability Management Runbooks &amp; Playbooks (VM-)</text> </g>
+</svg></p>
+<div class="cap">Figure 0.2 — The six parts: foundations, then five families of numbered procedures.</div>
+<p> Two disciplines run through every procedure. <strong>Take
+notes obsessively</strong> — timestamped, who/what/where — because your
+report, your legal defensibility and your hand-off all depend on it. And
+<strong>communicate continuously</strong> — a silent responder is a
+distrusted responder; flag critical findings immediately and confirm
+before any action that could affect production. </p>

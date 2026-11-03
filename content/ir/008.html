@@ -1,0 +1,453 @@
+<h2
+id="ir-17--external-guest-account-abuse-teams-sharepoint-slack-pb">IR-17
+· External Guest Account Abuse (Teams, SharePoint, Slack) </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity / Collaboration | SEV-3
+(SEV-2 if data taken) | T1078.004 · T1213.002 · T1534 | SOC2 + IAM |
+IR-12, IR-33, IR-44 | </p>
+<p> Remove unauthorised or compromised external guests from
+collaboration spaces, establish what they could see and download, and
+tighten guest-access governance so that forgotten guests stop being an
+open door. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collaboration audit log</td>
+<td>A guest downloading many files; a guest added to a sensitive team or
+channel</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Users</td>
+<td>Unexpected chat messages from an "external" contact containing links
+or files</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Partner notice</td>
+<td>A partner reports that one of their users (a guest in your tenant)
+was compromised</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Guest-account inventory (inviter, last sign-in, memberships)</td>
+<td>Guest removed or blocked; sharing links revoked</td>
+</tr>
+<tr>
+<td>File access and sharing audit logs</td>
+<td>Record of what the guest viewed or downloaded</td>
+</tr>
+<tr>
+<td>Data classification of the affected sites/teams</td>
+<td>Guest-access policy: expiry, access reviews, sensitive-site
+restrictions</td>
+</tr>
+</tbody>
+</table>
+<p> [Unusual guest activity or partner compromise
+notice]</p>
+<p>[Identify the guest: inviter, home tenant, memberships, last
+activity]</p>
+<p>[Does the inviter confirm the guest's activity as expected business
+use?] [Expected: document it · add an expiry date]</p>
+<p>[Block guest sign-in · remove from teams and sites · revoke sharing
+links]</p>
+<p>[Was sensitive data downloaded or shared onward?] [View-only,
+non-sensitive: close after review]</p>
+<p>[LEG/PRV assessment · notify the partner organisation
+(IR-44)]</p>
+<p>[Guest expiry + quarterly access reviews · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Pull the guest record: who invited them, when, home domain,
+memberships, last sign-in</td>
+<td>SOC2</td>
+<td>Guest profile</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Ask the inviter (by a known channel) whether the activity matches
+the collaboration</td>
+<td>SOC2</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the guest's sign-in, remove them from every team and site, and
+revoke anonymous or "anyone" links they created or received</td>
+<td>IAM</td>
+<td>Change log</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review file-access events: viewed, downloaded, synced, shared, and
+messages sent to internal users</td>
+<td>SOC2</td>
+<td>Access report</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If the guest sent links or files to staff, check for clicks and
+executions (IR-09 / IR-07)</td>
+<td>SOC2</td>
+<td>Interaction list</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Notify the partner's security team through a known contact so they
+can investigate their own account</td>
+<td>SOC2</td>
+<td>Partner ticket</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Set guest expiry, run quarterly access reviews, restrict guests from
+sensitive-labelled sites, and require MFA for guests</td>
+<td>IAM</td>
+<td>Policy change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the guest belongs to a partner whose tenant is compromised →
+review <strong>all</strong> guests from that partner, not just this
+one.</li>
+<li>IF confidential or personal data was downloaded →
+<strong>SEV-2</strong>, and LEG/PRV engaged.</li>
+<li>IF the guest was never needed (a stale invite) → remove it and add
+it to the stale-guest clean-up metrics. </li>
+</ul>
+<p> <strong>Preserve:</strong> collaboration audit logs (file
+and sharing events), guest sign-in logs, and copies of any messages the
+guest sent.<br />
+<strong>IOCs / IOAs:</strong> a guest downloading a whole document
+library in minutes; a guest who has not signed in for months suddenly
+active; external chat messages containing shortened links. </p>
+<p> TO: [Partner security contact] · FROM: [Our SOC]<br />
+Your user [name/email], who has guest access to our collaboration
+environment, showed unusual activity on [date], including [summary]. We
+have suspended their access. Please check whether their account is
+compromised and reply to [contact]. Reference: [ticket]. </p>
+<p> <strong>Situation.</strong> A guest from a consulting firm
+downloads 1,300 files from the "M&amp;A Projects" site at 22:00.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>22:15</td>
+<td>Alert on bulk download by a guest</td>
+<td>Inviter reached: the engagement ended 4 months ago (steps 1–2)</td>
+</tr>
+<tr>
+<td>22:25</td>
+<td>Guest blocked and removed, links revoked</td>
+<td>Step 3</td>
+</tr>
+<tr>
+<td>23:30</td>
+<td>The consulting firm confirms the user's mailbox was compromised</td>
+<td>Partner notified. All 6 guests from that firm reviewed</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Confidential deal documents taken</td>
+<td>SEV-2. LEG engaged. Guest expiry set to 90 days</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Guest removed, exposure assessed, partner notified, and guest
+governance tightened.</li>
+<li><strong>Metrics:</strong> stale guests removed, time from alert to
+block, and files accessed. </li>
+</ul>
+<h2 id="ir-18--active-directory-domain-compromise-pb">IR-18 · Active
+Directory Domain Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity / Infrastructure | SEV-1 |
+T1003.006 · T1558.001 · T1484.001 · T1207 | IC + IAM + IR | IR-01,
+IR-02, IR-16 | </p>
+<p> When the attacker controls the directory, every account and
+every domain-joined system is suspect. Recover trust in identity through
+a planned, coordinated eviction, because piecemeal resets only warn the
+attacker. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identity threat detection</td>
+<td>Directory replication requests (DCSync) from a host that is not a
+domain controller</td>
+<td>High</td>
+</tr>
+<tr>
+<td>DC security logs</td>
+<td>Kerberos tickets with abnormal lifetimes or encryption types;
+krbtgt-related anomalies</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>AD change audit</td>
+<td>New trust, AdminSDHolder changes, GPO changes linked at domain
+level, a new DC registration</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DC security logs and identity threat-detection alerts</td>
+<td>Confirmed scope of directory compromise</td>
+</tr>
+<tr>
+<td>A tested, offline AD backup (system state) and a recovery
+runbook</td>
+<td>An eviction plan executed in one window</td>
+</tr>
+<tr>
+<td>An out-of-band admin workstation and communication channel</td>
+<td>Two krbtgt resets; privileged credentials rotated; tiered admin
+model</td>
+</tr>
+</tbody>
+</table>
+<p> [DCSync / forged-ticket / critical AD change alert]</p>
+<p>[Declare SEV-1 · crisis team · out-of-band communications]</p>
+<p>[Is ransomware or destruction imminent (staging seen)?] [No:
+scope quietly first]</p>
+<p>[Isolate the attacker's hosts · block C2 · protect DCs and
+backups]</p>
+<p>[Scope: all privileged accounts, persistence (GPO, AdminSDHolder,
+trusts, service principals)]</p>
+<p>[Is the directory salvageable, or is forest recovery needed?]
+[Forest recovery from a clean backup (external IR)]</p>
+<p>[Coordinated eviction: reset krbtgt twice · rotate all privileged and
+service credentials]</p>
+<p>[Rebuild tier-0 hygiene · monitor 90 days · PIR] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Validate the alert with the DC logs and the identity
+threat-detection tool. Declare SEV-1 and engage the external IR
+retainer</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Move all coordination to out-of-band channels and a clean admin
+workstation</td>
+<td>IC</td>
+<td>Channel list</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate the hosts that made the replication or ticket requests.
+Block known C2</td>
+<td>IR / NET</td>
+<td>T-05</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Take and protect an offline copy of the DC system state and the
+backup catalogues</td>
+<td>IT</td>
+<td>Backup record</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Enumerate privileged accounts and groups and compare them against
+the baseline. Check AdminSDHolder, GPOs, trusts, delegation settings and
+DC registrations</td>
+<td>IAM</td>
+<td>Persistence inventory</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Find the initial access and the path to Domain Admin (IR-02
+scoping)</td>
+<td>SOC2</td>
+<td>Attack path</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>In one window: reset krbtgt, wait for replication, reset it again;
+rotate every privileged and service-account credential; remove attacker
+persistence</td>
+<td>IAM</td>
+<td>Eviction log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rebuild the compromised servers. Do not trust any tool left on
+them</td>
+<td>IT</td>
+<td>Rebuild list</td>
+</tr>
+<tr>
+<td>9</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Implement admin tiering, PAWs, LAPS, and alerts for DCSync and
+privileged-group changes. Monitor intensively for 90 days</td>
+<td>IAM / SOC2</td>
+<td>Hardening plan</td>
+</tr>
+<tr>
+<td>10</td>
+<td><span class="ph p6">Post</span></td>
+<td>PIR with the external IR firm. Record the decision on forest
+recovery vs. in-place eviction</td>
+<td>IC</td>
+<td>T-10</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF there are signs of ransomware staging → <strong>contain
+first</strong> (IR-01) and evict afterwards.</li>
+<li>IF the attacker controls the backup infrastructure or DCs cannot be
+trusted → prefer <strong>forest recovery</strong> from a known-clean
+backup into an isolated network.</li>
+<li>IF cloud identity is synchronised from this AD → check the cloud
+tenant (IR-32) and the sync server immediately. </li>
+</ul>
+<p> <strong>Preserve:</strong> DC security logs (4662
+replication, 4769 ticket requests, 5136 directory changes), identity
+threat-detection alerts, memory from the attacker hosts, and AD
+replication metadata.<br />
+<strong>IOCs / IOAs:</strong> replication requests from a workstation
+IP; tickets with a 10-year lifetime; a new account in a protected group
+with no ticket; a GPO creating a scheduled task on all hosts. </p>
+<p> TO: Executive crisis team · FROM: IC · TLP:RED<br />
+Our Active Directory, the system that controls all staff and server
+logins, has been compromised. We are preparing a coordinated recovery
+with [external IR firm]. Some services will be unavailable during the
+recovery window on [date/time]. Please expect password resets for all
+staff. Next update at [time], by phone bridge only. </p>
+<p> <strong>Situation.</strong> The identity threat-detection
+tool raises "Suspected DCSync" from workstation WS-IT-15 at 21:30 on a
+Friday.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>21:40</td>
+<td>Replication request confirmed from a non-DC</td>
+<td>SEV-1. External IR engaged (steps 1–2)</td>
+</tr>
+<tr>
+<td>22:10</td>
+<td>WS-IT-15 isolated. Offline system-state backup secured</td>
+<td>Steps 3–4</td>
+</tr>
+<tr>
+<td>Sat</td>
+<td>Scope: 2 attacker-created accounts, 1 malicious GPO, entry through
+an edge-device exploit (IR-21)</td>
+<td>Persistence inventory completed</td>
+</tr>
+<tr>
+<td>Sun 02:00</td>
+<td>Eviction window: krbtgt reset twice, 140 privileged/service
+credentials rotated, GPO removed</td>
+<td>Step 7. Business resumed Monday</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Attacker persistence removed, krbtgt reset twice, all privileged
+credentials rotated, and 90-day monitoring running.</li>
+<li><strong>Metrics:</strong> time from alert to eviction, number of
+privileged credentials rotated, and number of re-entry attempts
+detected. </li>
+</ul>

@@ -1,0 +1,281 @@
+<h1 id="part-0--the-hunting-system-part">Part 0 — The Hunting System
+</h1>
+<p><span class="pn">The method behind the 30 hunts</span></p>
+<h1 id="how-to-use-this-book">How to Use This Book</h1>
+<p>Threat hunting is the discipline of <strong>assuming a breach has
+already happened and going to look for it</strong>, rather than waiting
+for an alert to fire. Alerts catch what you already know to look for.
+Hunting finds what slipped past, and turns each discovery into a new
+alert so it never slips past again.</p>
+<p>This book is a <strong>hunt library</strong>. When you have time to
+hunt (a scheduled cycle, a new threat report, a gut feeling), you open
+the hunt that fits and run it. Each hunt starts from a clear, testable
+idea, tells you exactly what data you need, gives you the hunt logic as
+a platform-neutral pseudo-query, shows you how to chase down what you
+find, and — most importantly — ends by handing a permanent detection to
+your engineering team.</p>
+<p> A hunt that finds no attacker is <strong>not</strong> a
+failed hunt. It either raises your confidence that a technique is not
+present, or it reveals that you could not have seen it anyway — a
+visibility gap, which is itself a valuable finding. Every hunt produces
+one of three outcomes: a confirmed incident, documented assurance, or a
+visibility gap to close. </p>
+<h2 id="playbook-vs-hunt-vs-detection">Playbook vs. hunt vs.
+detection</h2>
+<p> A <strong>hunt playbook</strong> is a repeatable,
+hypothesis-driven investigation you run <em>proactively</em>. A
+<strong>detection</strong> is an automated rule that fires
+<em>reactively</em> when a known-bad pattern appears. The relationship
+is one-directional and central to this whole book: <strong>good hunts
+become detections.</strong> You hunt for a behaviour manually, learn
+what malicious looks like versus benign, and then encode that knowledge
+as an alert so the machine watches for it from then on. Hunting is how a
+SOC discovers what to detect. </p>
+<h2 id="anatomy-of-every-hunt">Anatomy of every hunt</h2>
+<p>Every one of the 30 hunts follows the same structure, so you always
+know where to look:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Header card</strong></td>
+<td>ATT&amp;CK tactic and techniques, data domain, difficulty,
+frequency, related hunts</td>
+</tr>
+<tr>
+<td><strong>Hunt goal</strong></td>
+<td>The single outcome the hunt is meant to achieve</td>
+</tr>
+<tr>
+<td><strong>Hypothesis</strong></td>
+<td>The specific, testable statement the hunt will prove or
+disprove</td>
+</tr>
+<tr>
+<td><strong>Data sources required</strong></td>
+<td>The logs and telemetry you must have, and the gap if you don't</td>
+</tr>
+<tr>
+<td><strong>Hunt flow</strong></td>
+<td>A flowchart from hypothesis to outcome, including the decision
+points</td>
+</tr>
+<tr>
+<td><strong>Procedure</strong></td>
+<td>Numbered steps by phase, each with the data/tool used and the
+output</td>
+</tr>
+<tr>
+<td><strong>Hunt logic</strong></td>
+<td>Platform-neutral pseudo-queries you translate to your own
+tooling</td>
+</tr>
+<tr>
+<td><strong>Pivots &amp; enrichment</strong></td>
+<td>Where to go next once you have a lead</td>
+</tr>
+<tr>
+<td><strong>Benign look-alikes</strong></td>
+<td>The legitimate activity that mimics the attack, so you avoid false
+alarms</td>
+</tr>
+<tr>
+<td><strong>Outputs &amp; detection hand-off</strong></td>
+<td>What you produce, and the detection to leave behind</td>
+</tr>
+<tr>
+<td><strong>Hunt walkthrough</strong></td>
+<td>A realistic worked example of the hunt in action</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reading-the-hunt-flow-and-phase-colours">Reading the hunt flow
+and phase colours</h2>
+<p> [Start: hypothesis to test]</p>
+<p>[A step you take in the data]</p>
+<p>[A decision: does the data support the hypothesis?] [outcome if
+"No" — record assurance or a visibility gap]</p>
+<p>[The hunt continues down the "Yes / lead found" path]</p>
+<p>[End: confirmed finding handed to IR, or detection built]
+</p>
+<p>Procedure steps are tagged by phase: <span class="ph p1">Scope</span>
+<span class="ph p2">Collect</span> <span class="ph p3">Analyse</span>
+<span class="ph p4">Pivot</span> <span class="ph p5">Validate</span>
+<span class="ph p6">Automate</span>.</p>
+<h1 id="the-hunting-method">The Hunting Method</h1>
+<h2 id="hypothesis-driven-hunting">Hypothesis-driven hunting</h2>
+<p> The heart of hunting is the <strong>hypothesis</strong>:
+a specific, testable statement about how an adversary might be operating
+in your environment. "Are we hacked?" is not a hypothesis. "An attacker
+is using scheduled tasks to persist on our servers, which would appear
+as task creation by non-admin processes outside change windows" is a
+hypothesis, because the data can prove or disprove it. Every hunt in
+this book begins with one, drawn from three wells:
+<strong>intelligence</strong> (a threat report or new TTP), <strong>the
+environment</strong> (a crown-jewel system, a known weakness), and
+<strong>the analyst</strong> (experience and curiosity). </p>
+<p>The recognised hunting methods — <strong>TaHiTI</strong> (Targeted
+Hunting integrating Threat Intelligence) and <strong>PEAK</strong>
+(Prepare, Execute, Act with Knowledge) — all share the same spine, which
+this book follows:</p>
+<p>
+<svg viewBox="0 0 720 165" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9.5">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0e5a58"/></marker></defs>
+<rect width="720" height="165" fill="#fff"/>
+<text x="360" y="20" text-anchor="middle" font-weight="900" font-size="12" fill="#07211f">The
+hunt loop — every hunt in this book follows it</text>
+<g font-weight="800" fill="#fff" text-anchor="middle">
+<rect x="8" y="46" width="104" height="52" rx="6" fill="#0891b2"/><text x="60" y="68">1
+HYPOTHESISE</text><text x="60" y="84" font-weight="400" font-size="7.5" fill="#dcf3f8">a
+testable idea</text>
+<rect x="126" y="46" width="104" height="52" rx="6" fill="#0e7490"/><text x="178" y="68">2
+SCOPE
+DATA</text><text x="178" y="84" font-weight="400" font-size="7.5" fill="#dcf3f8">what
+do I need?</text>
+<rect x="244" y="46" width="104" height="52" rx="6" fill="#0f766e"/><text x="296" y="68">3
+HUNT</text><text x="296" y="84" font-weight="400" font-size="7.5" fill="#dcf3f8">query
+&amp; analyse</text>
+<rect x="362" y="46" width="104" height="52" rx="6" fill="#7c3aed"/><text x="414" y="68">4
+PIVOT</text><text x="414" y="84" font-weight="400" font-size="7.5" fill="#efe6fd">chase
+the lead</text>
+<rect x="480" y="46" width="104" height="52" rx="6" fill="#b45309"/><text x="532" y="68">5
+CONFIRM</text><text x="532" y="84" font-weight="400" font-size="7.5" fill="#fbeede">true
+or benign?</text>
+<rect x="598" y="46" width="116" height="52" rx="6" fill="#1f7a45"/><text x="656" y="68">6
+AUTOMATE</text><text x="656" y="84" font-weight="400" font-size="7.5" fill="#dff6e8">build
+detection</text> </g>
+<g stroke="#0e5a58" stroke-width="1.6"><line x1="112" y1="72" x2="124" y2="72" marker-end="url(#ar)"/><line x1="230" y1="72" x2="242" y2="72" marker-end="url(#ar)"/><line x1="348" y1="72" x2="360" y2="72" marker-end="url(#ar)"/><line x1="466" y1="72" x2="478" y2="72" marker-end="url(#ar)"/><line x1="584" y1="72" x2="596" y2="72" marker-end="url(#ar)"/></g>
+<path d="M656,100 L656,130 L60,130 L60,100" fill="none" stroke="#0e5a58" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+<text x="360" y="126" text-anchor="middle" font-size="8" fill="#0e5a58">findings
+and gaps refine the next hypothesis — hunting is a loop, not a
+line</text>
+<text x="360" y="150" text-anchor="middle" font-size="8.5" fill="#3f5b57">If
+step 5 confirms malicious → hand to Incident Response. Either way → step
+6 leaves a detection behind.</text> </svg></p>
+<div class="cap">Figure 0.1: The six-step hunt loop used by every hunt in this book.</div>
+<h2 id="the-pyramid-of-pain--hunt-for-behaviour-not-just-indicators">The
+Pyramid of Pain — hunt for behaviour, not just indicators</h2>
+<p> David Bianco's <strong>Pyramid of Pain</strong> ranks
+indicators by how much it hurts an attacker when you can detect them.
+Hashes, IPs and domains sit at the bottom — trivial for an attacker to
+change, so detections built on them are brittle. <strong>Tools</strong>
+and, at the very top, <strong>TTPs (tactics, techniques and
+procedures)</strong> are painful to change, because they reflect <em>how
+the attacker actually operates</em>. Good hunting aims high on the
+pyramid: instead of hunting for one bad IP, you hunt for the
+<em>behaviour</em> of C2 beaconing, which catches the technique no
+matter what IP is used. Every hunt in this book targets behaviour, and
+lists indicators only as a starting pivot. </p>
+<h2 id="hunt-difficulty-and-cadence">Hunt difficulty and cadence</h2>
+<p>Each hunt is rated for difficulty (the data and skill it needs) and
+suggested frequency. A practical program mixes them:</p>
+<table>
+<thead>
+<tr>
+<th>Rating</th>
+<th>Meaning</th>
+<th>Example cadence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Foundational</strong></td>
+<td>Common data, clear signal, good for a new hunt team</td>
+<td>Weekly or continuous</td>
+</tr>
+<tr>
+<td><strong>Intermediate</strong></td>
+<td>Needs correlation across sources and some tuning</td>
+<td>Monthly</td>
+</tr>
+<tr>
+<td><strong>Advanced</strong></td>
+<td>Needs rich telemetry, baselining, or statistical analysis</td>
+<td>Quarterly, or intel-triggered</td>
+</tr>
+</tbody>
+</table>
+<h1 id="the-data-source-matrix">The Data-Source Matrix</h1>
+<p>You cannot hunt what you cannot see. Before running any hunt, confirm
+you have its data sources. This matrix maps the data domains the hunts
+rely on; each hunt names the specific ones it needs.</p>
+<table>
+<thead>
+<tr>
+<th>Data domain</th>
+<th>Key telemetry</th>
+<th>What it lets you hunt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Endpoint (EDR)</strong></td>
+<td>Process creation, command lines, file, registry, module loads,
+network</td>
+<td>Execution, persistence, privilege escalation, defense evasion,
+lateral movement</td>
+</tr>
+<tr>
+<td><strong>Windows event logs</strong></td>
+<td>4624/4625/4648 logons, 4688 process, 4698 tasks, 4104 script blocks,
+7045 services</td>
+<td>Authentication, execution, persistence on Windows</td>
+</tr>
+<tr>
+<td><strong>Identity / IdP</strong></td>
+<td>Sign-in logs, MFA, risky sign-ins, directory audit, token
+issuance</td>
+<td>Credential access, valid-account abuse, federation attacks</td>
+</tr>
+<tr>
+<td><strong>Network (NDR/flow)</strong></td>
+<td>Connection records, bytes, duration, JA3/TLS, protocol metadata</td>
+<td>C2, beaconing, exfiltration, lateral movement, scanning</td>
+</tr>
+<tr>
+<td><strong>DNS</strong></td>
+<td>Queries, responses, NXDOMAIN, entropy</td>
+<td>C2 over DNS, tunnelling, DGA, newly registered domains</td>
+</tr>
+<tr>
+<td><strong>Proxy / web</strong></td>
+<td>URLs, user agents, categories, response sizes</td>
+<td>C2 over HTTP(S), downloads, exfiltration to cloud</td>
+</tr>
+<tr>
+<td><strong>Cloud control plane</strong></td>
+<td>CloudTrail / Activity Log / Audit Logs (API calls)</td>
+<td>Cloud IAM abuse, key misuse, resource creation, exfiltration</td>
+</tr>
+<tr>
+<td><strong>Email</strong></td>
+<td>Message trace, headers, attachments, URLs, mailbox audit</td>
+<td>Phishing, BEC, mailbox rules, consent grants</td>
+</tr>
+<tr>
+<td><strong>Authentication (AD)</strong></td>
+<td>Kerberos (4768/4769), NTLM, replication (4662)</td>
+<td>Kerberoasting, DCSync, pass-the-hash, golden tickets</td>
+</tr>
+<tr>
+<td><strong>OT / ICS</strong></td>
+<td>Passive network monitoring, HMI/EWS/historian logs</td>
+<td>OT-specific anomalies (never active scanning)</td>
+</tr>
+</tbody>
+</table>
+<p> The hunts in this book assume mature logging, but each names
+its minimum data. If you lack a source, the hunt still has value:
+running it reveals the gap, which becomes a logging-improvement action.
+Track your coverage against ATT&amp;CK (for example with a coverage map)
+so you know which techniques you can and cannot currently hunt. </p>
+<p> Three rules run through every hunt. <strong>Start from a
+hypothesis</strong> the data can answer. <strong>Aim high on the Pyramid
+of Pain</strong> — hunt behaviours, not just indicators. <strong>Finish
+by automating</strong> — a hunt that isn't turned into a detection or a
+documented gap will simply have to be run again from scratch. </p>

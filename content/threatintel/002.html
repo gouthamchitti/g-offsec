@@ -1,0 +1,694 @@
+<h1 id="part-a--core-runbooks-part">Part A — Core Runbooks </h1>
+<p><span class="pn">Runbooks TI-R01 to TI-R05 — the everyday
+tasks</span></p>
+<h2 id="ti-r01--ioc-enrichment-and-triage-pb">TI-R01 · IOC Enrichment
+and Triage </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Verdict + enriched context on an
+indicator | SOC / IR / detection | On demand (many/day) | TI-R02,
+TI-R03, TI-R05 | </p>
+<p> Take a single indicator (IP, domain, URL, hash, email) and
+quickly produce a verdict — malicious, suspicious, or benign — with
+enough context to decide whether to block, hunt, or dismiss it. </p>
+<p> <strong>Triggers:</strong> a SOC alert IOC, an indicator
+from a report (TI-R02), an IR artefact, or a feed hit.
+<strong>Inputs:</strong> the raw indicator and where it came from;
+access to enrichment sources (reputation services, passive DNS, WHOIS,
+sandbox, internal telemetry). </p>
+<p> [Indicator received for triage]</p>
+<p>[Normalise and defang the indicator; record its origin]</p>
+<p>[Enrich: reputation, first/last seen, WHOIS/passive DNS,
+relationships]</p>
+<p>[Is it clearly benign (major CDN, known-good)?] [Benign: label,
+note, close]</p>
+<p>[Check internal telemetry: has it been seen in our environment?]
+[Not seen: assess and watchlist]</p>
+<p>[Seen internally → raise/attach to an incident (IR)]</p>
+<p>[Assign verdict + confidence + grade · decide
+block/hunt/monitor] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Normalise and defang the indicator; record its source and the
+requester</td>
+<td>Analyst</td>
+<td>Clean indicator</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Enrich: reputation scores, first/last seen, WHOIS/registrar, passive
+DNS, related samples/domains</td>
+<td>Enrichment tools</td>
+<td>Context set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Rule out benign infrastructure (CDNs, cloud, shared hosting,
+known-good); weigh conflicting sources by grade</td>
+<td>Analyst</td>
+<td>Reduced verdict space</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Query internal telemetry (SIEM/EDR/proxy/DNS) for any sightings of
+the indicator</td>
+<td>SIEM/EDR</td>
+<td>Internal-sighting result</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Assign a verdict (malicious/suspicious/benign) with confidence and
+an Admiralty grade</td>
+<td>Analyst</td>
+<td>Verdict record</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Recommend an action: block (TI-R03), hunt (TI-P11), watchlist, or
+dismiss. Attach to an incident if seen internally</td>
+<td>Analyst</td>
+<td>Action recommendation</td>
+</tr>
+</tbody>
+</table>
+<p> Weight sources by Admiralty grade, and never rely on a
+single reputation verdict — corroborate across independent sources. For
+infrastructure indicators, apply the <strong>Diamond Model</strong>:
+pivot from the indicator to related infrastructure and capability before
+judging. </p>
+<p> Combine at least two independent reputation sources,
+passive DNS and WHOIS; grade the composite. A single "clean" verdict
+from one engine is not "benign" — absence of a detection is not evidence
+of safety. </p>
+<p> Pivot with TI-R05: from a domain to its IPs and registrant;
+from a hash to its network indicators; from an IP to co-hosted domains
+and certificates. Each pivot may surface new indicators to enrich and
+hunt. </p>
+<p> State confidence and its basis. A "malicious, high
+confidence" verdict needs corroboration and internal relevance;
+"suspicious, low confidence" is fine when evidence is thin — say so
+rather than over-claiming. </p>
+<p> <strong>Product:</strong> an enriched IOC record —
+indicator, verdict, confidence, Admiralty grade, context, internal
+sightings, and a recommended action — stored in the threat-intel
+platform (TIP). <strong>Dissemination &amp; action:</strong> returned to
+the requester; if malicious and relevant, hand to TI-R03 (block) and/or
+TI-P11 (hunt). </p>
+<p> <strong>Situation.</strong> The SOC asks for triage of a
+domain seen in a proxy alert.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Normalise <code>hxxps://payments-verify[.]top</code>, record
+source</td>
+<td>Clean indicator</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Enrich: registered 3 days ago, hosted on a bulletproof ASN,
+reputation poor</td>
+<td>Strong context</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Not a CDN/known-good; two sources agree malicious</td>
+<td>Verdict space narrowed</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SIEM: two internal hosts resolved it in the last hour</td>
+<td>Internal sighting</td>
+</tr>
+<tr>
+<td>5–6</td>
+<td>Verdict malicious (high, B2); block via TI-R03; hunt via TI-P11;
+attach to an incident</td>
+<td>Action taken</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A newly registered phishing domain
+confirmed, blocked, and handed to hunting within minutes. </p>
+<h2 id="ti-r02--ioc-extraction-and-normalisation-from-reports-pb">TI-R02
+· IOC Extraction and Normalisation from Reports </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | A clean, structured IOC set from
+unstructured intel | Detection / SOC / TIP | On each report | TI-R01,
+TI-R03, TI-R10 | </p>
+<p> Turn a threat report, advisory or blog (unstructured text)
+into a validated, de-duplicated, structured set of indicators and TTPs
+ready to operationalise — without importing junk. </p>
+<p> <strong>Triggers:</strong> a new threat report, vendor
+advisory, ISAC bulletin, or CERT alert. <strong>Inputs:</strong> the
+report; an IOC parser/regex tooling; the TIP; the ATT&amp;CK reference
+for TTP mapping. </p>
+<p> [Threat report received]</p>
+<p>[Extract candidate IOCs and TTPs (parse + manual review)]</p>
+<p>[Normalise and defang; classify each indicator type]</p>
+<p>[Filter false/benign indicators (sinkholes, CDNs, examples)]
+[Junk removed]</p>
+<p>[Validate &amp; enrich key indicators (TI-R01)]</p>
+<p>[Map behaviours to ATT&amp;CK; grade the report source]</p>
+<p>[Structure into the TIP · tag campaign/actor · ready for TI-R03]
+</p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Extract candidate indicators (parser + manual read for context) and
+note the described TTPs</td>
+<td>Parser/analyst</td>
+<td>Candidate list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Normalise and defang; classify each by type; de-duplicate against
+the TIP</td>
+<td>Analyst/TIP</td>
+<td>Clean set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Remove benign/false indicators: sinkholes, CDNs, the vendor's own
+infrastructure, documentation examples</td>
+<td>Analyst</td>
+<td>Validated set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Enrich and verify the key indicators (TI-R01); map behaviours to
+ATT&amp;CK techniques</td>
+<td>TI-R01/ATT&amp;CK</td>
+<td>Enriched + mapped</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Grade the report source (Admiralty), tag with campaign/actor, and
+structure into the TIP</td>
+<td>Analyst/TIP</td>
+<td>Structured intel</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Flag high-value indicators/TTPs for operationalisation (TI-R03) and
+hunting (TI-P11)</td>
+<td>Analyst</td>
+<td>Hand-off</td>
+</tr>
+</tbody>
+</table>
+<p> Do not blindly ingest every string. Reports contain
+sinkholes, researcher infrastructure and examples that will cause false
+positives if blocked. Human validation of context — <em>is this
+indicator actually attacker-controlled?</em> — is the value-add over a
+raw parser. </p>
+<p> Grade the report itself: a named vendor's technical report
+with samples is high-grade; an unattributed blog is not. Carry that
+grade onto every indicator you extract from it. </p>
+<p> Pivot from the report's indicators to related
+infrastructure (TI-R05) to expand coverage beyond the published set —
+attackers rotate indicators, so the published ones age fast. </p>
+<p> Published IOCs are often stale by the time they reach you.
+Treat them as leads to pivot from and as hunt fodder, not as a durable
+block list on their own. Prioritise the TTPs (higher on the Pyramid of
+Pain). </p>
+<p> <strong>Product:</strong> a structured, graded,
+ATT&amp;CK-mapped intel entry in the TIP, de-duplicated and validated.
+<strong>Dissemination &amp; action:</strong> high-confidence indicators
+to TI-R03 for blocking; TTPs to TI-P11/detection engineering; a short
+internal note if the report is significant. </p>
+<p> <strong>Situation.</strong> A vendor publishes a report on a
+phishing campaign with 60 IOCs.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Parse + read: 60 candidates, 8 TTPs</td>
+<td>Candidate list</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Normalise/de-dup against TIP</td>
+<td>47 unique</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Remove 6 sinkholes and a CDN</td>
+<td>41 validated</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Enrich key domains; map TTPs to ATT&amp;CK</td>
+<td>Enriched + mapped</td>
+</tr>
+<tr>
+<td>5–6</td>
+<td>Grade B2, tag campaign, push high-value to TI-R03 and hunting</td>
+<td>Operationalised</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A raw report turned into a clean, graded,
+actionable intel entry with no false-positive landmines. </p>
+<h2
+id="ti-r03--operationalising-indicators-blocklists--watchlists-pb">TI-R03
+· Operationalising Indicators (Blocklists &amp; Watchlists) </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Indicators pushed to controls, safely
+| SOC / NET / detection | Continuous | TI-R01, TI-R02, TI-P11 | </p>
+<p> Get validated indicators into the right controls (firewall,
+proxy, DNS, EDR, SIEM watchlists) with the correct action and lifecycle,
+so intelligence actually blocks or detects threats — without breaking
+the business. </p>
+<p> <strong>Triggers:</strong> a validated malicious indicator
+(TI-R01/R02). <strong>Inputs:</strong> the indicator with
+verdict/confidence/grade; the control inventory and their block/alert
+capabilities; a change/allow-list process. </p>
+<p> [Validated indicator ready to action]</p>
+<p>[Decide action by confidence: block vs. alert-only vs.
+watchlist] [Low confidence: watchlist/alert only]</p>
+<p>[Check the allow-list to avoid blocking legitimate
+infrastructure] [Conflict: keep alert-only, escalate]</p>
+<p>[Push to the right control (proxy/DNS/FW/EDR/SIEM) with an
+expiry]</p>
+<p>[Verify it is applied and effective]</p>
+<p>[Record in the TIP with source, action, expiry · review
+lifecycle] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Choose the action by confidence and impact: high-confidence → block;
+medium → alert; low → watchlist</td>
+<td>Analyst</td>
+<td>Action decision</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Check against the allow-list and business-critical infrastructure to
+avoid self-inflicted outages</td>
+<td>Analyst</td>
+<td>Conflict check</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Push the indicator to the appropriate control(s) with an expiry/TTL;
+note the change</td>
+<td>NET/SOC</td>
+<td>Control update</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Verify the block/alert is live and effective (test where safe)</td>
+<td>SOC</td>
+<td>Verification</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Record in the TIP (source, action, expiry); schedule review/aging of
+the indicator</td>
+<td>TIP</td>
+<td>Lifecycle entry</td>
+</tr>
+</tbody>
+</table>
+<p> Match the indicator type to the control that can act on
+it: domains/URLs at proxy/DNS, IPs at the firewall, hashes at EDR, and
+behaviours as SIEM/EDR analytics. Expire indicators — attacker
+infrastructure is reused by innocent parties later, so permanent blocks
+accumulate false positives. </p>
+<p> The biggest risk here is a self-inflicted outage from
+blocking shared or legitimate infrastructure. When confidence is not
+high, prefer alert-only. Always check the allow-list first. </p>
+<p> <strong>Product:</strong> indicators live in the controls
+with defined actions and expiries, recorded in the TIP.
+<strong>Dissemination &amp; action:</strong> confirmation to the
+requester; feed the same indicators to TI-P11 for a retrospective hunt
+(were we hit before the block?). </p>
+<p> <strong>Situation.</strong> Five high-confidence C2 domains
+from TI-R02 need blocking.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>High confidence → block</td>
+<td>Action set</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Allow-list check: none conflict</td>
+<td>Safe</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pushed to DNS + proxy with 90-day TTL</td>
+<td>Live</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Verified resolution blocked</td>
+<td>Effective</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Recorded in TIP; retro-hunt tasked (TI-P11)</td>
+<td>Lifecycle set</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> C2 infrastructure blocked safely with
+expiries, and a retrospective hunt launched to catch prior contact.
+</p>
+<h2 id="ti-r04--source-grading-and-deduplication-pb">TI-R04 · Source
+Grading and Deduplication </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Graded, de-duplicated, trustworthy
+intel in the TIP | TIP / all analysts | Continuous | TI-R01, TI-R02,
+TI-R10 | </p>
+<p> Keep the intelligence repository clean and trustworthy by
+consistently grading every source and claim and removing duplicates and
+stale data, so analysts can rely on what the TIP tells them. </p>
+<p> <strong>Triggers:</strong> any new intel entering the TIP.
+<strong>Inputs:</strong> the incoming intel with its source; the
+Admiralty grading scheme; the existing TIP contents and aging policy.
+</p>
+<p> [New intel arrives in the pipeline]</p>
+<p>[Identify and record the source]</p>
+<p>[Grade: source reliability (A–F) + info credibility (1–6)]</p>
+<p>[Duplicate of existing intel?] [New: add with grade]</p>
+<p>[Merge, keeping the highest grade and all context]</p>
+<p>[Apply aging/expiry policy · flag stale entries] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Record the source of each incoming item (feed, report, partner,
+internal)</td>
+<td>TIP</td>
+<td>Source-tagged intel</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Assign Admiralty grades: reliability A–F and credibility 1–6, with a
+note on why</td>
+<td>Analyst</td>
+<td>Graded intel</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>De-duplicate against existing entries; merge duplicates, keeping the
+best grade and combined context</td>
+<td>TIP</td>
+<td>Clean records</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Apply aging/expiry (e.g. IPs expire faster than TTP knowledge); flag
+stale entries for review</td>
+<td>TIP</td>
+<td>Lifecycle applied</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Track each source's accuracy over time to refine future reliability
+grades</td>
+<td>Analyst</td>
+<td>Source scorecard</td>
+</tr>
+</tbody>
+</table>
+<p> Grade both the source and the specific claim — a normally
+reliable source can still relay an unconfirmed rumour. Track sources
+over time: a feed that repeatedly produces false positives should be
+downgraded or dropped (feeds into TI-R10). </p>
+<p> Deduplication is not just string-matching — the same
+infrastructure may appear as a domain in one report and an IP in
+another. Link related entries (Diamond corners) rather than only
+collapsing exact matches. </p>
+<p> <strong>Product:</strong> a graded, de-duplicated,
+aging-managed TIP that analysts can trust. <strong>Dissemination &amp;
+action:</strong> a periodic source scorecard to inform feed decisions
+(TI-R10); flagged stale entries for cleanup. </p>
+<p> <strong>Situation.</strong> Three feeds and a partner report
+all mention overlapping ransomware infrastructure.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Tag each item's source</td>
+<td>4 sources</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Grade: partner B2, two feeds C3, one feed E5</td>
+<td>Graded</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Merge overlapping IPs/domains, keep B2 grade + all context</td>
+<td>1 linked entry</td>
+</tr>
+<tr>
+<td>4</td>
+<td>IPs given 60-day expiry; TTP note kept long-term</td>
+<td>Lifecycle set</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The E5 feed's poor accuracy logged</td>
+<td>Scorecard updated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Four noisy inputs became one trustworthy,
+graded entry, and a weak feed was flagged for review. </p>
+<h2 id="ti-r05--infrastructure-pivoting-pb">TI-R05 · Infrastructure
+Pivoting </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Expanded indicator set +
+infrastructure map | Analysts / hunt / detection | On demand | TI-R01,
+TI-P10, TI-P03 | </p>
+<p> Starting from one known indicator, discover related attacker
+infrastructure — additional domains, IPs, certificates and hosting
+patterns — to expand coverage and support attribution. </p>
+<p> <strong>Triggers:</strong> a confirmed malicious indicator
+worth developing. <strong>Inputs:</strong> the seed indicator; access to
+passive DNS, WHOIS/registration history, TLS-certificate data, and
+internet-scan datasets. </p>
+<p> [Seed indicator (domain/IP/cert)]</p>
+<p>[Pivot on registration: WHOIS, registrant, name servers,
+dates]</p>
+<p>[Pivot on resolution: passive DNS (domain↔︎IP history)]</p>
+<p>[Pivot on TLS/certs, favicon/JARM, and hosting patterns]</p>
+<p>[Do pivots reveal related infrastructure?] [Isolated: document
+and stop]</p>
+<p>[Validate each new indicator (TI-R01) · build the cluster]</p>
+<p>[Map the infrastructure · feed blocking, hunting, attribution]
+</p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Pivot on registration data: registrant, email, name servers,
+creation date patterns</td>
+<td>WHOIS/history</td>
+<td>Registration links</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Pivot on passive DNS: historical domain↔︎IP relationships, co-hosted
+domains</td>
+<td>Passive DNS</td>
+<td>Resolution links</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Pivot on TLS certificates, JARM/JA3, favicon hashes, and hosting/ASN
+patterns</td>
+<td>Cert/scan data</td>
+<td>Fingerprint links</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Validate each candidate (TI-R01); discard coincidental overlaps
+(shared hosting, common providers)</td>
+<td>TI-R01</td>
+<td>Validated cluster</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Map the infrastructure cluster (Diamond) and note the confidence in
+each link</td>
+<td>Analyst</td>
+<td>Infra map</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Feed new indicators to blocking (TI-R03), hunting (TI-P11), and
+attribution (TI-P10)</td>
+<td>Analyst</td>
+<td>Hand-off</td>
+</tr>
+</tbody>
+</table>
+<p> Pivoting is the <strong>Diamond Model</strong> in action:
+move from infrastructure to adversary and capability. Beware shared
+infrastructure — co-location on a big cloud provider is not a link, but
+a unique self-signed certificate or a distinctive registrant reused
+across domains is. </p>
+<p> Every pivot link has a confidence level; record it. A
+cluster built on weak links (shared hosting alone) can mislead
+attribution. Distinguish strong links (unique certs, distinctive
+registrant, reused infrastructure) from weak ones. </p>
+<p> <strong>Product:</strong> an infrastructure cluster/map
+with graded links and new validated indicators. <strong>Dissemination
+&amp; action:</strong> new indicators to TI-R03/TI-P11; the cluster to
+TI-P10 (attribution) and TI-P03 (actor tracking). </p>
+<p> <strong>Situation.</strong> One confirmed phishing domain
+becomes a pivot seed.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>WHOIS: a distinctive registrant email reused across 12 domains</td>
+<td>Registration cluster</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Passive DNS: 4 shared a dedicated IP</td>
+<td>Resolution links</td>
+</tr>
+<tr>
+<td>3</td>
+<td>TLS: a unique self-signed cert on 3 of them</td>
+<td>Strong fingerprint</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Validate: 9 confirmed malicious, 3 coincidental</td>
+<td>Validated cluster</td>
+</tr>
+<tr>
+<td>5–6</td>
+<td>Map cluster; push 9 to blocking/hunting; send to attribution</td>
+<td>Coverage expanded</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> One indicator expanded into a nine-domain
+cluster, blocked and fed into actor tracking. </p>

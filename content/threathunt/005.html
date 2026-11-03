@@ -1,0 +1,862 @@
+<h1 id="part-c--defense-evasion-and-credential-access-part">Part C —
+Defense Evasion and Credential Access </h1>
+<p><span class="pn">Hunts HH-11 to HH-16</span></p>
+<h2 id="hh-11--security-tool-tampering-and-log-clearing-pb">HH-11 ·
+Security-Tool Tampering and Log Clearing </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Defense Evasion |
+T1562.001 · T1070 · T1489 | Endpoint · Windows logs | Foundational |
+Weekly | HH-10, HH-12 | </p>
+<p> Detect attempts to disable, blind or evade defensive tooling
+— stopping the EDR/AV, disabling logging, clearing event logs, or
+tampering with security services — which are strong signals of a
+hands-on attacker. </p>
+<p> An attacker is disabling or evading defences: stopping
+security services, adding EDR/AV exclusions, disabling script logging or
+the firewall, or clearing event logs. These are rarely legitimate on
+production hosts and are high-value signals. </p>
+<p> <strong>T1562.001</strong> Impair Defenses: Disable or
+Modify Tools · <strong>T1070</strong> Indicator Removal (log clearing) ·
+<strong>T1489</strong> Service Stop. Tampering usually <em>precedes</em>
+the noisy part of an attack, so catching it early is valuable. </p>
+<p> EDR self-protection/tamper events; Windows 1102 (audit log
+cleared), 104 (log cleared), 7035/7036 (service control), 4719 (audit
+policy change); AV/EDR configuration-change logs. </p>
+<p> [Hypothesis: defences are being tampered with]</p>
+<p>[Hunt service stops, exclusions, logging/firewall disable, log
+clears]</p>
+<p>[Any tampering events?] [None: record assurance]</p>
+<p>[Filter approved maintenance/IT actions]</p>
+<p>[Unapproved tampering remains?] [Benign maintenance:
+document]</p>
+<p>[Pivot: actor, host, what happened before/after]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-02 · alert on security-tool tampering] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather EDR tamper alerts, security-service stops, AV/EDR exclusion
+additions, audit-policy/firewall disables, and log-clear events</td>
+<td>EDR/Windows</td>
+<td>Tamper set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude approved maintenance and IT config changes (by
+ticket/actor)</td>
+<td>Change records</td>
+<td>Unapproved set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>For each, identify the actor and host, and review activity
+immediately before and after (tampering usually brackets malicious
+actions)</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-02</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>High-priority alert on tampering and log-clearing</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>union edr_tamper, win_events
+| where event_id in (1102,104,4719) or activity in (&quot;ServiceStop&quot;,&quot;AVExclusionAdded&quot;,&quot;TamperAttempt&quot;)
+      or cmdline has_any (&quot;Set-MpPreference -Disable&quot;,&quot;sc stop&quot;,&quot;wevtutil cl&quot;,&quot;auditpol /clear&quot;,&quot;netsh advfirewall set allprofiles state off&quot;)
+| project time, host, user, activity_or_event=coalesce(activity, tostring(event_id)), detail=cmdline</code></pre>
+<p></p>
+<p> Pivot to what the actor did after tampering (credential
+dumping HH-12, ransomware staging IR-01), the actor account (HH-05/09),
+and estate-wide occurrence. </p>
+<p> Legitimate maintenance: IT stopping the agent to
+troubleshoot, approved exclusions, planned firewall changes. Require a
+matching ticket; treat unmatched tampering as high-priority. </p>
+<p> <strong>Outputs:</strong> tampering findings, verdicts.
+<strong>Detection:</strong> high-severity alerts for EDR/AV tampering,
+audit-log clearing, and firewall/logging disable. <strong>Gap:</strong>
+hosts where tamper protection or these events are not logged. </p>
+<p> <strong>Situation.</strong> Weekly tampering hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Collect tamper/log-clear/service-stop events</td>
+<td>15 candidates</td>
+</tr>
+<tr>
+<td>+20 min</td>
+<td>13 matched maintenance tickets</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>One host had AV exclusions added for <code>\Public\</code>, then a
+binary ran there</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+60 min</td>
+<td>IR-02 raised; tamper alert prioritised</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> An evasion step caught before the payload
+could act, with a high-priority detection added. </p>
+<h2 id="hh-12--credential-dumping-lsass-and-secrets-pb">HH-12 ·
+Credential Dumping (LSASS and Secrets) </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Credential Access |
+T1003.001 · T1003.002 · T1003.006 | Endpoint (EDR) | Intermediate |
+Weekly | HH-10, HH-16, HH-20 | </p>
+<p> Detect attempts to steal credentials from memory or the
+registry — LSASS access/dumping, SAM/SECURITY hive extraction — which
+give attackers the keys to move laterally and escalate. </p>
+<p> An attacker is harvesting credentials by accessing LSASS
+memory (handle open, minidump, or a known dumping tool), extracting
+registry hives (SAM/SECURITY/SYSTEM), or using credential-theft tooling.
+This appears as suspicious LSASS handle access or dump-file creation, or
+hive-copy commands. </p>
+<p> <strong>T1003.001</strong> LSASS Memory ·
+<strong>T1003.002</strong> Security Account Manager ·
+<strong>T1003.006</strong> DCSync (see HH-16). Hunt the behaviour (who
+touches LSASS, and how) rather than a specific tool name. </p>
+<p> EDR process-access events targeting <code>lsass.exe</code>
+(with the accessing process and granted access mask), file-creation of
+dump files, and command lines for hive copies (<code>reg save</code>,
+<code>esentutl</code>, <code>vssadmin</code>). </p>
+<p> [Hypothesis: credentials are being dumped]</p>
+<p>[Hunt LSASS access + dump files + hive-copy commands]</p>
+<p>[Any candidates?] [None: record assurance]</p>
+<p>[Filter legitimate accessors (AV/EDR, some admin tools)]</p>
+<p>[Suspicious accessor remains?] [Benign: baseline it]</p>
+<p>[Pivot: process, user, dump location, what followed]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-02 · reset exposed creds · detection] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query processes opening a handle to <code>lsass.exe</code> with high
+access rights, and dump-file creation</td>
+<td>EDR</td>
+<td>LSASS-access set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query hive-copy commands: <code>reg save hklm\sam</code>,
+<code>esentutl</code> on <code>ntds.dit</code>, <code>vssadmin</code>
+shadow copies used for hive/DIT access</td>
+<td>EDR</td>
+<td>Hive-copy set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude known-good accessors (the EDR/AV itself, some admin/debug
+tools); keep unexpected processes and non-admin actors</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the process/user, the dump location, and subsequent lateral
+movement</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm. Raise IR-02 and reset credentials that were resident on the
+host</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for suspicious LSASS access and hive copies; enable
+Credential Guard/LSA protection</td>
+<td>Detection eng.</td>
+<td>Rule + hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_access
+| where target_process==&quot;lsass.exe&quot; and granted_access has_any (&quot;0x1010&quot;,&quot;0x1410&quot;,&quot;0x1438&quot;,&quot;0x143a&quot;,&quot;0x1fffff&quot;)
+| where source_process !in~ (known_good_accessors)
+| union (process_creation | where cmdline has_any (&quot;reg save hklm\\sam&quot;,&quot;reg save hklm\\security&quot;,&quot;esentutl&quot;,&quot;ntds.dit&quot;,&quot;comsvcs.dll, MiniDump&quot;,&quot;procdump -ma lsass&quot;))
+| project time, host, user, source_process, target_process, detail=coalesce(granted_access,cmdline)</code></pre>
+<p></p>
+<p> Pivot to the credentials likely exposed (which accounts
+logged on to that host), subsequent lateral movement (HH-18/20), and
+whether the host is a DC (then HH-16). Reset exposed credentials.
+</p>
+<p> The EDR/AV product itself, some backup and debugging
+tools, and certain admin utilities legitimately access LSASS. Baseline
+these precisely; everything else touching LSASS is suspicious. </p>
+<p> <strong>Outputs:</strong> credential-dumping findings,
+exposed-credential list, verdicts. <strong>Detection:</strong>
+"suspicious LSASS handle access / dump-file creation / hive copy";
+recommend Credential Guard and LSA protection. <strong>Gap:</strong>
+hosts without process-access telemetry. </p>
+<p> <strong>Situation.</strong> Weekly credential-access
+hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Query LSASS access + hive copies</td>
+<td>9 candidates</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>7 were the EDR and a backup agent</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td><code>rundll32 comsvcs.dll MiniDump</code> against LSASS on a
+server</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+75 min</td>
+<td>IR-02 raised; resident admin creds reset; LSA protection
+enabled</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A credential-theft attempt caught, exposed
+admin credentials rotated, and LSASS hardening rolled out. </p>
+<h2 id="hh-13--obfuscated-and-encoded-powershell-pb">HH-13 · Obfuscated
+and Encoded PowerShell </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Execution / Evasion
+| T1059.001 · T1027 · T1140 | Endpoint · Windows logs | Foundational |
+Weekly | HH-01, HH-03 | </p>
+<p> Find malicious PowerShell hidden behind encoding, compression
+or obfuscation — a favourite of both commodity malware and hands-on
+attackers — by decoding and triaging script-block content. </p>
+<p> An attacker is running obfuscated PowerShell
+(Base64/<code>-enc</code>, gzip/deflate, string concatenation,
+<code>IEX</code> download cradles, AMSI-bypass patterns) to evade
+detection and run in memory. This appears in script-block logs and
+command lines as encoded or heavily obfuscated content. </p>
+<p> <strong>T1059.001</strong> PowerShell ·
+<strong>T1027</strong> Obfuscated Files or Information ·
+<strong>T1140</strong> Deobfuscate/Decode. Script-block logging (4104)
+is the key data source; decode before you judge. </p>
+<p> PowerShell script-block logs (4104), module logging (4103),
+EDR command lines, and <code>ConsoleHost_history.txt</code>.
+AMSI-related telemetry where available. </p>
+<p> [Hypothesis: obfuscated PowerShell is running]</p>
+<p>[Collect 4104/command lines with encoding/obfuscation
+markers]</p>
+<p>[Any candidates?] [None: record assurance, confirm 4104 is
+on]</p>
+<p>[Decode and deobfuscate the content]</p>
+<p>[Malicious intent after decoding?] [Benign admin/tooling:
+allow-list]</p>
+<p>[Pivot: user, host, network, parent, dropped files]</p>
+<p>[Confirmed?] [Benign: tune]</p>
+<p>[Hand to IR-08 · detection + Constrained Language Mode] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query 4104 and command lines for <code>-enc</code>,
+<code>FromBase64String</code>, <code>-nop -w hidden</code>,
+<code>IEX</code>, <code>DownloadString</code>, gzip/deflate, and
+high-entropy strings</td>
+<td>Windows/EDR</td>
+<td>Candidate set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Decode/deobfuscate; identify intent (download, inject, dump,
+disable)</td>
+<td>Analyst tooling</td>
+<td>Decoded content</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude legitimate obfuscated tooling (some products encode
+commands)</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Pull user, host, parent, network connections and any files
+dropped</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-08</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for obfuscation markers; enforce script-block logging and
+Constrained Language Mode</td>
+<td>Detection eng.</td>
+<td>Rule + hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>win_events
+| where event_id == 4104
+| where script_block has_any (&quot;FromBase64String&quot;,&quot;-enc&quot;,&quot;-EncodedCommand&quot;,&quot;IEX&quot;,&quot;Invoke-Expression&quot;,
+                              &quot;DownloadString&quot;,&quot;DownloadData&quot;,&quot;-nop&quot;,&quot;-w hidden&quot;,&quot;gzipstream&quot;,&quot;deflatestream&quot;,
+                              &quot;char[]&quot;,&quot;-join&quot;,&quot;AmsiUtils&quot;,&quot;amsiInitFailed&quot;)
+| project time, host, user, script_block</code></pre>
+<p></p>
+<p> Pivot to the decoded payload's network destination (HH-22),
+the parent process (Office? HH-01; LOLBin? HH-03), and any persistence
+created (HH-06/07/08). </p>
+<p> Some legitimate products and admin scripts use encoded
+commands. Allow-list them by content signature and signer; the majority
+of encoded, hidden-window download cradles are malicious. </p>
+<p> <strong>Outputs:</strong> decoded findings, verdicts,
+allow-list. <strong>Detection:</strong> obfuscation-marker rule plus
+behavioural follow-through; enforce 4104 logging, AMSI, and Constrained
+Language Mode for non-admins. <strong>Gap:</strong> hosts without
+script-block logging. </p>
+<p> <strong>Situation.</strong> Weekly obfuscated-PowerShell
+hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Query 4104 for obfuscation markers</td>
+<td>30 candidates</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>Decoded: 26 were a known encoded admin tool</td>
+<td>4 remain</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>One decodes to an AMSI bypass + download cradle</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>Pivot: fetched a beacon; parent was <code>mshta</code></td>
+<td>IR-08 raised; CLM enforced</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> An in-memory attack chain uncovered by
+decoding, and language-mode hardening applied. </p>
+<h2
+id="hh-14--signed-binary-proxy-and-unusual-parent-child-chains-pb">HH-14
+· Signed-Binary Proxy and Unusual Parent-Child Chains </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Defense Evasion |
+T1218 · T1036 · T1127 | Endpoint (EDR) | Intermediate | Monthly | HH-03,
+HH-13 | </p>
+<p> Detect masquerading and proxy execution — trusted binaries
+running from wrong locations, processes with mismatched names/paths, and
+improbable parent-child relationships that betray injected or spoofed
+execution. </p>
+<p> An attacker is evading detection by masquerading (a malicious
+file named like a system binary, or a system binary running from the
+wrong path) or by improbable parent-child chains (e.g.
+<code>services.exe</code> spawning <code>cmd</code>, or
+<code>svchost</code> not launched by <code>services.exe</code>),
+including trusted developer utilities used for proxy execution. </p>
+<p> <strong>T1218</strong> System Binary Proxy Execution ·
+<strong>T1036</strong> Masquerading · <strong>T1127</strong> Trusted
+Developer Utilities Proxy Execution. Hunt for <em>impossible or
+improbable relationships</em> against a known-good process-lineage
+baseline. </p>
+<p> EDR process creation with full path, hash, signature status,
+and parent lineage; a baseline of normal parent-child relationships for
+core Windows processes. </p>
+<p> [Hypothesis: masquerading / improbable process
+lineage]</p>
+<p>[Hunt system-binary path/name mismatches + improbable
+parents]</p>
+<p>[Any anomalies?] [None: record assurance]</p>
+<p>[Filter rare-but-legit (some installers, unusual admin
+tools)]</p>
+<p>[Suspicious lineage remains?] [Benign: baseline it]</p>
+<p>[Pivot: hash, signature, network, what it did]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-08/IR-02 · detection for the lineage anomaly]
+</p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query core system binaries running from non-standard paths, unsigned
+files named like system binaries, and improbable parent-child pairs</td>
+<td>EDR</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Compare against a known-good lineage baseline; exclude
+rare-but-legitimate cases</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Check hash, signature, network activity, and subsequent behaviour of
+each survivor</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-08 (or IR-02)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for the specific masquerade/lineage anomalies found</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_creation
+| where (process in~ (&quot;svchost.exe&quot;,&quot;lsass.exe&quot;,&quot;services.exe&quot;,&quot;csrss.exe&quot;,&quot;wininit.exe&quot;)
+        and folder !in~ (&quot;C:\\Windows\\System32&quot;,&quot;C:\\Windows\\SysWOW64&quot;))
+   or  (process==&quot;svchost.exe&quot; and parent_process !in~ (&quot;services.exe&quot;))
+   or  (parent_process==&quot;services.exe&quot; and child_process in~ (&quot;cmd.exe&quot;,&quot;powershell.exe&quot;))
+   or  (process in~ (&quot;lsass.exe&quot;,&quot;svchost.exe&quot;) and signature_status!=&quot;signed&quot;)
+| project time, host, user, process, folder, parent_process, signature_status, hash</code></pre>
+<p></p>
+<p> Pivot to the file's hash and signer (hunt estate-wide), its
+network activity (HH-22), and preceding execution (HH-01/03). Improbable
+lineage often accompanies injection (HH-10). </p>
+<p> Some legitimate software mimics or relocates binaries,
+and a few admin tools produce unusual parents. Baseline core-process
+lineage carefully; anomalies against it are strong leads. </p>
+<p> <strong>Outputs:</strong> masquerade/lineage findings,
+verdicts, baseline updates. <strong>Detection:</strong> rules for system
+binaries outside System32 and improbable parent-child pairs.
+<strong>Gap:</strong> hosts without full path/signature telemetry.
+</p>
+<p> <strong>Situation.</strong> Monthly masquerading hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt system-binary path/name/lineage anomalies</td>
+<td>12 candidates</td>
+</tr>
+<tr>
+<td>+35 min</td>
+<td>10 were legitimate (installer temp copies)</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+60 min</td>
+<td><code>svchost.exe</code> running from <code>%AppData%</code>,
+unsigned</td>
+<td>Malicious masquerade</td>
+</tr>
+<tr>
+<td>+85 min</td>
+<td>Pivot: beaconing; part of an intrusion</td>
+<td>IR-02 raised; detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A masqueraded implant found and linked to
+an intrusion, with a lineage-anomaly detection created. </p>
+<h2 id="hh-15--kerberoasting-and-as-rep-roasting-pb">HH-15 ·
+Kerberoasting and AS-REP Roasting </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Credential Access |
+T1558.003 · T1558.004 | Authentication (AD) | Intermediate | Monthly |
+HH-16, HH-17 | </p>
+<p> Detect attackers requesting Kerberos service tickets or
+AS-REP responses in bulk to crack service-account and user passwords
+offline — a quiet, common path to privileged credentials in Active
+Directory. </p>
+<p> An attacker is requesting many Kerberos TGS tickets for
+service accounts (Kerberoasting), especially with weak (RC4) encryption,
+or requesting AS-REP for accounts without pre-authentication (AS-REP
+roasting), to crack passwords offline. This appears as anomalous
+4769/4768 patterns from a single host/account. </p>
+<p> <strong>T1558.003</strong> Kerberoasting ·
+<strong>T1558.004</strong> AS-REP Roasting. The signal is <em>volume and
+encryption downgrade</em> in ticket requests, not a single request.
+</p>
+<p> Domain-controller security events 4769 (TGS requests, with
+encryption type and service name) and 4768 (AS-REQ, with pre-auth
+status); a baseline of normal ticket-request behaviour; the list of
+SPN-bearing accounts. </p>
+<p> [Hypothesis: Kerberoasting / AS-REP roasting]</p>
+<p>[Analyse 4769 for volume + RC4 downgrade; 4768 for
+no-preauth]</p>
+<p>[Anomalous ticket patterns?] [None: record assurance]</p>
+<p>[Filter legitimate apps that request many tickets]</p>
+<p>[Suspicious source/account remains?] [Benign app: baseline
+it]</p>
+<p>[Pivot: requesting host/account, targeted SPNs, follow-on
+logons]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-16 · detection + AES + strong SPN passwords/gMSA]
+</p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Pull 4769 with service name and encryption type, and 4768 with
+pre-auth status, for the window</td>
+<td>DC logs</td>
+<td>Ticket set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag one host/account requesting many distinct service tickets, RC4
+(0x17) downgrades, and AS-REQ for no-preauth accounts</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the requesting host/account, which SPNs were targeted, and
+any follow-on privileged logons</td>
+<td>DC/EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-16 and reset targeted service-account
+passwords</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for roasting patterns; move to AES, strong SPN passwords,
+and gMSA</td>
+<td>Detection eng.</td>
+<td>Rule + hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>win_events (DC)
+| where event_id == 4769 and ticket_encryption == &quot;0x17&quot;   // RC4
+| summarize services=dcount(service_name), reqs=count() by account, client_host, bin(time,1h)
+| where services &gt;= 8 or reqs &gt;= 20
+| union (win_events | where event_id==4768 and preauth_type==&quot;0&quot;)   // AS-REP roastable
+| project time, account, client_host, services, reqs</code></pre>
+<p></p>
+<p> Pivot to the requesting host (compromised? HH-05), whether
+cracked service accounts were then used (privileged logons —
+HH-16/IR-16), and AD recon that preceded it (HH-17). </p>
+<p> Some legitimate applications and vulnerability scanners
+request many service tickets. Baseline these sources; the combination of
+volume plus RC4 downgrade from an unusual host is the strong signal.
+</p>
+<p> <strong>Outputs:</strong> roasting findings,
+targeted-account list, verdicts. <strong>Detection:</strong> alert on
+bulk/RC4 TGS requests and AS-REP roastable requests; enforce AES,
+strong/gMSA service passwords, and pre-auth. <strong>Gap:</strong> DCs
+not forwarding 4769/4768 with encryption detail. </p>
+<p> <strong>Situation.</strong> Monthly Kerberoasting hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Analyse 4769 for volume + RC4</td>
+<td>3 candidate sources</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>2 were a vulnerability scanner</td>
+<td>1 workstation requested 15 SPN tickets via RC4</td>
+</tr>
+<tr>
+<td>+55 min</td>
+<td>That workstation had an anomalous logon earlier (HH-05)</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+80 min</td>
+<td>IR-16 raised; service accounts moved to gMSA/AES</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A Kerberoasting attempt caught before
+cracking succeeded, and weak service accounts hardened. </p>
+<h2 id="hh-16--dcsync-and-directory-replication-abuse-pb">HH-16 · DCSync
+and Directory Replication Abuse </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Credential Access |
+T1003.006 · T1207 | Authentication (AD) | Advanced | Monthly /
+intel-triggered | HH-12, HH-15, HH-09 | </p>
+<p> Detect an attacker abusing directory replication (DCSync) to
+pull password hashes for any account — including krbtgt — from a domain
+controller, one of the most serious signs of domain compromise. </p>
+<p> An attacker with sufficient rights is issuing
+directory-replication requests from a host that is not a domain
+controller, to extract account hashes (DCSync). This appears as
+replication (<code>DS-Replication-Get-Changes</code>) requests from
+non-DC sources. </p>
+<p> <strong>T1003.006</strong> DCSync · <strong>T1207</strong>
+Rogue Domain Controller. A replication request from a non-DC is almost
+never legitimate and indicates likely domain compromise — escalate hard.
+</p>
+<p> Domain-controller event 4662 with the replication
+extended-rights GUIDs, and directory-service change auditing; an
+inventory of legitimate domain controllers and replication accounts.
+</p>
+<p> [Hypothesis: DCSync / rogue replication]</p>
+<p>[Query 4662 for replication rights from non-DC sources]</p>
+<p>[Any replication from a non-DC?] [None: record
+assurance]</p>
+<p>[Confirm the source is not a legitimate DC or known sync
+account]</p>
+<p>[Non-DC replication confirmed?] [Legit DC/sync: baseline
+it]</p>
+<p>[Escalate: this is likely domain compromise]</p>
+<p>[Hand to IR-18 · detection for DCSync from non-DCs] </p>
+<h3 id="procedure-5">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query 4662 for the replication extended rights
+(<code>DS-Replication-Get-Changes</code> / <code>-All</code> GUIDs)</td>
+<td>DC logs</td>
+<td>Replication requests</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Filter out legitimate DCs and known directory-sync accounts (e.g.
+Entra Connect)</td>
+<td>DC inventory</td>
+<td>Non-DC requests</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the requesting account and host, and what preceded it
+(privileged access, HH-09/12)</td>
+<td>DC/EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Any non-DC replication is treated as compromise. Raise IR-18
+immediately</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for replication rights used by non-DC principals</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>win_events (DC)
+| where event_id == 4662
+| where properties has_any (&quot;1131f6aa-9c07-11d1-f79f-00c04fc2dcd2&quot;,   // DS-Replication-Get-Changes
+                            &quot;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2&quot;)   // -Get-Changes-All
+| where account !in (known_dc_accounts) and source_host !in (domain_controllers)
+| project time, dc=host, account, source_host, object</code></pre>
+<p></p>
+<p> Pivot to how the account got replication rights (ACL change
+/ group add — HH-09), the source host's other activity (HH-12/18), and
+whether krbtgt was pulled (then plan krbtgt reset — IR-18). </p>
+<p> Legitimate domain controllers replicate constantly, and
+directory-sync services (e.g. Entra Connect) use replication rights.
+Baseline these precisely; anything else is a genuine emergency. </p>
+<p> <strong>Outputs:</strong> DCSync findings (usually an
+incident), verdicts. <strong>Detection:</strong> high-severity alert on
+replication rights from non-DC principals. <strong>Gap:</strong> DCs not
+auditing 4662 with property GUIDs. </p>
+<p> <strong>Situation.</strong> Monthly DCSync hunt (also
+triggered by intel).</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Query 4662 replication rights</td>
+<td>40 events</td>
+</tr>
+<tr>
+<td>+20 min</td>
+<td>38 from legitimate DCs, 1 from Entra Connect</td>
+<td>1 from a workstation</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>A workstation issued <code>Get-Changes-All</code></td>
+<td>Domain compromise indicator</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>IR-18 raised immediately; krbtgt reset planned</td>
+<td>Detection deployed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A DCSync attack detected and escalated as
+domain compromise, with a permanent detection for non-DC replication.
+</p>

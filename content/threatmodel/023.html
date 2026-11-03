@@ -1,0 +1,693 @@
+<h1 id="part-j--ot--ics-scenarios-part">Part J — OT / ICS Scenarios
+</h1>
+<p><span class="pn">Scenarios SC-39 to SC-46 — safety-first,
+consequence-driven</span></p>
+<h2 id="sc-39--electric-power-substation-pb">SC-39 · Electric Power
+Substation </h2>
+<p> <strong>GridNode-7</strong> is an electrical substation:
+protection relays and controllers (IEDs) manage circuit breakers and
+transformers, an HMI/RTU supervises them, and data flows up to the
+utility's control centre. <strong>What's at stake:</strong> unauthorised
+breaker operation or protection tampering can cause outages, equipment
+damage, or safety hazards to workers and the public — this is critical
+infrastructure where safety and availability outrank everything. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT / ICS (power) |
+Purdue L0–L3 + IDMZ + control centre | STRIDE + consequence-driven |
+Breaker/protection control, safety | SC-40, SC-44, IR-47 | </p>
+<p> Safety and availability lead this model. The goal is to
+prevent physical harm and outages, not merely to protect data. No
+security control may risk tripping the process or interfering with
+protection/safety functions; OT and protection engineers own every
+decision, and response runs through IR-47/IR-48. </p>
+<p>
+<svg viewBox="0 0 710 205" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="205" fill="#fff"/>
+<defs><marker id="o39" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="120" height="172" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">L4/5
+Enterprise</text>
+<rect x="138" y="24" width="120" height="172" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="198" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IDMZ
+(3.5)</text>
+<rect x="268" y="24" width="150" height="172" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="343" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">L2/3
+Supervisory</text>
+<rect x="428" y="24" width="150" height="172" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="503" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">L1
+Control (IEDs)</text>
+<rect x="588" y="24" width="114" height="172" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="645" y="37" text-anchor="middle" font-weight="700" fill="#274a67">L0
+Process</text>
+<rect x="18" y="95" width="100" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="68" y="112" text-anchor="middle">Control
+centre / SCADA</text>
+<rect x="148" y="95" width="100" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="198" y="112" text-anchor="middle" fill="#7a3d00">Data
+broker / FW</text>
+<circle cx="318" cy="80" r="18" fill="#fff" stroke="#1565a8"/><text x="318" y="83" text-anchor="middle" font-size="6">HMI</text>
+<circle cx="378" cy="130" r="18" fill="#fff" stroke="#1565a8"/><text x="378" y="133" text-anchor="middle" font-size="6">RTU/EWS</text>
+<rect x="440" y="70" width="120" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="500" y="85" text-anchor="middle" font-size="6.5">Protection
+relays (IEDs)</text>
+<rect x="440" y="120" width="120" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="500" y="135" text-anchor="middle" font-size="6.5" fill="#7a3d00">Protection/safety</text>
+<rect x="596" y="80" width="98" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="645" y="95" text-anchor="middle" font-size="6.5">Breakers</text>
+<rect x="596" y="120" width="98" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="645" y="135" text-anchor="middle" font-size="6.5">Transformers</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o39)">
+<line x1="118" y1="108" x2="146" y2="108"/><line x1="248" y1="108" x2="300" y2="86"/><line x1="336" y1="82" x2="438" y2="82"/><line x1="560" y1="82" x2="594" y2="88"/></g>
+<text x="360" y="200" text-anchor="middle" font-size="6.8" fill="#992d2d">Enterprise
+never talks directly to L1/L0; the IDMZ brokers; protection functions
+are isolated.</text> </svg></p>
+<div class="cap">Figure SC-39: Substation on the Purdue model — enterprise, IDMZ, supervisory, control (IEDs), and the physical process.</div>
+<p> Purdue segregation is the backbone: <strong>the
+enterprise/control-centre network never reaches L1/L0 directly</strong>
+— all exchange is brokered through the <strong>IDMZ</strong> (data
+historian replica, jump host, protocol broker), with strict firewalls.
+Supervisory (HMI/RTU/EWS) is separated from the control layer
+(protection relays/IEDs), and <strong>protection and safety functions
+are isolated</strong> so security actions can never disable them. Remote
+access to the substation is brokered, MFA'd and monitored, never a
+direct path to relays. Monitoring is <strong>passive</strong> (never
+active scanning of relays). </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven: start from
+worst-case physical outcomes (unwanted breaker operation, protection
+failure, outage) and work back. Engage OT/protection engineers.</li>
+<li><span class="ph p2">Model</span> Draw the Purdue levels, IDMZ and
+remote access; mark the IT/OT boundary and protection isolation.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per level with
+consequence lens; attack tree for "cause an outage / damage equipment";
+focus on IT→OT pivot and unauthorised control commands.</li>
+<li><span class="ph p4">Rate</span> Weight impact by safety/outage;
+unauthorised breaker control and protection tampering are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Harden IDMZ,
+restrict/authenticate engineering access, isolate protection, passive
+monitoring, secure protocols where possible.</li>
+<li><span class="ph p6">Validate</span> OT/protection engineers sign off
+that no control endangers the grid; re-model on any change; response via
+IR-47/48. </li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>IT→OT pivot reaching the control network</td>
+<td>E</td>
+<td>Medium</td>
+<td>High (outage)</td>
+<td>Strong IDMZ; no direct enterprise/internet path; segmentation</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Unauthorised breaker/relay command</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High (outage/damage)</td>
+<td>Restrict/authenticate engineering access; monitor commands; role
+separation</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Protection-function tampering</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>Isolate protection; strict change control; never let security touch
+it</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Insecure protocol abuse (IEC 61850/104, DNP3)</td>
+<td>S/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segmentation, passive monitoring, secure-protocol options,
+allow-listing</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Remote-access abuse into the substation</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Brokered, MFA'd, time-limited, monitored remote access</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Compromised engineering workstation</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden/isolate the EWS; controlled access; no internet/email</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Loss of view/control (availability)</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Redundancy; local manual operation; resilient design</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first, IEC 62443/NERC
+CIP-aligned).</strong> <em>Boundary:</em> hardened IDMZ, no direct
+enterprise/internet-to-control path, segmentation. <em>Access:</em>
+restricted, authenticated, monitored engineering and brokered remote
+access. <em>Protection:</em> isolated and untouchable by security
+tooling. <em>Protocols:</em> passive monitoring, secure-protocol
+variants, allow-listing. <em>Resilience:</em> redundancy and manual
+local operation. Controls never endanger the grid; response via
+IR-47/IR-48. Verify NERC CIP applicability. </p>
+<p> <strong>Before:</strong> design the Purdue segregation, IDMZ,
+protection isolation and brokered access; involve protection engineers.
+<strong>During:</strong> re-model any change to relays, protocols,
+remote access or the IT/OT boundary — in maintenance windows.
+<strong>After:</strong> passive OT monitoring feeding a SOC that
+understands the grid; periodic regulatory review; re-model on upgrades.
+</p>
+<p> A security control that trips the grid can be worse than
+the attack — OT/protection engineers make the final call, and
+protection/safety functions are never interfered with. Residual risk:
+legacy relays and insecure protocols can't be "fixed", so they're
+protected by segmentation and passive monitoring. NERC CIP and regional
+regulation likely apply (verify). </p>
+<h2 id="sc-40--water--wastewater-treatment-plant-pb">SC-40 · Water /
+Wastewater Treatment Plant </h2>
+<p> <strong>AquaWorks</strong> treats drinking water: sensors
+and PLCs control pumps, valves and chemical dosing (e.g. chlorine), an
+HMI/SCADA supervises the process, and a safety system guards against
+unsafe conditions. <strong>What's at stake:</strong> tampering with
+dosing or process control could threaten public health and safety — as
+real incidents at small utilities have shown — and availability of clean
+water is essential. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT / ICS (water) |
+Purdue L0–L3 + IDMZ + remote access | STRIDE + consequence-driven |
+Dosing/process control, safety | SC-39, SC-43, IR-48 | </p>
+<p> Public safety leads: the worst case is unsafe water from
+manipulated dosing or process control. No security action may
+destabilise the process or the safety system; OT operators and safety
+engineers decide, and response follows IR-47/IR-48. Small utilities are
+often under-resourced, so pragmatic, high-value controls matter most.
+</p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="o40" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="110" height="168" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="63" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Enterprise
+/ remote</text>
+<rect x="128" y="24" width="120" height="168" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="188" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IDMZ
++ remote-access</text>
+<rect x="258" y="24" width="150" height="168" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="333" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">L2
+HMI/SCADA</text>
+<rect x="418" y="24" width="150" height="168" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="493" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">L1
+PLCs</text>
+<rect x="578" y="24" width="124" height="168" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="640" y="37" text-anchor="middle" font-weight="700" fill="#274a67">L0
+Process</text>
+<rect x="16" y="95" width="94" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="63" y="112" text-anchor="middle">Business
+/ vendor VPN</text>
+<rect x="136" y="95" width="104" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="188" y="112" text-anchor="middle" fill="#7a3d00">Jump
+host + MFA</text>
+<circle cx="308" cy="80" r="18" fill="#fff" stroke="#1565a8"/><text x="308" y="83" text-anchor="middle" font-size="6">HMI</text>
+<circle cx="368" cy="130" r="16" fill="#fff" stroke="#1565a8"/><text x="368" y="133" text-anchor="middle" font-size="6">EWS</text>
+<rect x="430" y="70" width="120" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="490" y="85" text-anchor="middle" font-size="6.5">Dosing
+/ pump PLCs</text>
+<rect x="430" y="120" width="120" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="490" y="135" text-anchor="middle" font-size="6.5" fill="#7a3d00">Safety
+system</text>
+<rect x="586" y="80" width="106" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="639" y="95" text-anchor="middle" font-size="6.5">Chem
+dosing/valves</text>
+<rect x="586" y="120" width="106" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="639" y="135" text-anchor="middle" font-size="6.5">Pumps/sensors</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o40)">
+<line x1="110" y1="108" x2="134" y2="108"/><line x1="240" y1="108" x2="290" y2="86"/><line x1="326" y1="82" x2="428" y2="82"/><line x1="550" y1="82" x2="584" y2="88"/></g>
+<text x="360" y="197" text-anchor="middle" font-size="6.8" fill="#992d2d">Remote
+access is a top risk at water utilities — broker it, MFA it, and never
+expose the HMI to the internet.</text> </svg></p>
+<div class="cap">Figure SC-40: Water treatment — dosing PLCs and the safety system are the safety-critical crown jewels.</div>
+<p> Purdue segregation with special attention to <strong>remote
+access</strong>, the documented weak point at water utilities: it must
+be brokered through a jump host with MFA, never a direct/shared path to
+the HMI, and never internet-exposed. The <strong>safety system</strong>
+that prevents unsafe dosing is isolated. Dosing and pump PLCs are
+separated from supervisory and from enterprise. For small,
+under-resourced utilities, the highest-value controls are: get the HMI
+off the internet, fix remote access, and segment the IT/OT boundary.
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "unsafe
+water / loss of supply". Engage operators and safety engineers.</li>
+<li><span class="ph p2">Model</span> Draw Purdue levels, remote access
+and the safety system; mark the IT/OT boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with consequence lens;
+attack tree for "manipulate dosing / disrupt supply"; focus on
+remote-access abuse and unauthorised control.</li>
+<li><span class="ph p4">Rate</span> Dosing manipulation (public safety)
+and loss of supply are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Brokered MFA remote access, HMI
+off the internet, safety isolation, segmentation, passive
+monitoring.</li>
+<li><span class="ph p6">Validate</span> Operators/safety sign off;
+verify remote access and safety isolation; response via IR-47/48.
+</li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven-1">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Remote-access abuse to the HMI</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High (safety)</td>
+<td>Brokered jump host + MFA; no internet-exposed HMI; monitor</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Manipulation of chemical dosing</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>Critical (public health)</td>
+<td>Safety-system limits; server-side/PLC bounds; alarms; role
+separation</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IT→OT pivot</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>IDMZ, segmentation, no direct path</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Safety-system tampering</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Isolate the safety system; strict change control</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Loss of view/control</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Local manual operation; redundancy; alarms</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Insecure protocol abuse</td>
+<td>S/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segmentation; passive monitoring; allow-listing</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Compromised EWS</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden/isolate the EWS</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first).</strong>
+<em>Remote access (the key gap):</em> brokered, MFA'd, monitored, never
+internet-exposed HMI. <em>Process safety:</em> safety-system limits on
+dosing that cyber cannot override, alarms, role separation.
+<em>Boundary:</em> IDMZ and segmentation. <em>Safety isolation:</em>
+protect the safety system. <em>Resilience:</em> manual operation,
+redundancy. Passive monitoring only. Response via IR-47/IR-48. Map to
+NIST 800-82 / AWWA guidance (verify). </p>
+<p> <strong>Before:</strong> design remote access, HMI isolation,
+safety-system limits and segregation — especially critical for small
+utilities. <strong>During:</strong> re-model changes to remote access,
+dosing control or the safety system in maintenance windows.
+<strong>After:</strong> passive monitoring and alarm review; verify the
+HMI is never internet-exposed; re-model on upgrades. </p>
+<p> Real incidents at water utilities came through weak/shared
+remote access to the HMI — closing that door is the single highest-value
+action. Residual risk: safety-system limits on dosing are the backstop
+that prevents a cyber action from becoming a public-health event — keep
+them independent of the control network. </p>
+<h2 id="sc-41--manufacturing-plant-dcs--plc-pb">SC-41 · Manufacturing
+Plant (DCS / PLC) </h2>
+<p> <strong>MakerLine</strong> is a manufacturing facility: a
+distributed control system (DCS) and PLCs run production lines, robots
+and process equipment, supervised by HMIs and an engineering
+workstation, with an MES connecting to enterprise systems.
+<strong>What's at stake:</strong> production downtime (expensive),
+equipment damage, worker safety, and product quality/integrity — plus
+ransomware crossing from IT into OT, the most common real-world
+manufacturing incident. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT / ICS
+(manufacturing) | Purdue L0–L3 + MES + IDMZ | STRIDE +
+consequence-driven | Production control, safety, quality | SC-45, SC-34,
+IR-48 | </p>
+<p> Safety and uptime lead. Worst cases: worker injury from unsafe
+machine operation, line downtime, and equipment damage. Ransomware from
+IT is the most common threat and can halt production even without
+touching PLCs — protect the IT/OT boundary above all. Security actions
+never endanger machines or people; response via IR-47/IR-48. </p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="o41" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="110" height="168" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="63" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">L4/5
+Enterprise + MES</text>
+<rect x="128" y="24" width="110" height="168" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="183" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IDMZ</text>
+<rect x="248" y="24" width="160" height="168" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="328" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">L2/3
+Supervisory</text>
+<rect x="418" y="24" width="150" height="168" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="493" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">L1
+DCS/PLCs</text>
+<rect x="578" y="24" width="124" height="168" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="640" y="37" text-anchor="middle" font-weight="700" fill="#274a67">L0
+Machines</text>
+<rect x="16" y="95" width="94" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="63" y="112" text-anchor="middle">MES
+/ ERP / IT</text>
+<rect x="136" y="95" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="183" y="112" text-anchor="middle" fill="#7a3d00">Broker
+/ FW</text>
+<circle cx="298" cy="80" r="17" fill="#fff" stroke="#1565a8"/><text x="298" y="83" text-anchor="middle" font-size="6">HMIs</text>
+<circle cx="360" cy="130" r="16" fill="#fff" stroke="#1565a8"/><text x="360" y="133" text-anchor="middle" font-size="6">EWS</text>
+<rect x="430" y="70" width="120" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="490" y="85" text-anchor="middle" font-size="6.5">DCS
+/ line PLCs</text>
+<rect x="430" y="120" width="120" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="490" y="135" text-anchor="middle" font-size="6.5" fill="#7a3d00">Safety
+(E-stop/SIS)</text>
+<rect x="586" y="80" width="106" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="639" y="95" text-anchor="middle" font-size="6.5">Robots/machines</text>
+<rect x="586" y="120" width="106" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="639" y="135" text-anchor="middle" font-size="6.5">Sensors/drives</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o41)">
+<line x1="110" y1="108" x2="126" y2="108"/><line x1="230" y1="108" x2="282" y2="86"/><line x1="316" y1="82" x2="428" y2="82"/><line x1="550" y1="82" x2="584" y2="88"/></g>
+<text x="360" y="197" text-anchor="middle" font-size="6.8" fill="#992d2d">Ransomware
+from IT halting production is the most common incident — the IT/OT
+boundary is the priority.</text> </svg></p>
+<div class="cap">Figure SC-41: Manufacturing — DCS/PLCs and machine safety (E-stop/SIS) are safety-critical; MES bridges to IT.</div>
+<p> Purdue segregation with the <strong>MES as the controlled
+bridge</strong> between enterprise and OT — it must not be a flat
+highway. The <strong>IT/OT boundary (IDMZ)</strong> is the priority
+because ransomware from IT is the dominant threat and can halt
+production even without reaching PLCs. Machine <strong>safety systems
+(E-stops/SIS)</strong> are isolated from the control network. HMIs and
+the EWS are separated from L1. Segment production cells from each other
+so an incident in one line doesn't stop them all. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "worker
+injury / line down / equipment damage / bad product". Engage operations
+and safety.</li>
+<li><span class="ph p2">Model</span> Draw Purdue levels, MES bridge,
+IDMZ and safety; mark the IT/OT boundary and cell segmentation.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with consequence lens;
+attack tree for "halt production / cause unsafe machine operation";
+emphasise ransomware IT→OT.</li>
+<li><span class="ph p4">Rate</span> Ransomware-driven downtime and
+unsafe machine operation rate highest.</li>
+<li><span class="ph p5">Mitigate</span> IDMZ, cell segmentation, safety
+isolation, backups/recovery, controlled engineering access, passive
+monitoring.</li>
+<li><span class="ph p6">Validate</span> Operations/safety sign off;
+verify boundary and backups; response via IR-48. </li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven-2">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Ransomware from IT halting production</td>
+<td>T/D</td>
+<td>Medium</td>
+<td>High (downtime)</td>
+<td>Strong IDMZ, backups/recovery (SC-33), segmentation, IR-48
+readiness</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Unsafe machine/robot operation</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>Isolated safety (E-stop/SIS); PLC bounds; never override safety</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IT→OT pivot to PLCs</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>IDMZ, segmentation, no direct path</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Production-recipe/quality tampering</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Integrity controls on recipes; change control; audit</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Compromised EWS reprogramming PLCs</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden/isolate EWS; controlled PLC programming; monitor changes</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Cross-cell spread (flat OT network)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment production cells; least connectivity</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Loss of view/control</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Local operation; redundancy; alarms</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first).</strong>
+<em>Boundary:</em> strong IDMZ and MES brokering (ransomware is the top
+threat). <em>Resilience:</em> OT backups and tested recovery (SC-33),
+cell segmentation to contain spread. <em>Safety:</em> isolated
+E-stop/SIS never overridden by security. <em>Integrity:</em>
+recipe/quality integrity and PLC-change control. <em>Access:</em>
+hardened, controlled engineering access; passive monitoring. Response
+via IR-48. Map to IEC 62443 / NIST 800-82. </p>
+<p> <strong>Before:</strong> design the IDMZ, cell segmentation,
+safety isolation and OT backups. <strong>During:</strong> re-model
+changes to the MES bridge, PLC programming or safety in maintenance
+windows. <strong>After:</strong> passive monitoring, tested OT recovery,
+and IR-48 rehearsal for ransomware-hits-plant; re-model on line changes.
+</p>
+<p> The most likely serious incident is ransomware from IT
+stopping production, not a targeted PLC attack — prioritise the IT/OT
+boundary and recovery. Residual risk: machine safety must remain
+independent of the control network so no cyber action can cause unsafe
+operation; legacy PLCs are protected by segmentation and monitoring, not
+patching. </p>
+<h2 id="sc-42--oil--gas-pipeline-scada-pb">SC-42 · Oil &amp; Gas
+Pipeline SCADA </h2>
+<p> <strong>PipeControl</strong> is a pipeline SCADA system:
+remote terminal units (RTUs) at pump/valve stations spread over long
+distances report to a central control centre over wide-area links,
+controlling flow, pressure and shutoffs. <strong>What's at
+stake:</strong> loss of control over pressure or flow can cause spills,
+fires or explosions (safety and environmental catastrophe), and — as a
+major incident showed — a ransomware hit on the IT/billing side can
+force a precautionary shutdown of the whole pipeline. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT / ICS (oil &amp;
+gas) | SCADA control centre + WAN + remote RTUs + SIS | STRIDE +
+consequence-driven | Flow/pressure control, safety | SC-39, SC-41, IR-48
+| </p>
+<p> Safety and environment lead: worst cases are overpressure,
+spills, fire/explosion. A dedicated safety instrumented system (SIS)
+brings the process to a safe state and must never be interfered with. A
+ransomware hit on IT/billing can trigger a precautionary shutdown (as at
+Colonial Pipeline) — so protect IT hygiene and the IT/OT boundary too.
+Response via IR-47/IR-48. </p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="o42" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="120" height="168" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Enterprise
+/ billing</text>
+<rect x="138" y="24" width="110" height="168" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="193" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IDMZ</text>
+<rect x="258" y="24" width="150" height="168" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="333" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Control
+centre (SCADA)</text>
+<rect x="418" y="24" width="120" height="168" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="478" y="37" text-anchor="middle" font-weight="700" fill="#b45309">WAN
+/ comms</text>
+<rect x="548" y="24" width="154" height="168" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="625" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">Remote
+stations (RTUs)</text>
+<rect x="16" y="95" width="104" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="68" y="112" text-anchor="middle">Business/billing
+IT</text>
+<rect x="146" y="95" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="193" y="112" text-anchor="middle" fill="#7a3d00">Broker
+/ FW</text>
+<circle cx="310" cy="80" r="18" fill="#fff" stroke="#1565a8"/><text x="310" y="83" text-anchor="middle" font-size="6">SCADA/HMI</text>
+<circle cx="368" cy="132" r="16" fill="#fff" stroke="#1565a8"/><text x="368" y="135" text-anchor="middle" font-size="6">Historian</text>
+<rect x="430" y="95" width="96" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="478" y="112" text-anchor="middle" fill="#7a3d00">Encrypted
+WAN</text>
+<rect x="558" y="66" width="134" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="625" y="81" text-anchor="middle" font-size="6.5">Pump/valve
+RTUs (PLCs)</text>
+<rect x="558" y="112" width="134" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="625" y="127" text-anchor="middle" font-size="6.5" fill="#7a3d00">SIS
+(safe shutoff)</text>
+<rect x="558" y="150" width="134" height="20" rx="3" fill="#fff" stroke="#34597a"/><text x="625" y="164" text-anchor="middle" font-size="6.5">Valves/pumps/sensors</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o42)">
+<line x1="120" y1="108" x2="136" y2="108"/><line x1="240" y1="108" x2="292" y2="86"/><line x1="328" y1="82" x2="428" y2="100"/><line x1="526" y1="100" x2="556" y2="82"/></g>
+<text x="360" y="197" text-anchor="middle" font-size="6.8" fill="#992d2d">Long-distance
+WAN to RTUs must be encrypted/authenticated; the SIS ensures safe
+shutoff independently.</text> </svg></p>
+<div class="cap">Figure SC-42: Pipeline SCADA — a central control centre over a wide-area network to remote RTUs, with an independent SIS.</div>
+<p> Two segregation concerns: the <strong>IT/OT boundary</strong>
+(a ransomware hit on billing/IT can force a shutdown — protect it and IT
+hygiene), and the <strong>wide-area comms to remote RTUs</strong>, which
+must be encrypted and authenticated because the links traverse untrusted
+distances. The <strong>SIS provides independent safe shutoff</strong>
+and is isolated from the control network. Remote stations are segmented
+so compromise of one doesn't cascade. Control-centre access is tightly
+controlled; monitoring is passive. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from
+"overpressure/spill/fire" and "forced shutdown". Engage pipeline/safety
+engineers.</li>
+<li><span class="ph p2">Model</span> Draw control centre, WAN, RTUs, SIS
+and the IT boundary; mark the WAN and IT/OT boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with consequence lens;
+attack tree for "cause overpressure/spill or force shutdown"; emphasise
+WAN abuse, IT-side ransomware and unauthorised control.</li>
+<li><span class="ph p4">Rate</span> Loss of pressure/flow control
+(safety) and forced shutdown are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Encrypt/authenticate WAN,
+isolate SIS, harden IT/OT boundary, IT hygiene, segment stations,
+passive monitoring.</li>
+<li><span class="ph p6">Validate</span> Safety engineers sign off;
+verify WAN and SIS isolation; response via IR-48. </li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven-3">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Unauthorised pressure/flow/valve control</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>Critical (safety)</td>
+<td>Authenticated control; SIS safe-shutoff; monitor commands; role
+separation</td>
+</tr>
+<tr>
+<td>2</td>
+<td>WAN link interception/tampering to RTUs</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt + authenticate WAN; integrity checks</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IT-side ransomware forcing shutdown</td>
+<td>T/D</td>
+<td>Medium</td>
+<td>High</td>
+<td>IT hygiene, IDMZ, segmentation (Colonial-style precautionary
+halt)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SIS tampering</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Isolate the SIS; strict change control; never interfere</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Remote-station compromise cascading</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment stations; least connectivity</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Control-centre / EWS compromise</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden, isolate, controlled access, monitoring</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Loss of view/control</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Local safe operation; redundancy; alarms</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first).</strong>
+<em>Control integrity:</em> authenticated commands, monitoring, role
+separation. <em>Comms:</em> encrypted/authenticated WAN to RTUs.
+<em>Safety:</em> isolated SIS for safe shutoff, never interfered with.
+<em>IT boundary:</em> strong IDMZ and IT hygiene (a billing-side
+ransomware can halt the pipeline). <em>Resilience:</em> station
+segmentation, local safe operation. Passive monitoring; response via
+IR-48. Map to IEC 62443 / pipeline-security directives (verify). </p>
+<p> <strong>Before:</strong> design WAN
+encryption/authentication, SIS isolation, IT/OT segregation and IT
+hygiene. <strong>During:</strong> re-model changes to RTU comms, control
+logic or the IT boundary in windows. <strong>After:</strong> passive
+monitoring, IT-side ransomware readiness (IR-48), and periodic review
+against pipeline-security regulation; re-model on expansions. </p>
+<p> Two distinct catastrophes: a physical safety event from
+lost pressure/flow control, and a business shutdown triggered by IT-side
+ransomware — design for both. Residual risk: long-distance WAN links and
+remote unmanned stations are exposed by nature, so encrypt/authenticate
+the links and rely on the independent SIS for safe shutoff.
+Pipeline-security regulation likely applies (verify). </p>

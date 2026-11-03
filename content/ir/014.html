@@ -1,0 +1,619 @@
+<h1 id="part-e--insider-fraud-and-data-part">Part E — Insider, Fraud and
+Data </h1>
+<p><span class="pn">Playbooks IR-34 to IR-39</span></p>
+<h2 id="ir-34--malicious-insider-sabotage-or-privilege-abuse-pb">IR-34 ·
+Malicious Insider: Sabotage or Privilege Abuse </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Insider | SEV-2 | T1078 · T1485 ·
+T1490 · T1531 | IC + HR + LEG | IR-16, IR-35, IR-36 | </p>
+<p> Stop a trusted employee or contractor from damaging systems
+or abusing their access, while handling the human, legal and evidentiary
+aspects correctly, because insider cases often end in dismissal or
+court. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HR</td>
+<td>An employee on a performance plan or notice period with sensitive
+access; a grievance</td>
+<td>Context</td>
+</tr>
+<tr>
+<td>SIEM / DLP</td>
+<td>Destructive commands, mass deletion, or access far outside the
+person's role</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Colleagues</td>
+<td>A report of threats, unusual behaviour, or boasting about
+access</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HR context and employment status; the person's access inventory</td>
+<td>Access curtailed in a legally sound way; damage prevented</td>
+</tr>
+<tr>
+<td>Legal guidance on monitoring and evidence</td>
+<td>Preserved evidence for HR/legal action</td>
+</tr>
+<tr>
+<td>Manager and system-owner input</td>
+<td>Lessons for joiner/mover/leaver and least privilege</td>
+</tr>
+</tbody>
+</table>
+<p> [Insider sabotage/abuse indicators]</p>
+<p>[Engage HR and LEG BEFORE acting (monitoring and process must be
+lawful)]</p>
+<p>[Is damage happening or imminent?] [No: monitor discreetly,
+preserve evidence, plan]</p>
+<p>[Contain access: disable or restrict, coordinated with HR
+timing]</p>
+<p>[Preserve evidence (endpoint, logs, email) under chain of
+custody]</p>
+<p>[Scope actions taken · reverse damage · rotate shared secrets they
+knew]</p>
+<p>[Support HR/legal process · improve least privilege &amp; monitoring
+· close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Engage HR and LEG first. Confirm what monitoring and action are
+lawful and agree the timing (often aligned with an HR meeting)</td>
+<td>IC / HR / LEG</td>
+<td>Approval record</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Review the person's access, recent activity, and the specific
+concern. Keep the circle small</td>
+<td>SOC2</td>
+<td>Assessment</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If damage is active or imminent, disable or restrict access
+immediately. Otherwise, act at the HR-agreed time</td>
+<td>IAM</td>
+<td>T-05</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Preserve evidence: endpoint image, email/file access logs, command
+history, badge/VPN records, under chain of custody</td>
+<td>FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Scope the actions taken: what was deleted, changed, accessed or
+copied</td>
+<td>SOC2</td>
+<td>Action inventory</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Reverse damage from backups. Rotate shared credentials, keys and
+access the person knew</td>
+<td>IT / IAM</td>
+<td>Recovery log</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Support the HR/legal process. Improve least privilege, separation of
+duties, and leaver processes</td>
+<td>HR / IAM</td>
+<td>Lessons</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF violence or a safety threat is indicated → involve physical
+security and, if necessary, law enforcement, led by HR/LEG.</li>
+<li>IF the person is an administrator → assume broad access and rotate
+everything they could reach (IR-16).</li>
+<li>IF the person is a contractor → coordinate with the vendor and
+revoke third-party access (IR-43). </li>
+</ul>
+<p> <strong>Preserve:</strong> endpoint image, authentication
+and access logs, email and file activity, badge and VPN records, all
+under strict chain of custody.<br />
+<strong>IOCs / IOAs:</strong> mass deletions or config changes; access
+to systems outside the role; disabling of logging or backups; large
+personal-drive or USB copies (link to IR-36). </p>
+<p> TO: HR &amp; Legal · FROM: IC · TLP:RED (named recipients
+only)<br />
+We have concerns about [role, not necessarily named] regarding
+[behaviour]. Before we take any technical action we need your guidance
+on lawful monitoring and the timing of access removal. We recommend
+preserving evidence now and coordinating access changes with your
+process. Please advise. </p>
+<p> <strong>Situation.</strong> A departing administrator, on
+notice, is seen deleting automation scripts and a backup job.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>HR flags the notice period; SIEM shows a backup job deleted</td>
+<td>HR and LEG engaged first (step 1)</td>
+</tr>
+<tr>
+<td>D0 +2h</td>
+<td>Evidence preserved discreetly; a plan agreed with HR</td>
+<td>Steps 2, 4</td>
+</tr>
+<tr>
+<td>D1 09:00</td>
+<td>Access removed at the start of the HR meeting</td>
+<td>Step 3</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>Deleted scripts and the backup job restored; shared admin passwords
+rotated</td>
+<td>Steps 6</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Access removed lawfully, damage reversed, evidence preserved, and
+least-privilege gaps closed.</li>
+<li><strong>Metrics:</strong> time from concern to lawful containment,
+damage reversed, and shared secrets rotated. </li>
+</ul>
+<h2 id="ir-35--compromised-developer--source-code-access-pb">IR-35 ·
+Compromised Developer / Source-Code Access </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity / SDLC | SEV-2 | T1078 ·
+T1195 · T1552 · T1213.003 | APP + SOC2 | IR-04, IR-33, IR-40 | </p>
+<p> Protect the source code, the build pipeline and the secrets a
+developer can reach, because a compromised developer account can lead to
+poisoned software and downstream supply-chain impact. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code host audit</td>
+<td>Access from a new location/device; mass repository cloning; new
+deploy keys or tokens</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Infostealer / dark web</td>
+<td>A developer's credentials or session in a stealer log (IR-04)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>CI/CD</td>
+<td>Unexpected pipeline changes, new runners, or secret access</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code-host and CI/CD audit logs; the developer's access map</td>
+<td>Account contained; tokens/keys/secrets rotated</td>
+</tr>
+<tr>
+<td>Repository and pipeline inventory</td>
+<td>Assessment of code/pipeline tampering</td>
+</tr>
+<tr>
+<td>Secrets inventory reachable by the developer</td>
+<td>Clean code and pipeline verified; hardened SDLC</td>
+</tr>
+</tbody>
+</table>
+<p> [Developer account compromise indicators]</p>
+<p>[Revoke sessions and tokens · reset the account (IR-12)]</p>
+<p>[Rotate deploy keys, PATs, CI/CD secrets the developer could
+access]</p>
+<p>[Was code, a pipeline, or a dependency tampered with?] [No
+tampering: monitor and close]</p>
+<p>[Review commits, PRs, pipeline changes, releases in the
+window]</p>
+<p>[Was tampered code released downstream?] [Not released: revert,
+rebuild, close]</p>
+<p>[Run IR-40 supply chain · notify affected consumers]</p>
+<p>[Enforce signed commits, protected branches, secret scanning ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Revoke the developer's sessions and tokens and reset the account
+(IR-12). Suspend their pipeline access</td>
+<td>IAM / APP</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Rotate deploy keys, personal access tokens, SSH keys, and CI/CD
+secrets the developer could reach</td>
+<td>APP</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review commits, pull requests, branch changes, releases, and
+pipeline edits in the exposure window</td>
+<td>APP</td>
+<td>Change review</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Look for injected code, malicious dependencies, altered build steps,
+or new runners/webhooks</td>
+<td>APP / SOC2</td>
+<td>Tamper finding</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Revert malicious changes, rebuild from a known-good commit, and
+remove attacker persistence in the pipeline</td>
+<td>APP</td>
+<td>Remediation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If tampered code was released, assess downstream impact and run
+IR-40</td>
+<td>APP / SOC2</td>
+<td>Impact assessment</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce signed commits, protected branches, mandatory review, secret
+scanning, and short-lived pipeline credentials</td>
+<td>APP</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a release shipped with tampered code → <strong>IR-40 supply
+chain</strong>, and notify affected customers.</li>
+<li>IF cloud deploy credentials were exposed →
+<strong>IR-28/IR-29</strong>.</li>
+<li>IF the developer is a contractor → coordinate with the vendor
+(IR-43). </li>
+</ul>
+<p> <strong>Preserve:</strong> code-host audit logs, commit and
+PR history, pipeline run logs, and the developer's endpoint image if it
+was infected.<br />
+<strong>IOCs / IOAs:</strong> cloning of many repositories at once; a
+new deploy key or webhook; a pipeline change adding an external step;
+obfuscated code added in a large commit; secret access outside normal
+builds. </p>
+<p> TO: Engineering leadership · FROM: IR lead<br />
+Developer account [handle] shows signs of compromise. We have reset it
+and rotated the deploy keys and CI/CD secrets it could reach. Please
+freeze releases from [repos] until we confirm the code and pipeline are
+clean, and help us review commits since [date]. </p>
+<p> <strong>Situation.</strong> A developer's credentials appear
+in a stealer log (from IR-04); the code host shows a login from a new
+country.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:00</td>
+<td>Account reset; sessions revoked</td>
+<td>Step 1</td>
+</tr>
+<tr>
+<td>10:30</td>
+<td>Deploy keys and CI secrets rotated</td>
+<td>Step 2</td>
+</tr>
+<tr>
+<td>11:30</td>
+<td>Review finds a suspicious commit to a shared library, not yet
+released</td>
+<td>Reverted; build from a clean commit (steps 3–5)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Signed commits and protected branches enforced</td>
+<td>Closed at SEV-2, no downstream impact</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Account contained, all reachable secrets rotated, code/pipeline
+verified clean, and SDLC controls enforced.</li>
+<li><strong>Metrics:</strong> time to contain, secrets rotated, whether
+code was tampered, and whether a release was affected. </li>
+</ul>
+<h2 id="ir-36--data-theft-by-a-departing-employee-pb">IR-36 · Data Theft
+by a Departing Employee </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Insider / Data | SEV-3 | T1052 ·
+T1567.002 · T1114 · T1030 | HR + LEG + SOC2 | IR-24, IR-34, IR-37 |
+</p>
+<p> Detect and prove the copying of confidential data (customer
+lists, IP, designs) by someone leaving the organisation, in a way that
+supports HR and legal action and enables recovery or injunction. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DLP</td>
+<td>Uploads to personal cloud/email; large USB copies; printing of
+sensitive documents</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>HR context</td>
+<td>Resignation, especially to a competitor; end of a contract</td>
+<td>Context</td>
+</tr>
+<tr>
+<td>Colleagues / manager</td>
+<td>Suspicion that files or contacts were taken</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DLP, endpoint, email and cloud activity for the person</td>
+<td>Evidence of what was copied, when and how</td>
+</tr>
+<tr>
+<td>HR status and the person's role/access</td>
+<td>Preserved evidence; recovery or legal action supported</td>
+</tr>
+<tr>
+<td>Data classification and ownership</td>
+<td>Tightened leaver controls and DLP</td>
+</tr>
+</tbody>
+</table>
+<p> [Departing-employee data-theft indicators]</p>
+<p>[Engage HR and LEG · confirm lawful monitoring]</p>
+<p>[Review DLP/endpoint/email/cloud for copying in the notice
+period]</p>
+<p>[Is there evidence of exfiltration?] [No evidence: proceed with
+normal off-boarding]</p>
+<p>[Preserve evidence under chain of custody]</p>
+<p>[Quantify what was taken and its sensitivity]</p>
+<p>[Support HR/legal (recovery, injunction, notification) · harden
+leaver controls · close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Engage HR and LEG and confirm lawful monitoring and evidence
+handling</td>
+<td>IC / HR / LEG</td>
+<td>Approval</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review DLP, endpoint, email and cloud activity over the notice
+period (and before, if justified)</td>
+<td>SOC2</td>
+<td>Activity review</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify copying methods: USB, personal cloud, personal email,
+printing, screenshots, or forwarding</td>
+<td>SOC2</td>
+<td>Method list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Preserve evidence (logs, endpoint image, USB device records) under
+chain of custody</td>
+<td>FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Quantify what was taken, and classify its sensitivity and business
+value</td>
+<td>data owner</td>
+<td>Data inventory</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Support HR/legal actions: recovery demand, injunction, or
+notification if personal data is involved</td>
+<td>LEG</td>
+<td>Case support</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Strengthen leaver off-boarding, DLP rules for personal channels, and
+access reviews before departure</td>
+<td>HR / SOC2</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF personal data was taken → assess notification (IR-39).</li>
+<li>IF the destination is a competitor → LEG may seek an injunction, so
+evidence quality is critical.</li>
+<li>IF the person still has access → curtail it in coordination with HR
+timing (IR-34). </li>
+</ul>
+<p> <strong>Preserve:</strong> DLP alerts, USB/device-control
+logs, email send/forward logs, cloud upload logs, print logs, and the
+endpoint image, all under chain of custody.<br />
+<strong>IOCs / IOAs:</strong> bulk downloads before resignation; uploads
+to personal Google/Microsoft accounts; large USB transfers; forwarding
+of client lists to personal email; mass printing. </p>
+<p> TO: HR &amp; Legal · FROM: SOC · TLP:RED<br />
+Our review of [role]'s activity during the notice period shows [summary:
+e.g. 3 GB copied to a personal cloud account on dates]. Evidence is
+preserved under chain of custody (refs). We recommend [recovery demand /
+injunction / notification assessment]. Please advise on next steps.
+</p>
+<p> <strong>Situation.</strong> A salesperson resigns to join a
+competitor. DLP shows uploads to a personal cloud account.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>HR flags the resignation; DLP shows a 2 GB upload</td>
+<td>HR/LEG engaged; monitoring confirmed lawful (step 1)</td>
+</tr>
+<tr>
+<td>D0 +1d</td>
+<td>Review: the customer database and pricing sheets were uploaded</td>
+<td>Methods and volume documented (steps 2–3, 5)</td>
+</tr>
+<tr>
+<td>D0 +2d</td>
+<td>Evidence preserved</td>
+<td>LEG issues a recovery/undertaking demand (step 6)</td>
+</tr>
+<tr>
+<td>D+7</td>
+<td>Leaver DLP and access-review controls tightened</td>
+<td>Closed at SEV-3</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Exfiltration proven and quantified, evidence preserved, legal/HR
+action supported, and leaver controls hardened.</li>
+<li><strong>Metrics:</strong> data volume taken, detection timing
+relative to departure, and evidence quality. </li>
+</ul>

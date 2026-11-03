@@ -1,0 +1,646 @@
+<h2 id="ir-06--removable-media-usb-borne-malware-pb">IR-06 ·
+Removable-Media (USB) Borne Malware </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Malware / Physical vector | SEV-3
+(SEV-2 in OT or secure zones) | T1091 · T1204 · T1052 | SOC2 | IR-03,
+IR-41, IR-48 | </p>
+<p> Contain the infected host and the USB device, trace every
+machine the device touched, and stop the same media from spreading
+infection, especially into isolated or OT networks. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR / AV</td>
+<td>Detection on a removable-drive path (<code>E:\</code>,
+<code>F:\</code>); an <code>autorun</code>-style LNK or hidden folder
+trick</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Device control</td>
+<td>A USB device class blocked or allowed outside policy; an unknown
+vendor/product ID</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Staff report</td>
+<td>"I found a USB stick in the car park / reception"</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Device-control logs (serial numbers, hosts where the device was
+mounted)</td>
+<td>List of every host the media touched</td>
+</tr>
+<tr>
+<td>The physical device, bagged and labelled</td>
+<td>Device analysed on a sandbox kiosk; hash IOCs</td>
+</tr>
+<tr>
+<td>Asset zone information (IT, secure, OT)</td>
+<td>Tightened removable-media policy</td>
+</tr>
+</tbody>
+</table>
+<p> [Detection on a removable drive, or a USB stick
+found]</p>
+<p>[Isolate the host · physically secure the USB device (T-09)]</p>
+<p>[Search device-control logs for the same device serial across all
+hosts]</p>
+<p>[Did it touch an OT, lab or air-gapped network?] [IT only:
+remediate the touched hosts]</p>
+<p>[Engage OT ops · check HMI/EWS with offline scanners
+(IR-48)]</p>
+<p>[Analyse the media on an isolated kiosk · extract IOCs]</p>
+<p>[Clean or reimage the hosts · update media policy · close]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the detection path is on removable media. Identify the user
+and where the stick came from</td>
+<td>SOC1</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate the host. Ask the user to hand over the device. Bag it,
+label it and log it in T-09</td>
+<td>SOC1</td>
+<td>Chain-of-custody entry</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Search device-control or EDR logs for the device serial / vendor ID
+across the estate for the last 30 days</td>
+<td>SOC2</td>
+<td>Touched-host list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Analyse the media only on a dedicated isolated kiosk or sandbox,
+<strong>never</strong> on a production PC</td>
+<td>FOR</td>
+<td>Analysis note, hashes</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remediate or reimage every touched host. Remove hidden folders and
+LNK files on the shares the stick was copied to</td>
+<td>IT</td>
+<td>Remediation tracker</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Return the hosts to service. Issue the user a company-approved
+encrypted USB if there is a business need</td>
+<td>IT</td>
+<td>–</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce device control (allow-list approved USB models only). Deploy
+scanning kiosks at OT and secure-area entry points</td>
+<td>SOC2 / OT</td>
+<td>Policy change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the device was "found" (a drop in the car park or reception) →
+treat it as <strong>targeted social engineering</strong> and notify
+physical security.</li>
+<li>IF it touched an OT or air-gapped network → <strong>raise to
+SEV-2</strong>. OT ops lead approves every action (IR-48).</li>
+<li>IF the malware is a worm with its own spreading routine → check the
+file shares and network drives that the host mapped. </li>
+</ul>
+<p> <strong>Preserve:</strong> the physical device
+(write-blocked image), device-control logs, EDR detection details, and
+the user's account of where the stick came from.<br />
+<strong>IOCs / IOAs:</strong> LNK files named like folders on the root
+of the drive; hidden directories; <code>wscript</code>/<code>cmd</code>
+launched from a removable path; the same device serial on several hosts.
+</p>
+<p> TO: All staff at [site] · FROM: Security<br />
+Reminder: never plug in USB devices that you find or receive
+unexpectedly. Hand them to reception or security. If you have plugged in
+an unknown device in the last week, contact [SOC phone]. You will not be
+in trouble for reporting it. </p>
+<p> <strong>Situation.</strong> An engineer brings a USB stick
+from a contractor to update an HMI. EDR on the engineering laptop
+detects a worm on the stick.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:10</td>
+<td>Detection on <code>E:\</code> of the engineering laptop</td>
+<td>Laptop isolated, stick bagged (steps 1–2)</td>
+</tr>
+<tr>
+<td>10:40</td>
+<td>Device logs show the same serial mounted on HMI-03 yesterday</td>
+<td>OT ops engaged. HMI-03 scanned with an offline scanner during a
+maintenance break (IR-48)</td>
+</tr>
+<tr>
+<td>13:00</td>
+<td>HMI clean. The contractor's own laptop was infected</td>
+<td>Contractor notified. Scanning kiosk made mandatory for vendor
+media</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>All touched hosts clean, device destroyed or retained as evidence,
+media policy updated.</li>
+<li><strong>Metrics:</strong> hosts touched per device, and time from
+detection to identifying every touched host. </li>
+</ul>
+<h2
+id="ir-07--malicious-document-html-smuggling-or-script-delivery-pb">IR-07
+· Malicious Document, HTML-Smuggling or Script Delivery </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Malware / Initial access | SEV-3 |
+T1566.001 · T1204.002 · T1027.006 · T1059 | SOC2 | IR-03, IR-09, IR-08 |
+</p>
+<p> Find out whether the attachment or link actually ran code,
+contain affected hosts, and remove the same message from every mailbox
+before more people open it. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR</td>
+<td>Office application spawning <code>cmd</code>,
+<code>powershell</code>, <code>wscript</code>, <code>mshta</code> or
+<code>rundll32</code></td>
+<td>High</td>
+</tr>
+<tr>
+<td>Email security</td>
+<td>Attachment sandbox verdict "malicious"; delivered before the verdict
+(post-delivery detection)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>EDR / browser</td>
+<td>An archive/ISO/HTML attachment opened, then a script executed from
+the extracted location</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Message ID / sender / subject; recipient list</td>
+<td>Recipients who received, opened and executed it</td>
+</tr>
+<tr>
+<td>Email-platform purge rights (e.g. Defender for Office 365 / Google
+Workspace)</td>
+<td>Messages removed tenant-wide; sender or domain blocked</td>
+</tr>
+<tr>
+<td>EDR process telemetry on recipient hosts</td>
+<td>Contained hosts; payload IOCs</td>
+</tr>
+</tbody>
+</table>
+<p> [Office→script alert, or post-delivery malicious
+verdict]</p>
+<p>[Identify the message: sender, subject, attachment hash,
+URL]</p>
+<p>[Purge the message from all mailboxes · block the
+sender/domain/URL]</p>
+<p>[Which recipients opened it AND executed the payload?] [Nobody
+executed it: close as blocked delivery]</p>
+<p>[Isolate the executed hosts · analyse the payload]</p>
+<p>[Did a second-stage download or C2 occur?] [First stage only:
+clean the hosts]</p>
+<p>[Escalate to IR-02 / IR-23 · credential reset]</p>
+<p>[Reimage · add detections · close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>From the alert, pull the email: sender, return path, subject,
+attachment hash, URLs</td>
+<td>SOC1</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Run a tenant-wide search and soft-delete/purge the message. Block
+the sender, domain and URL at the email gateway and proxy</td>
+<td>SOC1</td>
+<td>Purge report</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify who opened it (message trace plus EDR) and who executed the
+payload (Office child processes, script execution)</td>
+<td>SOC2</td>
+<td>Opened / executed list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate hosts where the payload executed</td>
+<td>SOC2</td>
+<td>Isolation record</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Detonate the payload in a sandbox. Extract the second-stage URLs,
+dropped files and C2</td>
+<td>FOR</td>
+<td>IOC list</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Hunt the IOCs estate-wide, including users who received similar
+messages from the same campaign</td>
+<td>SOC2</td>
+<td>Hunt result</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Reimage the executed hosts. Reset credentials for those users</td>
+<td>IT / IAM</td>
+<td>Tickets</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add an ASR/EDR rule blocking Office child processes if it is not
+already enforced. Block the file type (ISO, OneNote, HTA) at the
+gateway</td>
+<td>SOC2</td>
+<td>Policy change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the payload is a known ransomware loader → <strong>escalate to
+IR-02</strong> and scope for lateral movement.</li>
+<li>IF a VIP or finance user executed it → <strong>SEV-2</strong>, and
+check for follow-on BEC (IR-11).</li>
+<li>IF the purge fails for some mailboxes (e.g. shared or external) →
+send a targeted warning to those users. </li>
+</ul>
+<p> <strong>Preserve:</strong> the original <code>.eml</code>
+with headers, the attachment sample, sandbox report, and EDR process
+trees from the executed hosts.<br />
+<strong>IOCs / IOAs:</strong>
+<code>WINWORD.EXE → powershell.exe -enc</code>; <code>mshta</code>
+pulling a remote HTA; a script run from inside a mounted ISO or zip; a
+<code>.lnk</code> in an archive running <code>cmd /c</code>. </p>
+<p> TO: Recipients of the message · FROM: Security<br />
+You received an email on [date] from "[sender]" with the subject
+"[subject]". It is malicious and has now been removed. If you opened the
+attachment or clicked the link, call [SOC phone] now. Please do not
+reply to it or forward it. </p>
+<p> <strong>Situation.</strong> Email sandbox issues a
+post-delivery "malicious" verdict for "Q3 Payment Remittance.html", sent
+to 64 people.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09:12</td>
+<td>Verdict received 20 minutes after delivery</td>
+<td>The message is purged from 64 mailboxes and the sender domain
+blocked (steps 1–2)</td>
+</tr>
+<tr>
+<td>09:25</td>
+<td>Trace: 9 opened it, 2 ran the extracted script</td>
+<td>2 hosts isolated (steps 3–4)</td>
+</tr>
+<tr>
+<td>10:30</td>
+<td>Sandbox: the second stage is a remote-access trojan. One host
+reached C2</td>
+<td>That host is escalated to IR-23. The user's credentials reset</td>
+</tr>
+<tr>
+<td>15:00</td>
+<td>Both hosts reimaged. HTML attachments now held for detonation</td>
+<td>Closed at SEV-3</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Message purged tenant-wide, all executed hosts reimaged, IOCs
+blocked, gateway rule updated.</li>
+<li><strong>Metrics:</strong> time from delivery to purge,
+opened-to-executed ratio, number of users who reported it themselves.
+</li>
+</ul>
+<h2 id="ir-08--fileless--living-off-the-land-activity-pb">IR-08 ·
+Fileless / Living-off-the-Land Activity </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Malware / Execution | SEV-2 |
+T1059.001 · T1218 · T1047 · T1546.003 | SOC2 + FOR | IR-02, IR-22, IR-23
+| </p>
+<p> Confirm whether built-in system tools (PowerShell, WMI,
+<code>mshta</code>, <code>rundll32</code>) are being used maliciously,
+capture memory before the evidence disappears, and remove the
+persistence that fileless attacks hide in the registry, WMI or scheduled
+tasks. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR / script logging</td>
+<td>Encoded or obfuscated PowerShell; AMSI detection; download cradle
+(<code>IEX (New-Object Net.WebClient)</code>)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Windows event logs</td>
+<td>Event 4104 script block with suspicious content; WMI event-consumer
+creation (Sysmon 19–21)</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>EDR</td>
+<td>A signed Microsoft binary (<code>rundll32</code>,
+<code>regsvr32</code>, <code>mshta</code>) making network connections to
+the internet</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PowerShell script-block logging (4104), Sysmon, EDR telemetry</td>
+<td>Decoded script content and intent</td>
+</tr>
+<tr>
+<td>Memory acquisition capability</td>
+<td>Memory image containing the in-memory payload</td>
+</tr>
+<tr>
+<td>Baseline of legitimate admin scripts and automation accounts</td>
+<td>List of persistence locations removed; tuned detections</td>
+</tr>
+</tbody>
+</table>
+<p> [Suspicious PowerShell / LOLBin alert]</p>
+<p>[Decode the command (Base64, compression, concatenation)]</p>
+<p>[Is it legitimate automation (known script, admin, change
+ticket)?] [Document it · allow-list precisely · close]</p>
+<p>[Capture memory BEFORE isolation or reboot]</p>
+<p>[Isolate the host · hunt the same command pattern
+estate-wide]</p>
+<p>[Check persistence: WMI subscriptions, Run keys, scheduled tasks,
+services]</p>
+<p>[Remove persistence · reset the account · enforce Constrained
+Language Mode / ASR] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Decode the command line and script block. Note any URLs, IPs or
+downloaded content</td>
+<td>SOC2</td>
+<td>Decoded script</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Check against legitimate automation (SCCM, Intune, admin scripts,
+the RMM tool) and ask the owner</td>
+<td>SOC2</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Acquire memory while the process is still running</td>
+<td>FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate the host. Block the retrieved URLs/IPs at the proxy</td>
+<td>SOC2 / NET</td>
+<td>Isolation, blocks</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Hunt the estate for the same parent-child chain, encoded-command
+length pattern or the same URL</td>
+<td>SOC2</td>
+<td>Hunt results</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Enumerate and remove WMI event subscriptions, registry Run/RunOnce
+entries, scheduled tasks and services created in the window</td>
+<td>IR</td>
+<td>Persistence checklist</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Reset the account that ran it. If it is a service account, rotate it
+and restrict its logon rights</td>
+<td>IAM</td>
+<td>Reset log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce script-block logging everywhere, ASR rules, and Constrained
+Language Mode or AppLocker/WDAC for non-admins</td>
+<td>SOC2 / IT</td>
+<td>Hardening ticket</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the parent process is an Office app, browser or email client →
+the delivery is phishing: <strong>run IR-07 in parallel</strong>.</li>
+<li>IF the command came through WMI/WinRM from another host →
+<strong>lateral movement</strong>: go to IR-22.</li>
+<li>IF a WMI permanent event subscription is found → assume a
+deliberate, skilled attacker and <strong>raise to SEV-2</strong>.
+</li>
+</ul>
+<p> <strong>Preserve:</strong> a memory image, PowerShell
+Operational log (4103/4104), Sysmon logs, the
+<code>ConsoleHost_history.txt</code> file, and the WMI repository
+(<code>OBJECTS.DATA</code>).<br />
+<strong>IOCs / IOAs:</strong>
+<code>-enc</code>/<code>-EncodedCommand</code>,
+<code>-nop -w hidden</code>, <code>FromBase64String</code>,
+<code>IEX</code>; <code>rundll32</code> with a URL or a JavaScript
+argument; <code>regsvr32 /i:http</code>; new <code>__EventFilter</code>
+/ <code>CommandLineEventConsumer</code> objects. </p>
+<p> TO: IT Automation / Platform team · FROM: SOC<br />
+We detected PowerShell running on [host] under [account] at [time] that
+is not in the approved script inventory. Please confirm within 30
+minutes whether this is yours. The command (decoded) is attached. Until
+we hear back we are treating it as malicious. </p>
+<p> <strong>Situation.</strong> EDR flags
+<code>powershell -nop -w hidden -enc …</code> on a finance PC, launched
+by <code>wmiprvse.exe</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13:02</td>
+<td>Decoded: downloads and runs a script from an unfamiliar domain</td>
+<td>Verdict: malicious. Not from the automation team (steps 1–2)</td>
+</tr>
+<tr>
+<td>13:10</td>
+<td>Memory captured, host isolated, domain blocked</td>
+<td>Steps 3–4</td>
+</tr>
+<tr>
+<td>13:40</td>
+<td>A WMI consumer found that re-runs the command every hour</td>
+<td>Persistence removed (step 6)</td>
+</tr>
+<tr>
+<td>14:30</td>
+<td>The WMI call came from another workstation</td>
+<td>Lateral movement: IR-22 started for the source host</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>No recurrence of the pattern for 14 days. Persistence removed.
+Logging and ASR enforced.</li>
+<li><strong>Metrics:</strong> decode-to-verdict time, persistence
+locations found, hosts with the same pattern. </li>
+</ul>

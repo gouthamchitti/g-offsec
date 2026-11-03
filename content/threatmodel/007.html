@@ -1,0 +1,112 @@
+<h1 id="how-to-run-a-threat-modeling-exercise-step-by-step">How to Run a
+Threat-Modeling Exercise, Step by Step</h1>
+<p>Knowing the techniques is not the same as running a good session.
+This chapter is the practical procedure: who to involve, how to prepare,
+how to run the working session, and how to turn its output into tracked
+work. Every scenario applies this same flow to a specific system.</p>
+<p> A threat-modeling exercise is a <strong>facilitated,
+collaborative working session</strong>, not a document written alone.
+Its power comes from putting the people who understand the system
+(architects, developers, product) in a room with someone who thinks
+adversarially (security), drawing the system together, and
+systematically asking what could go wrong. The facilitator's job is to
+keep it structured and moving; the participants supply the knowledge.
+</p>
+<h2 id="step-1--prepare-before-the-session">Step 1 — Prepare (before the
+session)</h2>
+<p></p>
+<ol type="1">
+<li><strong>Set the scope</strong> (TM-R01): decide exactly what
+system/feature is being modeled, and what is out of scope. A session
+with unbounded scope never finishes.</li>
+<li><strong>Gather inputs</strong>: existing architecture and network
+diagrams, data-flow information, data classifications, the list of
+external dependencies, and any prior threat models or incidents.</li>
+<li><strong>Choose the technique and depth</strong>: STRIDE for most;
+add LINDDUN for heavy personal data; PASTA for crown jewels; plan an
+attack tree for the top goals. Match the depth to the risk and the time
+available.</li>
+<li><strong>Invite the right people</strong>: an architect or lead
+engineer (knows the design), a developer (knows the reality),
+product/business (knows what matters), and a security facilitator. Keep
+it small — four to six people.</li>
+<li><strong>Draft a starting diagram</strong> if one exists, so the
+session refines rather than starts from blank. </li>
+</ol>
+<h2 id="step-2--run-the-working-session">Step 2 — Run the working
+session</h2>
+<p></p>
+<ol type="1">
+<li><strong>Draw/confirm the diagram together</strong> (TM-R02): build
+or validate the architecture/DFD on a shared surface, marking trust
+zones, the DMZ, and every boundary. Agreeing the picture is half the
+work.</li>
+<li><strong>Identify assets and entry points</strong>: what data and
+functions matter, and where untrusted input enters. Mark the crown
+jewels and the boundary crossings.</li>
+<li><strong>Enumerate threats systematically</strong> (TM-R03/R04/R07):
+walk the diagram element by element applying STRIDE; for the top
+attacker goals, build an attack tree; add abuse cases for business
+logic. Capture every credible threat without debating fixes yet —
+separate "what can go wrong" from "what we'll do".</li>
+<li><strong>Keep the room focused</strong>: the facilitator drives
+coverage (every element, every boundary), parks rabbit holes, and
+records threats as they surface. Timebox it — a first pass is often
+60–120 minutes. </li>
+</ol>
+<h2 id="step-3--rate-and-decide-duringafter">Step 3 — Rate and decide
+(during/after)</h2>
+<p></p>
+<ol type="1">
+<li><strong>Rate each threat</strong> (TM-R05) on likelihood × impact,
+using a consistent scheme, and order them.</li>
+<li><strong>Decide a response</strong> per threat: mitigate, eliminate,
+transfer, or accept (with sign-off). Do this with product/business in
+the room so risk decisions are owned, not made unilaterally by
+security.</li>
+<li><strong>Map mitigations to concrete controls</strong> (TM-R06), each
+becoming a specific, buildable action mapped to a standard where useful
+(ASVS, NIST, CIS, ATT&amp;CK mitigations). </li>
+</ol>
+<h2 id="step-4--track-and-close-the-loop-after">Step 4 — Track and close
+the loop (after)</h2>
+<p></p>
+<ol type="1">
+<li><strong>Turn mitigations into backlog items</strong> with owners and
+target releases — a threat model that doesn't change the backlog changed
+nothing.</li>
+<li><strong>Record the model</strong>: diagram, threats, ratings,
+decisions and residual/accepted risk, version-controlled alongside the
+design.</li>
+<li><strong>Verify</strong> (TM-R08) that mitigations were actually
+built and tested, not just planned.</li>
+<li><strong>Set re-model triggers</strong>: major design changes, new
+components or integrations, and new threat intelligence. Then repeat
+from Step 1 when a trigger fires. </li>
+</ol>
+<p> <strong>Before:</strong> scope, gather inputs, pick the
+technique, invite the right people, draft a diagram.
+<strong>During:</strong> draw together, find assets and entry points,
+enumerate systematically, rate and decide with the business in the room.
+<strong>After:</strong> map controls, create tracked tickets, record the
+model, verify controls in production, and set triggers to re-model. This
+before/during/after rhythm is exactly what each scenario's own "before ·
+during · after" box captures for its system. </p>
+<h2 id="facilitation-tips-that-make-sessions-work">Facilitation tips
+that make sessions work</h2>
+<p> A few things separate a session that finds real threats from
+one that stalls: <strong>keep it blameless</strong> — the goal is to
+improve the design, not to judge anyone; <strong>draw before you
+argue</strong> — most disagreements dissolve once the diagram is on the
+wall; <strong>separate enumeration from evaluation</strong> — capture
+threats first, rate them second, or the loudest voice prunes too early;
+<strong>timebox and iterate</strong> — a good-enough model now beats a
+perfect model never; and <strong>make it routine</strong> — a short
+model per feature beats an annual marathon. The best threat-modeling
+programs are lightweight, frequent, and owned by the delivery teams with
+security as facilitator and coach. </p>
+<p> The exercise is a repeatable four-step loop —
+<strong>prepare, run, rate/decide, track/close</strong> — done
+collaboratively and repeated as the system changes. The technique and
+tool sit inside this loop; the loop, run early and often with the right
+people, is what actually reduces risk. </p>

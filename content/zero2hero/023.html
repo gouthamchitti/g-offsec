@@ -1,0 +1,183 @@
+<h1 id="part-9--building-and-leading-part">Part 9 — Building and Leading
+</h1>
+<p><span class="pn">From analyst to someone who runs the room</span></p>
+<h1
+id="chapter-23--building-a-security-program-war-rooms-and-tabletops">Chapter
+23 — Building a Security Program, War Rooms and Tabletops</h1>
+<p> <strong>A year in.</strong> Cinder Jackal returns — a real
+intrusion attempt, not an exercise. Dr. Fields convenes the war room.
+Maya, no longer the nervous fresher, is asked to lead a workstream. "You
+know the attacks, the telemetry, the tools," Fields says. "Now show me
+you can think like the person who has to <em>decide</em>." This chapter
+is what Maya learned to do. </p>
+<h2 id="231-designing-a-defensive-program-how-the-pieces-fit">23.1
+Designing a defensive program (how the pieces fit)</h2>
+<p>A security program is <strong>layers of control</strong> (Chapter 22)
+plus the <strong>people and process</strong> to run them. If you had to
+build one from nothing, you'd add capabilities roughly in this order of
+value:</p>
+<ol type="1">
+<li><strong>Know your assets</strong> (inventory) and
+<strong>identities</strong> — you can't protect the unknown.</li>
+<li><strong>Get the basics of prevention:</strong> MFA everywhere,
+patching, least privilege, secure configuration, email filtering,
+backups (offline/immutable, tested).</li>
+<li><strong>See everything:</strong> centralised <strong>logging →
+SIEM</strong> with good coverage and retention (Chapters 5–6).</li>
+<li><strong>Watch the endpoints:</strong> <strong>EPP/EDR</strong> on
+every host.</li>
+<li><strong>Watch the network:</strong> firewall/segmentation, proxy,
+DNS logging, NDR at choke points.</li>
+<li><strong>Protect the data:</strong> classification, encryption,
+<strong>DLP</strong> (Data Loss Prevention) to stop sensitive data
+leaving.</li>
+<li><strong>Control access continuously:</strong> move toward
+<strong>Zero Trust</strong> — verify identity and device health per
+request, least privilege, micro-segmentation, assume breach.</li>
+<li><strong>Add the disciplines:</strong> vulnerability management,
+threat intel, hunting, and a <strong>tested incident-response</strong>
+capability.</li>
+<li><strong>Automate and measure:</strong> SOAR for the busywork,
+metrics and maturity to improve.</li>
+</ol>
+<p> When someone asks "how would you secure this organisation?",
+don't list products — reason from <strong>risk and layers</strong>: what
+are the crown jewels, what threatens them, and which layered controls
+reduce that risk most per rupee/dollar? The answer is almost always
+"<strong>know your assets, enforce MFA and least privilege, patch,
+segment, log centrally, put EDR everywhere, back up offline, and be able
+to detect and respond</strong>" — the fundamentals beat any shiny tool.
+Tools implement principles; lead with the principles. </p>
+<p><strong>Zero Trust</strong>, worth expanding because you'll be asked:
+it replaces "trusted inside the network, untrusted outside" with
+<strong>never trust, always verify</strong>. Every access is evaluated
+on <strong>identity + device health + context</strong>, granted with
+<strong>least privilege</strong>, inside a
+<strong>micro-segmented</strong> network, <strong>assuming
+breach</strong>. In practice: MFA and conditional access,
+device-compliance checks, segmentation, and continuous monitoring. It's
+a direction and an architecture, not a single product.</p>
+<h2 id="232-the-war-room--leading-a-live-incident">23.2 The war room —
+leading a live incident</h2>
+<p>A <strong>war room</strong> (physical or virtual) is where a serious
+incident is coordinated. Leading one is a skill built on everything in
+this book: you can only lead if you understand the attacks, the
+telemetry and the trade-offs. The <strong>Incident Commander
+(IC)</strong> runs it and does <strong>not</strong> touch a keyboard —
+they coordinate, decide and communicate.</p>
+<p> <strong>Running the room — the IC's loop, every 15–30
+minutes:</strong></p>
+<ol type="1">
+<li><strong>Establish facts.</strong> "What do we <em>know</em>, versus
+assume?" Separate confirmed evidence from theory.</li>
+<li><strong>State the priority.</strong> "Our biggest risk right now is
+spread / data loss / safety." One clear priority focuses everyone.</li>
+<li><strong>Decide containment vs impact.</strong> "Isolating those
+hosts stops spread but takes the app down — is that acceptable?" Own the
+trade-off; involve the business (and, in OT, operations own process
+decisions).</li>
+<li><strong>Assign workstreams and owners.</strong> Investigation,
+containment, comms, legal/regulatory — each with a named owner and a
+next-sync time.</li>
+<li><strong>Communicate.</strong> Clear, calm updates to leadership;
+manage the regulatory clock (Chapter 20 — e.g. CERT-In 6h, GDPR 72h);
+control external messaging.</li>
+<li><strong>Repeat</strong>, adjusting as facts change. Keep a
+<strong>timeline</strong> — it's the post-incident gold and the legal
+record. </li>
+</ol>
+<p>Good war-room leadership is <strong>calm, structured and
+evidence-driven</strong>. The IC resists two temptations: acting on
+rumour (demand evidence) and analysis paralysis (sometimes you contain
+before you fully understand — "stop the bleeding" — a conscious
+decision). Psychological safety matters: people must report bad news
+fast without fear.</p>
+<h2 id="233-tabletop-exercises--rehearsing-before-its-real">23.3
+Tabletop exercises — rehearsing before it's real</h2>
+<p>A <strong>tabletop exercise</strong> is a discussion-based drill: the
+team walks through a realistic scenario ("ransomware on the finance
+servers; here's the first alert…") and talks through what they'd do,
+surfacing gaps in the plan, tools, roles and decisions — <strong>without
+touching production</strong>. It's the cheapest, highest-value
+preparation there is (Chapter 21: preparation wins incidents).</p>
+<p><strong>How to run one:</strong> pick a <strong>realistic
+scenario</strong> (ransomware, business-email compromise, an OT safety
+event, a cloud key leak); assemble the real players (SOC, IT,
+leadership, legal, comms, and for OT the plant/operations); a
+<strong>facilitator</strong> narrates and drips in
+<strong>injects</strong> (new twists: "now the backups are encrypted
+too," "a journalist is calling"); the team talks through detection,
+decisions, containment, communication and recovery; someone captures
+<strong>gaps and action items</strong>. Afterward, fix the gaps and
+re-run periodically. Cadence: at least annually, quarterly for mature
+teams, and always include an <strong>OT scenario</strong> if you have OT
+(with operations present).</p>
+<p> The goal of a tabletop is to <strong>fail on paper</strong>
+so you don't fail for real. The best outcomes are the uncomfortable
+discoveries: "we don't actually know who can authorise shutting down the
+line," "our backups were never tested," "no one knows the regulator's
+number." Every gap found in a two-hour discussion is a disaster avoided.
+Measure a tabletop by the action items it produces, not by how smoothly
+it went. </p>
+<h2 id="234-the-freshers-path-from-here">23.4 The fresher's path from
+here</h2>
+<p>You've covered the whole landscape. To go from reading to doing:</p>
+<ul>
+<li><strong>Build the lab</strong> (Chapter 4) and work the scenarios —
+baseline, simulate (benign), observe, detect, defend. Nothing sticks
+until your hands do it.</li>
+<li><strong>Pick a starting role:</strong> most begin as a <strong>SOC
+analyst (L1/L2)</strong> — the best place to see everything. From there:
+incident response, threat hunting, detection engineering, threat intel,
+VAPT/red team, GRC, or a specialism like cloud or OT.</li>
+<li><strong>Practise the thought process</strong> on everything,
+security or not — the analysis loop and "what changed?" are life
+skills.</li>
+<li><strong>Learn continuously:</strong> the field moves; read
+advisories, follow ATT&amp;CK updates, do free labs, get a foundational
+certification if it helps you (Security+, then role-specific), and
+always <strong>stay ethical and legal</strong> — that reputation is your
+career.</li>
+<li><strong>Communicate:</strong> the analysts who rise are the ones who
+can <strong>explain</strong> clearly to non-experts and stay calm under
+pressure. Technical skill gets you in; communication and judgment let
+you lead.</li>
+</ul>
+<p></p>
+<ul>
+<li><strong>Build a program by risk and layers, not products:</strong>
+inventory/identity → MFA, patch, least privilege, backups → SIEM (see
+everything) → EDR (endpoints) → network/segmentation → DLP (data) →
+<strong>Zero Trust</strong> (verify per request) → disciplines (VM,
+intel, hunting, tested IR) → automate/measure.</li>
+<li><strong>Zero Trust</strong> = never trust/always verify; identity +
+device health + context; least privilege; micro-segmentation; assume
+breach. A direction, not a product.</li>
+<li><strong>War room:</strong> the <strong>Incident Commander
+coordinates (no keyboard)</strong>; loop = facts vs assumptions →
+priority → containment/impact trade-off → owners + sync → communicate +
+regulatory clock → repeat; keep a <strong>timeline</strong>.</li>
+<li><strong>Tabletop exercise:</strong> discussion-based rehearsal with
+realistic scenario + injects; goal is to <strong>fail on paper</strong>;
+measure by <strong>action items</strong>; include an <strong>OT
+scenario</strong> with operations.</li>
+<li><strong>Career:</strong> build a lab, start in the
+<strong>SOC</strong>, practise the <strong>thought process</strong>,
+keep learning, stay <strong>ethical</strong>, and
+<strong>communicate</strong>. </li>
+</ul>
+<p> Organisations that run regular tabletop exercises
+consistently handle real incidents faster and with less damage, because
+the roles, decisions and gaps were worked out in advance rather than
+under fire. The recurring post-incident lament — "we had a plan, but
+we'd never actually practised it" — is exactly what tabletops cure.
+Preparation, again, is where incidents are won. </p>
+<p></p>
+<p class="q">Q1. Asked "how would you secure this company from scratch?", how should you answer?</p>
+<p class="a">Reason from risk and layers, not products: identify the crown jewels and threats, then apply fundamentals — asset/identity inventory, MFA and least privilege everywhere, patching, secure configuration, offline tested backups, central logging/SIEM, EDR on all endpoints, network segmentation, DLP for data, moving toward Zero Trust, plus the disciplines (vuln mgmt, intel, hunting, tested IR). Fundamentals beat shiny tools; tools implement the principles.</p>
+<p class="q">Q2. What does an Incident Commander do, and what do they deliberately not do?</p>
+<p class="a">They coordinate the response: establish facts vs assumptions, set the top priority, own the containment-vs-impact trade-off with the business, assign workstreams and owners, communicate to leadership and manage the regulatory clock, and keep a timeline. They deliberately do not do the hands-on keyboard work — leading and doing at once fails both.</p>
+<p class="q">Q3. What is a tabletop exercise and how do you measure its success?</p>
+<p class="a">A discussion-based rehearsal where the team talks through a realistic incident with injected twists, without touching production, to surface gaps in plan, tools, roles and decisions. Success is measured by the action items and uncomfortable discoveries it produces (e.g. untested backups, unclear authority) — failing on paper so you don't fail for real.</p>
+<p class="q">Q4. Explain Zero Trust in one or two sentences.</p>
+<p class="a">Never trust, always verify: rather than trusting anything by network location, every access is verified on identity, device health and context, granted with least privilege, inside a micro-segmented network, assuming a breach has already happened. It's an architecture and direction implemented via MFA, conditional access, segmentation and continuous monitoring — not a single product.</p>

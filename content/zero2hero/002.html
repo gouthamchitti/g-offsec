@@ -1,0 +1,480 @@
+<h1 id="part-1--foundations-part">Part 1 — Foundations </h1>
+<p><span class="pn">The ground every defender stands on</span></p>
+<h1 id="chapter-2--networking-for-defenders">Chapter 2 — Networking for
+Defenders</h1>
+<p> <strong>Day 2.</strong> Ravi draws a ladder on the
+whiteboard, seven rungs. "Every attack travels on the network, Maya, and
+the network is not magic — it is layers, each doing one job. If you know
+the layers, you know where to look and where to block. Cinder Jackal's
+traffic has to cross our wires like everyone else's. The wire remembers.
+Let me teach you to read it." </p>
+<h2 id="21-why-a-defender-must-know-networking">2.1 Why a defender must
+know networking</h2>
+<p>Almost every attack crosses a network: to get in, to talk to its
+command server, to spread, to steal data out. If you understand how
+networks work, you know <strong>where evidence lives</strong>,
+<strong>where you can block</strong>, and <strong>what "normal" traffic
+looks like</strong> so you can spot the abnormal. Networking is the
+defender's home ground.</p>
+<h2 id="22-the-layered-model-osi-and-tcpip">2.2 The layered model: OSI
+and TCP/IP</h2>
+<p>Networks are built in <strong>layers</strong>. Each layer does one
+job and hands off to the next, like posting a letter: you write it
+(data), put it in an envelope with an address (addressing), the postal
+service routes it (delivery), trucks and planes carry it (physical
+transport). The <strong>OSI model</strong> (Open Systems
+Interconnection) has seven layers; the <strong>TCP/IP model</strong>
+(the one the internet actually uses) collapses them into four. Learn
+both mappings.</p>
+<table>
+<thead>
+<tr>
+<th>OSI layer</th>
+<th>Job</th>
+<th>TCP/IP</th>
+<th>Examples</th>
+<th>Where an attacker/defender acts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7 Application</td>
+<td>What the user/app sees</td>
+<td>Application</td>
+<td>HTTP, DNS, SMTP, SSH, RDP</td>
+<td>Phishing, web attacks, C2 over HTTPS</td>
+</tr>
+<tr>
+<td>6 Presentation</td>
+<td>Format, encryption</td>
+<td>Application</td>
+<td>TLS, encoding</td>
+<td>TLS inspection, certificate checks</td>
+</tr>
+<tr>
+<td>5 Session</td>
+<td>Conversations</td>
+<td>Application</td>
+<td>sessions, RPC</td>
+<td>Session hijacking</td>
+</tr>
+<tr>
+<td>4 Transport</td>
+<td>End-to-end delivery, ports</td>
+<td>Transport</td>
+<td><strong>TCP, UDP</strong></td>
+<td>Port scanning, floods</td>
+</tr>
+<tr>
+<td>3 Network</td>
+<td>Addressing, routing</td>
+<td>Internet</td>
+<td><strong>IP, ICMP</strong></td>
+<td>IP spoofing, routing attacks</td>
+</tr>
+<tr>
+<td>2 Data Link</td>
+<td>Local delivery on a segment</td>
+<td>Link</td>
+<td><strong>MAC, ARP</strong>, Ethernet, VLAN</td>
+<td>ARP spoofing, MAC flooding</td>
+</tr>
+<tr>
+<td>1 Physical</td>
+<td>Bits on the medium</td>
+<td>Link</td>
+<td>cables, radio</td>
+<td>Cable taps, rogue devices</td>
+</tr>
+</tbody>
+</table>
+<p> When you see a problem or an attack, place it on the ladder.
+"The name won't resolve" is layer 7 (DNS). "The right IP is unreachable"
+is layer 3 (routing). "Two machines on the same switch can't talk" is
+layer 2. Naming the layer tells you which tool to reach for and which
+log to read. Troubleshooting is just walking the ladder until a rung
+fails. </p>
+<h3 id="encapsulation--how-the-envelopes-nest">Encapsulation — how the
+envelopes nest</h3>
+<p>When you send data, each layer wraps it in its own header, like
+envelopes inside envelopes. Application data becomes a TCP
+<strong>segment</strong> (adds ports), then an IP
+<strong>packet</strong> (adds IP addresses), then an Ethernet
+<strong>frame</strong> (adds MAC addresses), then bits. The receiver
+unwraps in reverse. This matters because when you read a capture in
+Wireshark (Chapter 20) you are peeling those envelopes — and each
+envelope carries evidence: MAC tells you the local device, IP tells you
+the host, ports tell you the service, payload tells you the intent.</p>
+<h2 id="23-addresses-mac-ip-ports">2.3 Addresses: MAC, IP, ports</h2>
+<ul>
+<li><strong>MAC address</strong> (Media Access Control) — a 48-bit
+hardware address burned into a network card, e.g.
+<code>00:1A:2B:3C:4D:5E</code>. It only matters on the local segment
+(layer 2). The first half identifies the manufacturer (the OUI), which
+is handy: a "new device" whose MAC vendor is a phone maker on your
+server VLAN is suspicious.</li>
+<li><strong>IP address</strong> (Internet Protocol) — a logical address
+for a host, routable across networks (layer 3). <strong>IPv4</strong>
+looks like <code>10.20.30.40</code>; <strong>IPv6</strong> looks like
+<code>2001:db8::1</code>. Private ranges (<code>10.0.0.0/8</code>,
+<code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>) are internal;
+public ones are internet-routable. <strong>Subnets</strong> (e.g.
+<code>/24</code> = 256 addresses) group hosts and are the unit of
+<strong>segmentation</strong>.</li>
+<li><strong>Port</strong> — a number (0–65535) identifying a service on
+a host (layer 4). A connection is defined by the
+<strong>five-tuple</strong>: source IP, source port, destination IP,
+destination port, protocol. That five-tuple is the atom of network
+evidence.</li>
+</ul>
+<h3 id="ports-every-analyst-must-know-cold">Ports every analyst must
+know cold</h3>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Protocol</th>
+<th>Service</th>
+<th>Note for defenders</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20/21</td>
+<td>TCP</td>
+<td>FTP</td>
+<td>Clear-text; creds visible; legacy</td>
+</tr>
+<tr>
+<td>22</td>
+<td>TCP</td>
+<td>SSH</td>
+<td>Admin remote access (Linux); brute-force target</td>
+</tr>
+<tr>
+<td>23</td>
+<td>TCP</td>
+<td>Telnet</td>
+<td>Clear-text; should not exist on modern nets</td>
+</tr>
+<tr>
+<td>25</td>
+<td>TCP</td>
+<td>SMTP</td>
+<td>Email sending; phishing, exfil</td>
+</tr>
+<tr>
+<td>53</td>
+<td>UDP/TCP</td>
+<td>DNS</td>
+<td>Name resolution; C2 tunnelling, exfil</td>
+</tr>
+<tr>
+<td>67/68</td>
+<td>UDP</td>
+<td>DHCP</td>
+<td>Address assignment; rogue DHCP</td>
+</tr>
+<tr>
+<td>80</td>
+<td>TCP</td>
+<td>HTTP</td>
+<td>Web (clear); C2, downloads</td>
+</tr>
+<tr>
+<td>88</td>
+<td>TCP/UDP</td>
+<td>Kerberos</td>
+<td>Windows authentication; Kerberoasting</td>
+</tr>
+<tr>
+<td>110/143</td>
+<td>TCP</td>
+<td>POP3/IMAP</td>
+<td>Email retrieval</td>
+</tr>
+<tr>
+<td>135/139</td>
+<td>TCP</td>
+<td>RPC/NetBIOS</td>
+<td>Windows; lateral movement</td>
+</tr>
+<tr>
+<td>389/636</td>
+<td>TCP</td>
+<td>LDAP/LDAPS</td>
+<td>Directory; AD recon</td>
+</tr>
+<tr>
+<td>443</td>
+<td>TCP</td>
+<td>HTTPS</td>
+<td>Encrypted web; <strong>most C2 hides here</strong></td>
+</tr>
+<tr>
+<td>445</td>
+<td>TCP</td>
+<td>SMB</td>
+<td>Windows file sharing; <strong>lateral movement, ransomware,
+EternalBlue</strong></td>
+</tr>
+<tr>
+<td>3389</td>
+<td>TCP</td>
+<td>RDP</td>
+<td>Windows remote desktop; brute-force, ransomware entry</td>
+</tr>
+<tr>
+<td>5985/5986</td>
+<td>TCP</td>
+<td>WinRM</td>
+<td>Windows remote management; lateral movement</td>
+</tr>
+<tr>
+<td>1433/3306/5432</td>
+<td>TCP</td>
+<td>SQL Server/MySQL/PostgreSQL</td>
+<td>Databases; injection, exfil</td>
+</tr>
+<tr>
+<td>502</td>
+<td>TCP</td>
+<td>Modbus</td>
+<td><strong>OT/industrial</strong>; unauthenticated control</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>Layers, top to bottom: <strong>Application, Presentation, Session,
+Transport, Network, Data Link, Physical</strong> (mnemonic: <em>All
+People Seem To Need Data Processing</em>).</li>
+<li><strong>MAC</strong> = local (layer 2), <strong>IP</strong> =
+routable (layer 3), <strong>port</strong> = service (layer 4).
+Connection = <strong>five-tuple</strong>.</li>
+<li>Danger ports to watch: <strong>445 SMB, 3389 RDP, 22 SSH, 53 DNS,
+443 HTTPS (C2), 88 Kerberos, 502 Modbus (OT)</strong>.</li>
+<li>Private ranges: <strong>10/8, 172.16/12, 192.168/16</strong>.
+Subnets are the unit of <strong>segmentation</strong>. </li>
+</ul>
+<h2 id="24-tcp-vs-udp-and-the-three-way-handshake">2.4 TCP vs UDP, and
+the three-way handshake</h2>
+<ul>
+<li><strong>TCP</strong> (Transmission Control Protocol) is <em>reliable
+and ordered</em>. It sets up a connection with a <strong>three-way
+handshake</strong>: <code>SYN</code> (client asks), <code>SYN-ACK</code>
+(server agrees), <code>ACK</code> (client confirms). Then data flows;
+<code>FIN</code>/<code>RST</code> close it. Because TCP handshakes are
+visible, <strong>port scans</strong> show up as bursts of SYNs (see
+Chapter 21).</li>
+<li><strong>UDP</strong> (User Datagram Protocol) is <em>fast and
+connectionless</em> — fire and forget. Used by DNS, DHCP, streaming. No
+handshake, so different scan and flood patterns.</li>
+</ul>
+<p>Understanding the handshake lets you read a capture and say "this
+host sent SYNs to 1,000 ports and got RSTs back — that is a port scan,"
+or "this is a half-open SYN flood — a denial-of-service."</p>
+<h2 id="25-the-protocols-attackers-love-and-why">2.5 The protocols
+attackers love (and why)</h2>
+<ul>
+<li><strong>DNS (Domain Name System)</strong> turns names into IPs.
+Attackers abuse it three ways: to <strong>resolve their C2
+domains</strong>, to <strong>tunnel data</strong> inside DNS queries
+(exfiltration that looks like normal lookups), and via <strong>domain
+generation algorithms</strong> that create thousands of random domains
+so blocklists can't keep up. DNS logs are gold: unusual domains, very
+long subdomains, high query volume to one domain, or newly-registered
+domains are all tells.</li>
+<li><strong>HTTP/HTTPS</strong> carry the web — and most modern
+command-and-control, because 443 is always open and TLS hides the
+payload. Defenders look at <strong>metadata</strong>: destination
+reputation, connection timing (<strong>beaconing</strong> — regular
+callbacks), certificate oddities, and JA3/JA4 fingerprints of the TLS
+handshake.</li>
+<li><strong>SMB (Server Message Block, port 445)</strong> shares files
+on Windows — and is the highway for <strong>lateral movement</strong>
+and <strong>ransomware spread</strong>. Watch for one host connecting to
+SMB on many hosts quickly.</li>
+<li><strong>Kerberos (88)</strong> and <strong>LDAP (389)</strong> are
+Windows authentication and directory — abused for credential attacks and
+reconnaissance (Chapters 12–13 of the scenario library).</li>
+<li><strong>RDP (3389)</strong> and <strong>SSH (22)</strong> are remote
+access — brute-forced for entry, and used by attackers to move and
+administer.</li>
+<li><strong>ICMP</strong> (ping) — abused for tunnelling and as a covert
+channel.</li>
+</ul>
+<p> The network gives you five evidence types for every
+connection: <strong>who</strong> (source/destination IP and the asset
+behind them), <strong>what service</strong> (port/protocol),
+<strong>when and how often</strong> (timing — beaconing is regular;
+humans are irregular), <strong>how much</strong> (bytes — exfil is large
+outbound), and <strong>to where</strong> (destination reputation and
+geography). Most network detections are combinations: "regular small
+callbacks to a newly-registered domain over 443" (beaconing C2); "one
+internal host opening SMB to 50 others in a minute" (lateral
+movement/worm); "huge outbound to a cloud-storage site at 2 a.m."
+(exfiltration). </p>
+<h2 id="26-network-devices-and-where-they-sit">2.6 Network devices and
+where they sit</h2>
+<table>
+<thead>
+<tr>
+<th>Device</th>
+<th>Layer</th>
+<th>Job</th>
+<th>Security role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hub</strong></td>
+<td>1</td>
+<td>Repeats bits to all ports (obsolete)</td>
+<td>None; broadcasts everything</td>
+</tr>
+<tr>
+<td><strong>Switch</strong></td>
+<td>2</td>
+<td>Forwards frames by MAC within a segment</td>
+<td>VLANs segment; port security; SPAN for monitoring</td>
+</tr>
+<tr>
+<td><strong>Router</strong></td>
+<td>3</td>
+<td>Forwards packets between networks by IP</td>
+<td>Access control lists; the boundary between subnets</td>
+</tr>
+<tr>
+<td><strong>Firewall</strong></td>
+<td>3–7</td>
+<td>Allows/blocks by rules</td>
+<td>The primary network control; stateful, sometimes app-aware
+(NGFW)</td>
+</tr>
+<tr>
+<td><strong>IDS/IPS</strong></td>
+<td>3–7</td>
+<td>Detects/blocks known attack patterns</td>
+<td>Signatures + anomaly; IPS blocks inline</td>
+</tr>
+<tr>
+<td><strong>Proxy</strong></td>
+<td>7</td>
+<td>Mediates web traffic</td>
+<td>Egress control, logging, URL filtering</td>
+</tr>
+<tr>
+<td><strong>Load balancer</strong></td>
+<td>4–7</td>
+<td>Spreads traffic across servers</td>
+<td>Availability; TLS termination</td>
+</tr>
+<tr>
+<td><strong>WAF</strong> (Web App Firewall)</td>
+<td>7</td>
+<td>Filters web attacks</td>
+<td>Blocks injection/XSS patterns</td>
+</tr>
+<tr>
+<td><strong>VPN concentrator</strong></td>
+<td>3</td>
+<td>Encrypted remote access</td>
+<td>Entry point; must have MFA</td>
+</tr>
+<tr>
+<td><strong>NAC</strong> (Network Access Control)</td>
+<td>2–3</td>
+<td>Checks device before granting access</td>
+<td>Keeps unknown/unhealthy devices off</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="segmentation--the-single-most-valuable-network-defence">Segmentation
+— the single most valuable network defence</h3>
+<p><strong>Segmentation</strong> divides the network into zones with
+controlled paths between them, so a compromise in one zone cannot freely
+reach another. A flat network (everything can talk to everything) means
+one infected laptop can reach the domain controller, the database and
+the factory. Segmented networks force the attacker through <strong>choke
+points</strong> you can monitor and block. You will meet segmentation
+everywhere: the classic <strong>DMZ</strong> (demilitarised zone) for
+internet-facing servers, <strong>VLANs</strong> for departments, and the
+<strong>Purdue model</strong> for OT (Part 6). When someone asks "how
+would you have limited that breach?", the answer is almost always
+<em>segmentation plus monitoring at the choke points</em>.</p>
+<p>
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<defs><marker id="n" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#143a5a"/></marker></defs>
+<rect width="720" height="250" fill="#fff"/>
+<rect x="20" y="20" width="120" height="46" rx="6" fill="#c0392b"/><text x="80" y="40" text-anchor="middle" fill="#fff" font-weight="900">Internet</text><text x="80" y="56" text-anchor="middle" fill="#fbe3df" font-size="8.5">untrusted</text>
+<rect x="180" y="14" width="360" height="58" rx="6" fill="#fff4dc" stroke="#e0b44a"/><text x="360" y="34" text-anchor="middle" fill="#7a5200" font-weight="900">DMZ
+(public-facing)</text><text x="360" y="52" text-anchor="middle" fill="#2b3a52">web
+server · mail gateway · VPN — reachable from internet, isolated from
+inside</text>
+<rect x="20" y="100" width="210" height="60" rx="6" fill="#eaf3fb" stroke="#7fb0d8"/><text x="125" y="122" text-anchor="middle" fill="#143a5a" font-weight="900">Corporate
+LAN</text><text x="125" y="140" text-anchor="middle" fill="#2b3a52">user
+VLANs, segmented</text>
+<rect x="255" y="100" width="210" height="60" rx="6" fill="#eefaf0" stroke="#7fc9a0"/><text x="360" y="122" text-anchor="middle" fill="#1d7a43" font-weight="900">Server
+/ data
+zone</text><text x="360" y="140" text-anchor="middle" fill="#2b3a52">AD,
+databases, apps</text>
+<rect x="490" y="100" width="210" height="60" rx="6" fill="#f4f0fa" stroke="#b3a0e0"/><text x="595" y="122" text-anchor="middle" fill="#5a3fa8" font-weight="900">OT
+/ factory
+zone</text><text x="595" y="140" text-anchor="middle" fill="#2b3a52">tightest
+control (Part 6)</text>
+<rect x="180" y="195" width="360" height="42" rx="6" fill="#0d1b2e"/><text x="360" y="214" text-anchor="middle" fill="#fff" font-weight="900">Firewalls
++ monitoring at every boundary (the choke
+points)</text><text x="360" y="229" text-anchor="middle" fill="#cfe0f7" font-size="8.5">every
+arrow crosses a firewall that logs and can block</text>
+<g stroke="#143a5a" stroke-width="1.8" fill="none">
+<line x1="140" y1="43" x2="178" y2="43" marker-end="url(#n)"/>
+<line x1="300" y1="72" x2="180" y2="99" marker-end="url(#n)"/>
+<line x1="360" y1="72" x2="360" y2="99" marker-end="url(#n)"/>
+<line x1="230" y1="130" x2="253" y2="130" marker-end="url(#n)"/>
+<line x1="465" y1="130" x2="488" y2="130" marker-end="url(#n)"/> </g>
+</svg></p>
+<div class="cap">Figure 2.1 — Segmentation: zones separated by firewalls, so a breach in one cannot roam freely. Monitor the choke points.</div>
+<h2 id="27-a-worked-network-read-bringing-it-together">2.7 A worked
+network read (bringing it together)</h2>
+<p>Maya sees an alert: <code>FIN-PC-07</code> is making a connection to
+<code>93.x.x.x:443</code> every 60 seconds, 400 bytes each time, to a
+domain registered three days ago. She walks the evidence:
+<strong>who</strong> — a finance PC (high value); <strong>what</strong>
+— HTTPS, so payload is hidden, but the metadata is loud;
+<strong>when/how often</strong> — every 60 seconds exactly (humans are
+never that regular → automation → <strong>beaconing</strong>);
+<strong>how much</strong> — small, steady (a check-in, not yet exfil);
+<strong>to where</strong> — a brand-new domain with poor reputation.
+Hypothesis: <strong>command-and-control beacon</strong>. She does not
+panic or pull the cable yet; she gathers the endpoint side (what process
+owns that connection?) to confirm, because the network told her
+<em>that</em> something is beaconing but the endpoint will tell her
+<em>what</em>. Network + endpoint together make the case. This is the
+loop from Chapter 1, on real evidence.</p>
+<p></p>
+<ul>
+<li><strong>TCP</strong> = reliable, handshake
+<strong>SYN→SYN-ACK→ACK</strong>; <strong>UDP</strong> = fast,
+connectionless.</li>
+<li>Devices by layer: <strong>switch (2), router (3), firewall (3–7),
+proxy/WAF (7)</strong>.</li>
+<li><strong>Segmentation + monitoring at choke points</strong> is the
+highest-value network defence; a <strong>flat network</strong> is a gift
+to attackers.</li>
+<li>Network evidence = <strong>who · what service · when/how often · how
+much · to where</strong>. <strong>Beaconing</strong> (regular callbacks)
+is the classic C2 tell.</li>
+<li><strong>DNS and HTTPS</strong> are the most-abused protocols because
+they are always allowed out. </li>
+</ul>
+<p></p>
+<p class="q">Q1. A user can reach websites by IP but not by name. Which layer and service is the likely fault?</p>
+<p class="a">Layer 7 name resolution — DNS. Routing (layer 3) works because the IP is reachable; only the name-to-IP step is broken. Check DNS settings and query a resolver with nslookup/dig.</p>
+<p class="q">Q2. Why does most command-and-control traffic use port 443?</p>
+<p class="a">Because outbound HTTPS is almost always allowed and the payload is encrypted, so it blends in. Defenders therefore rely on metadata — beaconing regularity, destination reputation, certificate/JA3 oddities — rather than reading the content.</p>
+<p class="q">Q3. What is segmentation and why does it matter after a breach?</p>
+<p class="a">Dividing the network into zones with controlled, monitored paths between them. After a breach it limits how far the attacker can move (blast radius) and forces them through choke points you can see and block, turning a company-wide incident into a contained one.</p>
+<p class="q">Q4. You see one internal host open SMB (445) to 40 other hosts in one minute. Benign or not, and why?</p>
+<p class="a">Almost certainly not benign — that pattern is lateral movement or a worm/ransomware spreading. A normal workstation talks SMB to a file server or two, not to 40 peers rapidly. Investigate the process on the source host and consider containing it.</p>

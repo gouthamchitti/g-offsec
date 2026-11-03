@@ -1,0 +1,169 @@
+<h1 id="chapter-18--cloud-mobile-ai-and-thin-client-security">Chapter 18
+— Cloud, Mobile, AI and Thin-Client Security</h1>
+<p> <strong>Beyond the perimeter.</strong> "NovaForge isn't
+just servers in a room any more," Dr. Fields tells Maya. "We're in the
+cloud, our people work off phones, and we've started using AI
+assistants. Each is a new attack surface with its own rules. A modern
+defender has to be fluent in all of them." </p>
+<h2 id="181-cloud-security">18.1 Cloud security</h2>
+<p>The <strong>cloud</strong> means running your systems on a provider's
+infrastructure (Amazon Web Services, Microsoft Azure, Google Cloud). The
+concepts you've learned still apply, but three things change: the
+<strong>shared responsibility model</strong>, the dominance of
+<strong>identity</strong>, and the power of
+<strong>configuration</strong>.</p>
+<ul>
+<li><strong>Shared responsibility:</strong> the provider secures the
+cloud <em>infrastructure</em>; <strong>you</strong> secure what you put
+<em>in</em> it — your data, configurations, identities and code. Most
+cloud breaches are the customer's misconfiguration, not the provider's
+failure.</li>
+<li><strong>Identity is the perimeter:</strong> there's no network edge
+to hide behind; <strong>who can do what</strong> (IAM — Identity and
+Access Management) is everything. A leaked access key or an
+over-privileged role is the cloud equivalent of domain admin.</li>
+<li><strong>Configuration is security:</strong> a single setting (a
+storage bucket set to "public") can expose millions of records.</li>
+</ul>
+<p></p>
+<h3
+id="s064--cloud-identity--misconfiguration-attacks-t1078004-t1580-t1526">S064
+— Cloud identity &amp; misconfiguration attacks (T1078.004, T1580,
+T1526)</h3>
+<p><strong>What it is.</strong> Attackers use <strong>leaked access
+keys</strong> (found in code, <code>.env</code> files, public repos),
+<strong>over-privileged roles</strong>, <strong>public storage
+buckets</strong>, <strong>SSRF-stolen metadata credentials</strong>
+(S061), or <strong>MFA-less admin accounts</strong> to access cloud
+resources — then enumerate and pivot using the cloud's own APIs.
+<strong>Impact.</strong> Data theft from storage, resource abuse
+(cryptomining), full account takeover. <strong>How it appears.</strong>
+<em>Cloud audit logs (CloudTrail / Azure Activity / GCP Audit):</em> API
+calls from new IPs/locations; mass enumeration
+(<code>ListBuckets</code>, <code>DescribeInstances</code>); privilege
+changes; new access keys or users; access from anonymous/unexpected
+principals; disabled logging. <strong>IOA/IOC.</strong> Root/admin API
+use, impossible-travel API calls, credential use from a new ASN, mass
+listing/enumeration, public-bucket access, logging disabled.  <strong>Cloud-native logging (CloudTrail etc.) shipped to the
+SIEM</strong>; alert on root use, new IAM users/keys, policy changes,
+disabled logging, mass enumeration, and anomalous geo/IP; cloud security
+posture tools flag public buckets and risky IAM. 
+Least-privilege IAM + no long-lived keys (use roles/short tokens);
+<strong>MFA on all admin/root</strong>; enforce <strong>IMDSv2</strong>;
+block public storage by policy; secrets in a vault, never in code;
+guardrails (SCPs/Azure Policy) and posture management; log everything
+centrally. Response: revoke keys/sessions, roll back changes, scope
+access. </p>
+<p><strong>Containers and Kubernetes</strong> add: image
+vulnerabilities, exposed dashboards/APIs, over-privileged pods, and
+<strong>container escape</strong>. Defend with minimal signed images,
+scanning, network policies, RBAC, and not running as root.</p>
+<h2 id="182-mobile-security">18.2 Mobile security</h2>
+<p>Phones are endpoints holding email, MFA and corporate data. The model
+differs: apps are <strong>sandboxed</strong>, and management is via
+<strong>MDM/MAM</strong> (Mobile Device/Application Management).</p>
+<ul>
+<li><strong>Threats:</strong> malicious/trojanised apps, phishing (SMS
+"smishing", malicious links), <strong>jailbreaking/rooting</strong>
+(removes the sandbox), fake apps, and spyware/<strong>mercenary
+spyware</strong> (e.g. zero-click implants like Pegasus targeting
+high-risk individuals).</li>
+<li><strong>Detection:</strong> MDM reports (jailbreak/root detection,
+non-compliant devices, sideloaded apps), mobile threat-defence apps, and
+identity logs (a phone signing in from an odd location).</li>
+<li><strong>Defence:</strong> MDM with compliance + conditional access
+(only healthy devices reach corporate data), app vetting/managed app
+stores, no sideloading, encryption + screen lock + remote wipe, keep OS
+patched, and separate work/personal data. For high-risk users, lockdown
+modes and awareness of targeted spyware.</li>
+</ul>
+<h2 id="183-ai-security-a-fast-growing-domain">18.3 AI security (a
+fast-growing domain)</h2>
+<p>As organisations adopt AI/large language models (LLMs), a new attack
+surface appears. <strong>OWASP publishes a Top 10 for LLM
+Applications</strong> — learn its headline risks:</p>
+<ul>
+<li><strong>Prompt injection</strong> — malicious instructions hidden in
+input (or in a web page/document the AI reads) that hijack the model's
+behaviour, exfiltrate data, or bypass guardrails. The #1 LLM risk.
+<strong>Indirect prompt injection</strong> (instructions buried in
+content the model retrieves) is especially sneaky.</li>
+<li><strong>Sensitive information disclosure</strong> — the model leaks
+training data, secrets, or other users' data.</li>
+<li><strong>Insecure output handling</strong> — trusting model output as
+safe (e.g. running generated code/commands) → injection into downstream
+systems.</li>
+<li><strong>Excessive agency / tool abuse</strong> — an AI agent with
+too many permissions taking harmful actions.</li>
+<li><strong>Training-data poisoning, model theft, supply-chain (bad
+model/plugins), denial-of-wallet</strong> (running up cost).</li>
+</ul>
+<p> Log and review <strong>prompts and outputs</strong>; watch
+for prompt-injection patterns and jailbreak attempts; monitor an AI
+agent's <strong>actions and tool calls</strong> (treat its permissions
+like any account); data-loss monitoring on what the AI can access and
+emit; anomaly detection on cost/usage.  Treat AI I/O as
+<strong>untrusted</strong>: validate/limit outputs, never auto-execute
+generated code/commands without checks, <strong>least privilege for AI
+agents</strong> (minimal tools/data), guardrails and input/output
+filtering, human-in-the-loop for sensitive actions, isolate retrieved
+content, and log every model call to the SIEM. This is exactly the
+"never trust input" principle from Chapter 17, applied to models.</p>
+<p> The AI mindset is the web mindset again: <strong>untrusted
+input reaching a powerful interpreter.</strong> With SQLi, input reached
+the database; with prompt injection, input reaches the model — which may
+have tools and data access. So the defences rhyme: separate instructions
+from data, least privilege for what the model can do, validate outputs,
+and log everything. If you understand injection, you already understand
+prompt injection. </p>
+<h2 id="184-thin-clients-vdi-and-remote-work">18.4 Thin clients, VDI and
+remote work</h2>
+<p><strong>Thin clients</strong> and <strong>Virtual Desktop
+Infrastructure (VDI)</strong> put the desktop on a server; the endpoint
+is just a screen. This is more secure in some ways (data stays central,
+easy to rebuild) but shifts the risk: the <strong>VDI
+host/broker</strong> and <strong>identity</strong> become the crown
+jewels, and a compromise of the golden image spreads to every session.
+Defend with hardened images, MFA on the broker, session isolation,
+monitoring of the VDI servers, and treating the broker as tier-0. Remote
+work generally leans on <strong>VPN + MFA</strong> or <strong>Zero Trust
+Network Access (ZTNA)</strong> — verify identity and device health per
+session rather than trusting a network location (Chapter 4).</p>
+<p></p>
+<ul>
+<li><strong>Cloud:</strong> shared responsibility (you own
+config/identity/data); <strong>identity is the perimeter</strong>; most
+breaches = <strong>misconfiguration + leaked keys +
+over-privilege</strong>. Defend with <strong>least-priv IAM, MFA, no
+long-lived keys, IMDSv2, no public buckets, central cloud logging
+(CloudTrail), guardrails.</strong></li>
+<li><strong>Mobile:</strong> sandboxed apps + <strong>MDM/MAM +
+conditional access</strong>; threats = malicious apps, smishing,
+jailbreak/root, spyware.</li>
+<li><strong>AI/LLM:</strong> new <strong>OWASP LLM Top 10</strong>; #1
+is <strong>prompt injection</strong> (incl. indirect). Treat AI I/O as
+untrusted, <strong>least privilege for agents</strong>, don't auto-run
+generated code, log every call. Same "never trust input" principle as
+web.</li>
+<li><strong>Thin client/VDI:</strong> the <strong>broker/image and
+identity</strong> become the crown jewels; VPN+MFA or
+<strong>ZTNA</strong> for remote access. </li>
+</ul>
+<p> A large share of cloud data exposures trace to
+<strong>public storage buckets</strong> and <strong>leaked access keys
+committed to code repositories</strong> — not sophisticated exploits,
+just misconfiguration and mishandled secrets. Automated bots scan public
+code and the internet for exactly these, sometimes within minutes of a
+key being pushed. The defensive lesson is unglamorous and decisive:
+<strong>secrets in vaults, least-privilege IAM, MFA, block public
+storage, and scan your own repos and cloud posture
+continuously.</strong> </p>
+<p></p>
+<p class="q">Q1. What is the cloud shared-responsibility model and why does it explain most cloud breaches?</p>
+<p class="a">The provider secures the underlying infrastructure; the customer secures their data, configurations, identities and code within it. Most breaches are customer-side misconfigurations (public buckets, over-privileged roles, leaked keys, no MFA), not provider failures — so the customer's IAM and configuration discipline is decisive.</p>
+<p class="q">Q2. Why is prompt injection compared to SQL injection?</p>
+<p class="a">Both are untrusted input reaching a powerful interpreter that mixes data and instructions: in SQLi, input becomes a database command; in prompt injection, input becomes instructions to a model that may have tools and data access. The defences rhyme: separate instructions from data, least privilege, validate outputs, and log everything.</p>
+<p class="q">Q3. In cloud audit logs, name three things that should raise an alert.</p>
+<p class="a">Root/admin API use, creation of new IAM users or access keys and policy changes, and anomalous access (impossible travel, new ASN) or mass enumeration — plus logging being disabled. Ship CloudTrail/Activity logs to the SIEM and alert on these.</p>
+<p class="q">Q4. What single control most reduces the risk of a leaked cloud access key, and what's the better long-term fix?</p>
+<p class="a">MFA and least-privilege limit the damage, but the better fix is to eliminate long-lived keys entirely — use short-lived tokens/roles and managed identities, keep any secrets in a vault, and scan repos so keys are never committed. A key that doesn't exist or expires in minutes can't be abused.</p>

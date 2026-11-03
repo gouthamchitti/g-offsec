@@ -1,0 +1,631 @@
+<h1 id="part-d--cloud-and-saas-part">Part D — Cloud and SaaS
+</h1>
+<p><span class="pn">Playbooks IR-28 to IR-33</span></p>
+<h2 id="ir-28--leaked-cloud-access-key--secret-pb">IR-28 · Leaked Cloud
+Access Key / Secret </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Cloud / Credentials | SEV-2 |
+T1552.001 · T1078.004 · T1580 | CLD + SOC2 | IR-04, IR-29, IR-30 |
+</p>
+<p> Disable the exposed key before it is abused, find out what it
+could and did access, and remove the root cause, which is usually a
+secret committed to code or left in a file. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secret-scanning / code host</td>
+<td>A cloud key or token detected in a public or internal
+repository</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Cloud provider</td>
+<td>"Your access key may be exposed" notification; unusual API usage or
+a billing spike</td>
+<td>High</td>
+</tr>
+<tr>
+<td>CSPM / audit</td>
+<td>API calls from an unexpected region or IP using a long-lived
+key</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The exposed key ID and where it was found</td>
+<td>Key disabled and rotated; the secret removed from source</td>
+</tr>
+<tr>
+<td>Cloud audit logs (CloudTrail / Activity Log / Audit Logs)</td>
+<td>A record of everything the key did</td>
+</tr>
+<tr>
+<td>The key's permissions (IAM policy)</td>
+<td>Least-privilege re-issue; secrets moved to a vault</td>
+</tr>
+</tbody>
+</table>
+<p> [Key/secret exposure detected]</p>
+<p>[Disable (deactivate) the key immediately]</p>
+<p>[Review audit logs: what did the key do, and from where?] [No
+malicious use: rotate, fix source, close]</p>
+<p>[Was anything created, accessed or exfiltrated?] [Recon only:
+rotate and monitor]</p>
+<p>[Scope the actions (new users, resources, data) · run
+IR-29/IR-30/IR-24]</p>
+<p>[Rotate the key · remove the secret from code/history · vault
+it]</p>
+<p>[Least-privilege the identity · add secret scanning · close]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the key ID, the identity it belongs to, its permissions,
+and where it was exposed</td>
+<td>CLD</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Deactivate the key immediately (do not delete yet, to keep the audit
+trail). Add a deny policy if abuse is active</td>
+<td>CLD</td>
+<td>Change log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Query cloud audit logs for every action by the key: source IPs,
+regions, services, and the calls made</td>
+<td>SOC2</td>
+<td>Action timeline</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Look for attacker actions: new IAM users/keys, changed policies,
+resources created (crypto-mining), data listed or downloaded</td>
+<td>SOC2</td>
+<td>Impact list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Reverse malicious changes (remove new users/keys, delete rogue
+resources). Rotate the key and any other secrets that were nearby</td>
+<td>CLD</td>
+<td>Remediation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove the secret from the code and from version-control history,
+then move it to a secrets manager</td>
+<td>APP</td>
+<td>Cleanup record</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Reduce the identity's permissions, prefer short-lived credentials or
+workload identity, and enable automated secret scanning in the
+pipeline</td>
+<td>CLD / APP</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the key created new IAM identities or keys → treat as
+<strong>account takeover</strong> (IR-29) because the attacker has built
+their own persistence.</li>
+<li>IF crypto-mining resources were spun up → shut them down, check the
+billing impact, and look for other abused keys.</li>
+<li>IF the key could read data stores → <strong>IR-24</strong> and
+LEG/PRV. </li>
+</ul>
+<p> <strong>Preserve:</strong> cloud audit logs for the key, the
+repository commit that exposed it, and billing/usage anomalies.<br />
+<strong>IOCs / IOAs:</strong> API calls from a new region or a hosting
+ASN;
+<code>CreateUser</code>/<code>CreateAccessKey</code>/<code>AttachUserPolicy</code>;
+<code>RunInstances</code> of large GPU types; <code>ListBuckets</code>
+then <code>GetObject</code> in bulk. </p>
+<p> TO: Developer &amp; team lead · FROM: Cloud Security<br />
+An access key belonging to [identity] was found exposed in [location]
+and has been disabled. Please do not re-enable it. We are reviewing what
+it accessed. You will need a new credential via [vault]; contact
+[contact]. Also confirm no other secrets are stored in that repository.
+</p>
+<p> <strong>Situation.</strong> Secret scanning finds an active
+cloud key in a public repository committed 6 days ago.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:00</td>
+<td>Key identified and its policy is broad</td>
+<td>Key deactivated immediately (steps 1–2)</td>
+</tr>
+<tr>
+<td>10:30</td>
+<td>Audit logs: the key was used from a hosting provider to list storage
+buckets</td>
+<td>Recon confirmed (steps 3–4)</td>
+</tr>
+<tr>
+<td>11:00</td>
+<td>One bucket with internal (non-personal) data was read</td>
+<td>Rotated, secret purged from history, vaulted (steps 5–6)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>The identity scoped down; secret scanning enforced pre-commit</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Key disabled and rotated, malicious actions reversed, secret removed
+from source, and scanning in place.</li>
+<li><strong>Metrics:</strong> time from exposure to disable, actions
+taken by the key, and whether data was accessed. </li>
+</ul>
+<h2 id="ir-29--cloud-account--tenant-takeover-iam-abuse-pb">IR-29 ·
+Cloud Account / Tenant Takeover (IAM Abuse) </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Cloud / Identity | SEV-1 | T1078.004 ·
+T1098.001 · T1484.002 · T1531 | IC + CLD + IAM | IR-16, IR-28, IR-32 |
+</p>
+<p> Regain control of the cloud account or subscription, remove
+the attacker's identities and persistence, and prevent them from locking
+you out or destroying resources. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloud security / CSPM</td>
+<td>Root/owner login anomaly; new admin identity; MFA disabled on a
+privileged user</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Audit logs</td>
+<td>Mass permission changes, new trust/federation, or resource
+deletion</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Billing</td>
+<td>A sudden large spend (mining, data egress)</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloud audit and sign-in logs; the IAM baseline</td>
+<td>The attacker's identities and persistence removed</td>
+</tr>
+<tr>
+<td>Break-glass access to the account</td>
+<td>Control regained; malicious resources removed</td>
+</tr>
+<tr>
+<td>Billing/usage data</td>
+<td>Hardened IAM (MFA, SCPs, conditional access)</td>
+</tr>
+</tbody>
+</table>
+<p> [Cloud account takeover indicators]</p>
+<p>[Declare SEV-1 · use break-glass access from a clean device]</p>
+<p>[Secure the root/owner: reset, enforce MFA, revoke sessions]</p>
+<p>[Enumerate attacker identities, keys, roles, federation and
+policies]</p>
+<p>[Is the attacker actively destroying or exfiltrating?] [No:
+methodically remove persistence]</p>
+<p>[Emergency: apply deny guardrails (SCP/Azure Policy) to freeze
+attacker actions]</p>
+<p>[Remove attacker identities and persistence · reverse
+changes]</p>
+<p>[Restore resources from backups · harden IAM · close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-1. Access the account through break-glass credentials
+from a known-clean device</td>
+<td>IC / CLD</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Secure the root/owner and privileged identities: reset passwords,
+enforce MFA, revoke active sessions and tokens</td>
+<td>IAM / CLD</td>
+<td>Revocation log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Enumerate what the attacker created or changed: IAM users, access
+keys, roles, federation/identity providers, and policy changes</td>
+<td>CLD</td>
+<td>Persistence inventory</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If the attacker is active, apply organisation-level guardrails (SCPs
+/ Azure Policy / org policies) to deny their actions across the
+account</td>
+<td>CLD</td>
+<td>Guardrail record</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove attacker identities, keys, roles and federation. Reverse
+policy and configuration changes</td>
+<td>CLD</td>
+<td>Remediation log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine the entry: a leaked key (IR-28), a phished admin (IR-10),
+or compromised federation (IR-32)</td>
+<td>SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Restore any deleted or altered resources from backups or
+infrastructure-as-code</td>
+<td>CLD</td>
+<td>Restore log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce MFA on all privileged and root accounts, remove long-lived
+keys, add SCP guardrails, and enable anomaly detection</td>
+<td>CLD</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF root/owner is compromised → this is the worst case: <strong>use
+provider support</strong> if you are locked out, and involve LEG.</li>
+<li>IF federation/SSO trust was altered → the attacker can re-enter as
+any user (IR-32).</li>
+<li>IF resources were destroyed → run IR-05/IR-44 recovery logic in
+parallel. </li>
+</ul>
+<p> <strong>Preserve:</strong> cloud audit logs (control-plane),
+sign-in logs, IAM change history, and billing records.<br />
+<strong>IOCs / IOAs:</strong> a new identity provider or trust;
+<code>CreateUser</code>/<code>CreateAccessKey</code> bursts; MFA removed
+from an admin; a new global admin; policy changes granting
+<code>*:*</code>. </p>
+<p> TO: Executive crisis team · FROM: IC · TLP:RED<br />
+Our [cloud provider] account has been taken over. We are regaining
+control using emergency access and removing the attacker's accounts.
+Some cloud services may be disrupted during recovery. We have applied
+guardrails to limit further damage. Provider support has been engaged.
+Next update: [time]. </p>
+<p> <strong>Situation.</strong> CSPM alerts that a new global
+administrator was created and MFA was removed from two admins.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>07:15</td>
+<td>Break-glass access confirms the rogue admin and disabled MFA</td>
+<td>SEV-1. Root secured (steps 1–2)</td>
+</tr>
+<tr>
+<td>07:40</td>
+<td>Enumeration: 2 rogue admins, a new app credential, an added
+federation</td>
+<td>Guardrails applied to freeze the attacker (step 4)</td>
+</tr>
+<tr>
+<td>09:00</td>
+<td>All attacker identities and the federation removed</td>
+<td>Step 5</td>
+</tr>
+<tr>
+<td>10:30</td>
+<td>Entry traced to a phished admin (IR-10)</td>
+<td>IAM hardened; long-lived keys removed</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Control regained, all attacker identities and persistence removed,
+resources restored, and IAM hardened.</li>
+<li><strong>Metrics:</strong> time to regain control, attacker
+identities created, and resources affected. </li>
+</ul>
+<h2 id="ir-30--exposed-cloud-storage--misconfiguration-pb">IR-30 ·
+Exposed Cloud Storage / Misconfiguration </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Cloud / Exposure | SEV-2 (SEV-1 if
+sensitive and accessed) | T1530 · T1580 · T1613 | CLD + SOC2 | IR-24,
+IR-26, IR-39 | </p>
+<p> Close the public exposure of a storage bucket, database or
+service, determine whether anyone accessed the data while it was
+exposed, and fix the misconfiguration class so it does not recur.
+</p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSPM</td>
+<td>A storage bucket, disk snapshot, or database set to public; overly
+permissive access</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Researcher / third party</td>
+<td>A responsible-disclosure report of exposed data</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Threat intel</td>
+<td>Your data offered for sale, traced to an open store</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The resource identifier and its access policy</td>
+<td>Exposure closed; access made private</td>
+</tr>
+<tr>
+<td>Access logs for the resource (if enabled)</td>
+<td>Assessment of who accessed it and when</td>
+</tr>
+<tr>
+<td>Data classification of the contents</td>
+<td>Notification decision; misconfiguration class fixed</td>
+</tr>
+</tbody>
+</table>
+<p> [Public/exposed cloud resource reported]</p>
+<p>[Confirm the exposure and the data classification]</p>
+<p>[Make it private immediately (remove public access)]</p>
+<p>[Are access logs available?] [No logs: assume potential access;
+assess conservatively]</p>
+<p>[Review logs: external access to the data while exposed?] [No
+external access: fix and close]</p>
+<p>[Engage LEG/PRV · quantify what was accessible/accessed]</p>
+<p>[Fix the misconfiguration class org-wide · guardrails · close]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the resource, its exposure (public read/write?), and what
+data it holds</td>
+<td>CLD</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Remove public access (block public access setting, fix ACL/policy).
+Preserve the current policy as evidence first</td>
+<td>CLD</td>
+<td>Change log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review access logs (if enabled) for external reads/writes during the
+exposure window</td>
+<td>SOC2</td>
+<td>Access finding</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine how long it was exposed (creation/change time to now) and
+classify the data</td>
+<td>CLD / data owner</td>
+<td>Exposure window</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If sensitive data was accessible, engage LEG/PRV and preserve
+evidence</td>
+<td>LEG / FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Fix the misconfiguration and search the whole estate for the same
+pattern (all buckets/snapshots/databases)</td>
+<td>CLD</td>
+<td>Org-wide fix</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add preventive guardrails (block-public-access org policy), enable
+access logging everywhere, and add CSPM alerts</td>
+<td>CLD</td>
+<td>Guardrail</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF logs are not enabled → you cannot prove non-access, so LEG may
+require a conservative (worst-case) assessment.</li>
+<li>IF the data is regulated and was accessible → <strong>treat as a
+potential breach</strong> and follow IR-39.</li>
+<li>IF the resource was publicly <em>writable</em> → check whether
+malicious content was placed there (e.g. for later serving). </li>
+</ul>
+<p> <strong>Preserve:</strong> the original access policy/ACL,
+resource access logs, the exposure timeline, and the disclosure report
+if any.<br />
+<strong>IOCs / IOAs:</strong> access from unknown external IPs; large
+<code>GetObject</code> volumes; listing followed by downloads; anonymous
+requests in the logs. </p>
+<p> TO: Legal &amp; Privacy · FROM: IC<br />
+A [storage resource] containing [data categories] was publicly
+accessible from approximately [date] to [date, when we closed it].
+Access logging was [enabled/not enabled]. [If enabled: we see external
+access from…]. We need an assessment of whether this is notifiable. The
+resource is now private. </p>
+<p> <strong>Situation.</strong> A security researcher reports an
+open storage bucket containing customer documents.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11:00</td>
+<td>Exposure confirmed; the bucket is public-read</td>
+<td>Made private after saving the policy as evidence (steps 1–2)</td>
+</tr>
+<tr>
+<td>12:00</td>
+<td>Access logs show reads only from the researcher's IP</td>
+<td>Low likelihood of wider access (step 3)</td>
+</tr>
+<tr>
+<td>13:00</td>
+<td>Data includes contracts with personal data</td>
+<td>LEG/PRV assess as low-risk but documented (step 5)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Org-wide block-public-access enforced; 3 other buckets fixed</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Exposure closed, access assessed, the misconfiguration class fixed
+org-wide, and guardrails enforced.</li>
+<li><strong>Metrics:</strong> exposure duration, whether external access
+occurred, and other resources fixed. </li>
+</ul>

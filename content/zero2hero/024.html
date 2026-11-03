@@ -1,0 +1,112 @@
+<h1 id="part-10--the-question-bank-part">Part 10 — The Question Bank
+</h1>
+<p><span class="pn">Test yourself — hundreds of questions across
+everything</span></p>
+<h1
+id="chapter-24--question-bank-part-1-foundations-to-credentials">Chapter
+24 — Question Bank, Part 1 (Foundations to Credentials)</h1>
+<p>Cover the answer, say yours aloud, then check. These reinforce the
+chapters in order. Answers are deliberately short — expand them in your
+own words.</p>
+<h2 id="foundations--mindset">Foundations &amp; mindset</h2>
+<p></p>
+<p class="q">Q1. What is the CIA triad?</p><p class="a">Confidentiality, Integrity, Availability — the three properties security protects. Ask which one any risk threatens.</p>
+<p class="q">Q2. Difference between a threat, a vulnerability and a risk?</p><p class="a">Threat = who/what could harm you; vulnerability = the weakness; risk = likelihood × impact of a threat exploiting a vulnerability.</p>
+<p class="q">Q3. Name the steps of the analysis loop.</p><p class="a">Observe → ask "is this normal?" → hypothesise → gather evidence → test → decide/act → learn.</p>
+<p class="q">Q4. Why are baselines essential?</p><p class="a">"Malicious" is usually "abnormal for this environment"; without knowing normal you can't spot abnormal.</p>
+<p class="q">Q5. What are the four pillars of a security program in time?</p><p class="a">Prevent, Detect, Respond, Recover — assume prevention will sometimes fail.</p>
+<p class="q">Q6. What does non-repudiation mean?</p><p class="a">You can't credibly deny an action because there's proof (logs, signatures).</p>
+<p class="q">Q7. What are the NIST CSF 2.0 functions?</p><p class="a">Govern, Identify, Protect, Detect, Respond, Recover.</p>
+<p class="q">Q8. Why think of attackers as people with goals, not magicians?</p><p class="a">Their behaviour is patterned (money/secrets/disruption), and patterns are detectable.</p>
+<p class="q">Q9. What is defense in depth?</p><p class="a">Multiple independent layers so one control's failure doesn't mean compromise.</p>
+<p class="q">Q10. Why is least privilege so important?</p><p class="a">It shrinks the blast radius of every compromise — the attacker inherits only what the account could do.</p>
+<h2 id="networking">Networking</h2>
+<p></p>
+<p class="q">Q11. List the OSI layers.</p><p class="a">Application, Presentation, Session, Transport, Network, Data Link, Physical (All People Seem To Need Data Processing).</p>
+<p class="q">Q12. MAC vs IP vs port?</p><p class="a">MAC = local hardware address (L2); IP = routable host address (L3); port = service on a host (L4).</p>
+<p class="q">Q13. What is the five-tuple?</p><p class="a">Source IP, source port, destination IP, destination port, protocol — the atom of network evidence.</p>
+<p class="q">Q14. TCP vs UDP?</p><p class="a">TCP is reliable/ordered with a handshake (SYN, SYN-ACK, ACK); UDP is fast and connectionless.</p>
+<p class="q">Q15. Which ports map to SMB, RDP, SSH, DNS, HTTPS, Kerberos?</p><p class="a">445, 3389, 22, 53, 443, 88.</p>
+<p class="q">Q16. Why is most C2 on port 443?</p><p class="a">Outbound HTTPS is almost always allowed and encrypted, so it blends in — defenders use metadata (beaconing, reputation).</p>
+<p class="q">Q17. What is segmentation and why does it matter?</p><p class="a">Dividing the network into zones with controlled, monitored paths; it limits an attacker's blast radius and forces them through choke points.</p>
+<p class="q">Q18. What's a DMZ?</p><p class="a">A buffer zone for internet-facing servers, isolated from the internal network.</p>
+<p class="q">Q19. One host opens SMB to 40 others in a minute — benign?</p><p class="a">No — that's lateral movement or worm/ransomware spread; investigate and consider containment.</p>
+<p class="q">Q20. User reaches sites by IP but not by name — which layer?</p><p class="a">DNS (application-layer name resolution); routing works, name resolution is broken.</p>
+<p class="q">Q21. Beaconing — what is it and why suspicious?</p><p class="a">Regular, periodic callbacks to one destination; humans are irregular, so metronomic traffic signals automation/C2.</p>
+<p class="q">Q22. Device by layer: switch, router, firewall?</p><p class="a">Switch = L2, router = L3, firewall = L3–7.</p>
+<h2 id="operating-systems">Operating systems</h2>
+<p></p>
+<p class="q">Q23. What are the three questions that triage most endpoint alerts?</p><p class="a">What's the process's parent, where does its file live, and what's its command line?</p>
+<p class="q">Q24. Why is Word spawning PowerShell alarming?</p><p class="a">Office doesn't normally launch script interpreters — it's the signature of a malicious document (phishing).</p>
+<p class="q">Q25. What is LSASS and why is it targeted?</p><p class="a">The Windows process holding credentials in memory; dumping it yields credentials for reuse.</p>
+<p class="q">Q26. Name three Windows persistence locations.</p><p class="a">Run keys/Startup, Scheduled Tasks (4698), Services (7045); also WMI subscriptions.</p>
+<p class="q">Q27. What is Active Directory and why is it a top target?</p><p class="a">The central Windows directory/authentication; owning it (Domain Admin/krbtgt) means owning the estate.</p>
+<p class="q">Q28. Kerberos vs NTLM?</p><p class="a">Kerberos = modern ticket-based auth; NTLM = legacy hash-based; both are abusable.</p>
+<p class="q">Q29. On Linux, where are users, hashes, and what's root's UID?</p><p class="a">/etc/passwd, /etc/shadow; root is UID 0 — a second UID-0 account is a backdoor.</p>
+<p class="q">Q30. Three Linux persistence spots?</p><p class="a">cron, systemd units/timers, and ~/.ssh/authorized_keys (a new key = backdoor); also shell profiles.</p>
+<p class="q">Q31. Common Linux privilege-escalation paths?</p><p class="a">SUID/SGID misconfig, over-permissive sudoers, dangerous capabilities, kernel exploits.</p>
+<p class="q">Q32. What does a missing ~/.bash_history suggest?</p><p class="a">Possible anti-forensics — an attacker clearing tracks.</p>
+<p class="q">Q33. What's the kernel vs user space distinction and why care?</p><p class="a">Kernel is the trusted core with full power; kernel drivers are prized by attackers (BYOVD) and by security tools.</p>
+<h2 id="information-security--cryptography">Information security &amp;
+cryptography</h2>
+<p></p>
+<p class="q">Q34. What is AAA?</p><p class="a">Authentication (who you are), Authorisation (what you may do), Accounting (what you did).</p>
+<p class="q">Q35. What is MFA and why does it matter?</p><p class="a">Multi-Factor Authentication — two+ different factors; it defeats stolen passwords (a password alone fails).</p>
+<p class="q">Q36. Three access-control principles?</p><p class="a">Least privilege, separation of duties, need to know (RBAC/ABAC implement them).</p>
+<p class="q">Q37. Crypto's three jobs?</p><p class="a">Encryption (confidentiality), hashing (integrity), signing (authenticity/non-repudiation).</p>
+<p class="q">Q38. Symmetric vs asymmetric encryption?</p><p class="a">Symmetric = one shared key, fast (AES); asymmetric = public/private key pair (RSA/ECC); TLS combines both.</p>
+<p class="q">Q39. What is hashing used for?</p><p class="a">Fixed-length one-way fingerprints — file integrity/checksums, password storage (salted), malware IOCs.</p>
+<p class="q">Q40. Why salt password hashes?</p><p class="a">Per-password random data makes identical passwords hash differently, defeating rainbow tables.</p>
+<p class="q">Q41. Which hashes are broken for security?</p><p class="a">MD5 and SHA-1 — recognising them is itself a finding; use SHA-256+ and slow hashes (bcrypt/argon2) for passwords.</p>
+<p class="q">Q42. What is PKI?</p><p class="a">Public Key Infrastructure — certificates binding public keys to identities, vouched for by CAs; underpins HTTPS and code signing.</p>
+<p class="q">Q43. "It's encrypted, so we're safe" — why wrong?</p><p class="a">Data is readable at the endpoints and in memory; attackers steal keys or abuse trust rather than breaking the cipher.</p>
+<p class="q">Q44. Why build an isolated lab?</p><p class="a">To watch attacks safely and legally on systems you own; isolation keeps it legal and contains risk.</p>
+<p class="q">Q45. The lab learning cycle?</p><p class="a">Baseline → simulate (benign) → observe → detect → defend.</p>
+<h2 id="telemetry-siem--edr">Telemetry, SIEM &amp; EDR</h2>
+<p></p>
+<p class="q">Q46. Three qualities that make telemetry useful?</p><p class="a">Coverage (it's on), retention (kept long enough), centralisation + integrity (shipped off-host, time-synced).</p>
+<p class="q">Q47. Windows Event IDs for successful/failed logon?</p><p class="a">4624 (success) and 4625 (failure).</p>
+<p class="q">Q48. Event ID for process creation? For log cleared?</p><p class="a">4688 (process creation, command line if enabled); 1102 (security log cleared — almost always malicious).</p>
+<p class="q">Q49. Logon types 3 and 10?</p><p class="a">3 = network (SMB — lateral movement); 10 = RDP (remote interactive).</p>
+<p class="q">Q50. What is Sysmon and one key event ID?</p><p class="a">Free Microsoft tool adding rich endpoint telemetry; e.g. Event ID 10 = process access (detects LSASS reads).</p>
+<p class="q">Q51. Sysmon IDs for network connection and DNS?</p><p class="a">3 (network connection) and 22 (DNS query), each tied to the owning process.</p>
+<p class="q">Q52. Key Linux auth log locations?</p><p class="a">/var/log/auth.log (Debian/Ubuntu) or /var/log/secure (RHEL); auditd for deep logging.</p>
+<p class="q">Q53. What's off by default that you must enable?</p><p class="a">Windows command-line logging (4688) and PowerShell script-block logging (4104); Linux auditd.</p>
+<p class="q">Q54. What does a SIEM do?</p><p class="a">Collects logs centrally, normalises, enriches, correlates, alerts, and lets you search/dashboard.</p>
+<p class="q">Q55. What does EDR add over a SIEM?</p><p class="a">Deep per-endpoint telemetry, on-host behavioural detection (works offline), fleet hunting, and response (isolate/kill).</p>
+<p class="q">Q56. IOC vs IOA?</p><p class="a">IOC = artefact (hash/IP/domain — easy to change); IOA = behaviour (hard to change).</p>
+<p class="q">Q57. What is the Pyramid of Pain's message?</p><p class="a">Detecting on behaviours/TTPs hurts the attacker most; hashes/IPs are trivial for them to change.</p>
+<p class="q">Q58. Five parts of a good detection rule?</p><p class="a">Behaviour, data source, logic, severity/response, false-positive notes.</p>
+<p class="q">Q59. Query languages for Splunk, Sentinel, QRadar?</p><p class="a">SPL, KQL, AQL.</p>
+<h2 id="recon-initial-access--execution">Recon, initial access &amp;
+execution</h2>
+<p></p>
+<p class="q">Q60. Top initial-access vectors?</p><p class="a">Phishing (attachment/link), exploiting exposed services, valid stolen accounts, brute/spray, USB, supply chain.</p>
+<p class="q">Q61. The classic phishing-execution detection?</p><p class="a">Office/Outlook spawning a script interpreter (winword→powershell), plus that child making network connections.</p>
+<p class="q">Q62. What are LOLBins and how do you detect abuse?</p><p class="a">Legitimate OS tools (certutil, mshta, rundll32, regsvr32) abused; detect the trusted binary with abnormal arguments/network, not the binary itself.</p>
+<p class="q">Q63. How does a credential-harvest phishing page bypass MFA?</p><p class="a">A reverse-proxy kit also steals the session token; defence is phishing-resistant MFA (FIDO2/passkeys).</p>
+<p class="q">Q64. Detecting password spraying?</p><p class="a">Many 4625 failures across many accounts from one source, then a 4624 success.</p>
+<p class="q">Q65. Why is USB a critical vector in OT?</p><p class="a">It crosses air gaps (Stuxnet); defend with Device Control (block/serial allow-list), disable autorun, scanning kiosks.</p>
+<p class="q">Q66. What is a supply-chain attack and why hard to catch?</p><p class="a">Compromise via a trusted vendor/update (SolarWinds); the malicious code is signed/legitimate, so watch behaviour not just signatures.</p>
+<p class="q">Q67. Detecting exploitation of a public-facing app?</p><p class="a">Service process spawning a shell, new files in web roots (web shells), outbound from an inbound-only server, vendor CVE IOCs.</p>
+<p class="q">Q68. What must you enable to detect malicious PowerShell?</p><p class="a">Script-block logging (4104) and command-line logging; then alert on encoded commands and download cradles.</p>
+<p class="q">Q69. Event IDs for scheduled task and service creation?</p><p class="a">4698 (task) and 7045 (service) — both execution and persistence.</p>
+<h2
+id="persistence-privilege-escalation-evasion--credentials">Persistence,
+privilege escalation, evasion &amp; credentials</h2>
+<p></p>
+<p class="q">Q70. Why is persistence a gift to defenders?</p><p class="a">Attackers must persist, and there are only a finite set of known locations to monitor.</p>
+<p class="q">Q71. What is BYOVD and why dangerous?</p><p class="a">Bring Your Own Vulnerable Driver — loading a signed-but-vulnerable driver for kernel access to disable the EDR; treat as a hands-on emergency.</p>
+<p class="q">Q72. WMI event subscription persistence — how to detect?</p><p class="a">Sysmon 19–21 and periodic enumeration of WMI subscriptions vs a baseline.</p>
+<p class="q">Q73. Windows privilege-escalation methods?</p><p class="a">UAC bypass, token abuse, service/registry misconfig, unpatched CVEs, BYOVD.</p>
+<p class="q">Q74. What does Event ID 1102 indicate and what do you do?</p><p class="a">Security log cleared — anti-forensics; rely on central copies and treat as a serious active intrusion.</p>
+<p class="q">Q75. "Our EDR sensor went quiet" — significance?</p><p class="a">Possible tampering/disabling before a major act; heartbeat silence is a high-priority alert.</p>
+<p class="q">Q76. The flagship credential-theft detection?</p><p class="a">Sysmon Event ID 10 where a non-security process accesses lsass.exe memory.</p>
+<p class="q">Q77. What is Mimikatz (defender's view)?</p><p class="a">A well-known credential-dumping/ticket-forging tool; recognise its behaviours (LSASS reads, ticket forging), and detect the behaviour, not just the tool.</p>
+<p class="q">Q78. Detecting Kerberoasting?</p><p class="a">Many 4769 service-ticket requests for many SPNs from one user, especially RC4; defend with gMSA + AES + long passwords.</p>
+<p class="q">Q79. What is DCSync and how to detect?</p><p class="a">An account with replication rights pulls password data from a DC; detect Event 4662 replication rights used by a non-DC — assume full domain compromise.</p>
+<p class="q">Q80. What is pass-the-hash and the key defence?</p><p class="a">Reusing a stolen NTLM hash to authenticate without the password; defend with LAPS (unique local admin passwords) and disabling NTLM where possible.</p>
+<p class="q">Q81. What is a Golden Ticket?</p><p class="a">A forged Kerberos TGT using the stolen krbtgt hash — near-total, durable domain access; recovery requires resetting krbtgt twice.</p>
+<p class="q">Q82. How does stealing browser cookies bypass MFA?</p><p class="a">The cookie is an already-authenticated session; replaying it skips re-authentication — so revoke sessions, not just reset passwords.</p>
+<p class="q">Q83. AS-REP roasting — root cause?</p><p class="a">Accounts with Kerberos pre-authentication disabled; require pre-auth and use strong passwords.</p>
+<p class="q">Q84. Why detect the credential *theft* and *reuse* rather than the offline cracking?</p><p class="a">Cracking (Hashcat/John) is invisible; you guard the ends — prevent/detect the theft and the anomalous reuse.</p>

@@ -1,0 +1,92 @@
+<h1 id="when-you-threat-model-before-during-and-after">When You
+Threat-Model: Before, During and After</h1>
+<p>One of the most common questions is <em>when</em> to threat-model.
+The honest answer is <strong>more than once</strong> — threat modeling
+is not a gate you pass through, it is an activity you repeat as a system
+is designed, built and run. This chapter sets out the "before, during
+and after" that every scenario in this book refers to.</p>
+<p> Think of a system's life in three broad phases and
+threat-model in all of them. <strong>Before</strong> it exists (design
+time), you model on paper to shape the architecture — this is where
+threat modeling pays back the most, because changing a diagram is free.
+<strong>During</strong> build and change, you keep the model in step
+with what is actually being built, and re-model whenever the design
+shifts. <strong>After</strong> it is live (in production), the model
+becomes the reference that guides monitoring, hunting, incident response
+and the next round of changes. </p>
+<h2 id="before--at-design-time-the-highest-leverage-moment">Before — at
+design time (the highest-leverage moment)</h2>
+<p> <strong>Before you build, threat-model the design.</strong>
+This is the cheapest and most valuable time. You have a proposed
+architecture but no code, so any weakness you find is fixed by editing a
+diagram, not by re-engineering a running system. Do it as soon as the
+architecture is taking shape — ideally in the same sprint as the design.
+Outputs: a diagram with trust zones, a prioritised threat list, and
+design decisions (e.g. "put the database in a private subnet",
+"authenticate service-to-service traffic") baked in from the start.
+Studies and long experience agree that fixing a security flaw in design
+is far cheaper than fixing it after release — this phase is where threat
+modeling earns its reputation. </p>
+<h2 id="during--build-change-and-each-iteration">During — build, change
+and each iteration</h2>
+<p> <strong>During build, keep the model honest.</strong> As the
+system is implemented, the real architecture drifts from the idealised
+design — a cache is added, a new integration appears, a service is
+split. Re-visit the model at these moments so it reflects reality, and
+<strong>re-model on every material design change</strong> (a new
+component, a new data flow, a new trust boundary, a new third party). In
+agile teams, a lightweight threat model per significant feature or epic
+keeps security continuous rather than a big-bang event. Outputs: updated
+diagrams, new threats and mitigations added to the backlog, and
+verification that earlier mitigations were actually built. </p>
+<h2 id="after--in-production-a-living-reference">After — in production
+(a living reference)</h2>
+<p> <strong>After go-live, the model is a living asset.</strong>
+It tells the SOC what normal looks like and where the crown jewels are
+(feeding monitoring and hunting — see the companion volumes), it gives
+incident responders an instant map of the system, and it is the baseline
+for the next change. Review it periodically and whenever new threat
+intelligence emerges that changes the picture (a newly weaponised
+technique against your stack). Outputs: a current, validated model;
+verified controls; and re-model triggers for the next cycle. A model
+that is never revisited slowly becomes a description of a system you no
+longer have. </p>
+<p>
+<svg viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9.5">
+<defs><marker id="l1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#17456e"/></marker></defs>
+<rect width="720" height="150" fill="#fff"/>
+<text x="360" y="19" text-anchor="middle" font-weight="900" font-size="12" fill="#0c1f38">Threat-model
+across the whole life of the system</text>
+<g font-weight="800" fill="#fff" text-anchor="middle">
+<rect x="30" y="46" width="180" height="56" rx="6" fill="#2f7fbf"/><text x="120" y="68">BEFORE</text><text x="120" y="83" font-weight="400" font-size="8" fill="#dceaf7">design
+on
+paper</text><text x="120" y="95" font-weight="400" font-size="7.3" fill="#dceaf7">shape
+the architecture</text>
+<rect x="255" y="46" width="180" height="56" rx="6" fill="#1565a8"/><text x="345" y="68">DURING</text><text x="345" y="83" font-weight="400" font-size="8" fill="#dceaf7">build
+&amp; each
+change</text><text x="345" y="95" font-weight="400" font-size="7.3" fill="#dceaf7">keep
+the model honest</text>
+<rect x="480" y="46" width="210" height="56" rx="6" fill="#1f7a45"/><text x="585" y="68">AFTER</text><text x="585" y="83" font-weight="400" font-size="8" fill="#dff6e8">in
+production</text><text x="585" y="95" font-weight="400" font-size="7.3" fill="#dff6e8">living
+reference for SOC/IR</text> </g>
+<g stroke="#17456e" stroke-width="1.6"><line x1="210" y1="74" x2="253" y2="74" marker-end="url(#l1)"/><line x1="435" y1="74" x2="478" y2="74" marker-end="url(#l1)"/></g>
+<path d="M585,104 L585,132 L120,132 L120,104" fill="none" stroke="#17456e" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#l1)"/>
+<text x="360" y="128" text-anchor="middle" font-size="8" fill="#17456e">production
+insight and change feed back into the next design cycle</text>
+</svg></p>
+<div class="cap">Figure 1.1: The before/during/after loop — each scenario ends with its own version of this.</div>
+<h2 id="threat-modeling-an-existing-system">Threat-modeling an
+<em>existing</em> system</h2>
+<p>Much real work is modeling systems that already exist and were never
+modeled. The approach is the same four questions, with two adjustments:
+first, <strong>reverse-engineer the diagram</strong> from reality
+(architecture docs, network diagrams, config, and conversations with the
+people who run it) rather than from a design; second, expect to find
+issues that are expensive to fix, so <strong>prioritise
+ruthlessly</strong> and feed the results into a remediation roadmap
+rather than a design change. Every scenario in this book works both ways
+— as a design-time model and as a lens on an existing system.</p>
+<p> The single most important scheduling rule: <strong>model
+before you build, and re-model whenever the design changes.</strong>
+Everything else — the technique, the tool, the diagram style — is
+secondary to doing it early and keeping it current. </p>

@@ -1,0 +1,114 @@
+<h1 id="chapter-25--question-bank-part-2-movement-to-leadership">Chapter
+25 — Question Bank, Part 2 (Movement to Leadership)</h1>
+<h2 id="discovery--lateral-movement">Discovery &amp; lateral
+movement</h2>
+<p></p>
+<p class="q">Q85. Why is discovery a good early detection point?</p><p class="a">It's noisy — a compromised account suddenly runs bursts of discovery commands (whoami, systeminfo, net group) unlike a normal user.</p>
+<p class="q">Q86. What is BloodHound/SharpHound?</p><p class="a">Tools that map Active Directory attack paths to Domain Admin; defenders detect their heavy LDAP/session enumeration and use them to close paths.</p>
+<p class="q">Q87. Why is lateral movement a rich detection zone?</p><p class="a">Every technique authenticates to a remote host, and authentications are logged (4624 types 3/10, 7045).</p>
+<p class="q">Q88. The PsExec detection pattern?</p><p class="a">A type-3 (network) logon followed by Event 7045 (service created) on the target, running as SYSTEM.</p>
+<p class="q">Q89. Detecting RDP lateral movement?</p><p class="a">Type-10 logons that break the normal user↔host pattern; one account RDPing to many hosts; off-hours RDP.</p>
+<p class="q">Q90. Three controls that limit lateral movement regardless of technique?</p><p class="a">Segmentation (break east-west), LAPS (unique local admin), tiered admin (privileged accounts never touch low-trust hosts).</p>
+<p class="q">Q91. WMI/WinRM remote execution — how detected?</p><p class="a">WmiPrvSE spawning processes; WinRM (5985/5986) sessions from unexpected sources; correlate with type-3 logons.</p>
+<p class="q">Q92. Why do ransomware crews spend days moving laterally first?</p><p class="a">To reach domain admin and every host before deploying the encryptor fleet-wide — which is why detection here buys the most time.</p>
+<h2 id="command--control-exfiltration-impact-network-attacks">Command
+&amp; control, exfiltration, impact, network attacks</h2>
+<p></p>
+<p class="q">Q93. What makes C2 detectable even when encrypted?</p><p class="a">Its rhythm and metadata — regular beaconing to a rare/new destination, consistent small check-ins, odd TLS fingerprints.</p>
+<p class="q">Q94. Tells of DNS tunnelling?</p><p class="a">High query volume to one domain, long/high-entropy subdomains, unusual record types (TXT/NULL).</p>
+<p class="q">Q95. Name three C2 frameworks to recognise.</p><p class="a">Cobalt Strike, Sliver, Metasploit (Meterpreter).</p>
+<p class="q">Q96. What is data staging and why act fast on it?</p><p class="a">Collecting/archiving files before exfiltration — often the last clear warning before data leaves.</p>
+<p class="q">Q97. How do you detect exfiltration?</p><p class="a">Bytes-out anomalies vs baseline, transfers to cloud storage/rare hosts (often off-hours), tools like rclone; use DLP + egress control.</p>
+<p class="q">Q98. What is double-extortion ransomware and the detection opportunity?</p><p class="a">Exfiltrate first, then encrypt; the exfil stage is a chance to catch it before any encryption.</p>
+<p class="q">Q99. Three pre-encryption ransomware alarms?</p><p class="a">Large exfil, security tools disabled, and shadow-copy/backup deletion (vssadmin delete shadows).</p>
+<p class="q">Q100. The single most reliable ransomware defence?</p><p class="a">Tested, offline/immutable backups with separate credentials.</p>
+<p class="q">Q101. Difference between ransomware and a wiper?</p><p class="a">Ransomware encrypts for payment (recoverable if you have backups); a wiper destroys data outright (NotPetya) — no decryption.</p>
+<p class="q">Q102. What is ARP spoofing and one control?</p><p class="a">Forged ARP replies put the attacker on-path to intercept LAN traffic; Dynamic ARP Inspection (with DHCP snooping) neutralises it.</p>
+<p class="q">Q103. What is a rogue DHCP / DNS poisoning attack and defence?</p><p class="a">Handing out a malicious gateway/DNS to redirect victims; DHCP snooping and controlled resolvers defend.</p>
+<p class="q">Q104. Why might a DDoS be a distraction?</p><p class="a">It consumes the SOC's attention while a quieter intrusion happens elsewhere — keep watching other systems.</p>
+<p class="q">Q105. Evil twin attack?</p><p class="a">A rogue Wi-Fi AP mimicking a real one to intercept traffic; defend with WPA3/802.1X and rogue-AP detection.</p>
+<h2 id="wireshark-tools-linux--troubleshooting">Wireshark, tools, Linux
+&amp; troubleshooting</h2>
+<p></p>
+<p class="q">Q106. What is Wireshark and is it an attack tool?</p><p class="a">A read-only protocol analyser for inspecting packets; it analyses, it doesn't attack — capture only where authorised.</p>
+<p class="q">Q107. Capture filter vs display filter?</p><p class="a">Capture filter (BPF) limits what's recorded; display filter (Wireshark syntax) limits what's shown during analysis.</p>
+<p class="q">Q108. How do you find a C2 beacon in Wireshark?</p><p class="a">Statistics→Conversations to find a long, low-volume flow to one external IP; check time deltas/I-O for regular intervals; judge destination + TLS cert; then pivot to the endpoint for the process.</p>
+<p class="q">Q109. Wireshark filter for SYN scans?</p><p class="a">tcp.flags.syn==1 && tcp.flags.ack==0 (many destination ports from one source).</p>
+<p class="q">Q110. What is Nmap and its network fingerprint?</p><p class="a">A scanner (hosts/ports/services/OS); fingerprint = one source touching many ports/hosts rapidly, lone SYNs.</p>
+<p class="q">Q111. How do you defend against Hashcat/John cracking stolen hashes?</p><p class="a">Guard the ends: prevent/detect the theft and reuse, make hashes uncrackable (long random passwords, slow salted hashing, gMSA+AES), require MFA.</p>
+<p class="q">Q112. Why detect behaviour, not tool names like Impacket/CrackMapExec?</p><p class="a">Many tools produce the same behaviour (e.g. type-3 logon + 7045); behavioural detection catches them all and future ones.</p>
+<p class="q">Q113. What is Kali Linux, and a better lab choice for learning detection?</p><p class="a">A distro bundling offensive tools; for defence, Security Onion (Zeek+Suricata+Elastic) lets you watch and detect attacks.</p>
+<p class="q">Q114. Highest-yield troubleshooting question?</p><p class="a">"What changed?" — systems that worked yesterday usually break because of a change.</p>
+<p class="q">Q115. The troubleshooting method in order?</p><p class="a">Define+scope → what changed? → split (bisect) → test layers bottom-up → confirm root cause → fix+verify → document.</p>
+<p class="q">Q116. Boring causes to check first?</p><p class="a">Disk full, expired certificate, DNS, firewall change, expired credential, service not started.</p>
+<p class="q">Q117. First Linux commands on a suspicious host?</p><p class="a">last/lastb/w (who), ps aux + ss -tulpen (running/listening), crontab/systemctl/authorized_keys (persistence), find -mtime -1 (changes), bash_history/journalctl (actions).</p>
+<p class="q">Q118. Which command finds SUID escalation candidates?</p><p class="a">find / -perm -4000 -type f 2>/dev/null.</p>
+<p class="q">Q119. How is troubleshooting the same as incident response?</p><p class="a">Same method: define, ask what changed, split, test with the right data, confirm root cause, fix/contain, verify, document.</p>
+<h2 id="web-cloud-mobile-ai">Web, cloud, mobile, AI</h2>
+<p></p>
+<p class="q">Q120. The one question behind SQLi, XSS, command injection and SSRF?</p><p class="a">"Where did untrusted input go, and was it treated as data or as code/instructions?"</p>
+<p class="q">Q121. What actually fixes SQL injection?</p><p class="a">Parameterised queries/prepared statements (data can't become code) plus least-privilege DB accounts; a WAF is only defence-in-depth.</p>
+<p class="q">Q122. What fixes XSS?</p><p class="a">Context-aware output encoding, Content-Security-Policy, HttpOnly cookies, auto-escaping frameworks.</p>
+<p class="q">Q123. What is IDOR / broken access control and the fix?</p><p class="a">Reaching others' data by changing an ID; fix = enforce authorisation server-side on every request, deny by default.</p>
+<p class="q">Q124. What is SSRF and a key defence?</p><p class="a">Tricking the server into fetching a URL (e.g. cloud metadata); defend by blocking metadata/IMDSv2 and allow-listing egress.</p>
+<p class="q">Q125. Name four OWASP Top 10 categories.</p><p class="a">Broken Access Control (A01), Injection (A03), Authentication failures (A07), SSRF (A10) — among others.</p>
+<p class="q">Q126. What is Burp Suite (defender's view)?</p><p class="a">An intercepting proxy for authorised web testing; recognise its fuzzing fingerprints and use it to fix your own apps.</p>
+<p class="q">Q127. Why does an SBOM matter (Log4Shell lesson)?</p><p class="a">You must know where a vulnerable component runs to patch and hunt; an inventory turns "where are we vulnerable?" into a query.</p>
+<p class="q">Q128. Cloud shared-responsibility model?</p><p class="a">Provider secures the infrastructure; customer secures data, config, identity, code — most breaches are customer misconfiguration.</p>
+<p class="q">Q129. Why is identity "the perimeter" in cloud?</p><p class="a">There's no network edge; IAM (who can do what) is everything — a leaked key or over-privileged role is like domain admin.</p>
+<p class="q">Q130. Three cloud audit-log alerts?</p><p class="a">Root/admin API use, new IAM users/keys or policy changes, anomalous access/mass enumeration or logging disabled.</p>
+<p class="q">Q131. Why is prompt injection like SQL injection?</p><p class="a">Untrusted input reaches a powerful interpreter mixing data and instructions; defences rhyme — separate instructions from data, least privilege, validate outputs, log.</p>
+<p class="q">Q132. Two AI-agent defences?</p><p class="a">Least privilege for the agent's tools/data and never auto-executing generated code/commands without checks (human-in-the-loop).</p>
+<p class="q">Q133. Mobile: what enforces that only healthy devices reach corporate data?</p><p class="a">MDM/MAM compliance plus conditional access.</p>
+<p class="q">Q134. Thin-client/VDI: what becomes the crown jewel?</p><p class="a">The VDI broker/golden image and identity — a compromise there spreads to every session.</p>
+<h2 id="ot--ics">OT / ICS</h2>
+<p></p>
+<p class="q">Q135. OT security priority order and why?</p><p class="a">Safety → Availability → Integrity → Confidentiality — because OT controls physical processes that can hurt people or stop production.</p>
+<p class="q">Q136. Why never auto-contain a Level 2 host?</p><p class="a">Isolating an HMI mid-process can be unsafe or halt production; operations own process decisions, not security.</p>
+<p class="q">Q137. Where do agents go in the Purdue model?</p><p class="a">L2/L3/DMZ/IT; not on L0/L1 (PLCs/field devices) — those are network-monitored.</p>
+<p class="q">Q138. How do attackers usually reach OT?</p><p class="a">Through compromised IT, remote access, or USB media.</p>
+<p class="q">Q139. Top OT defence?</p><p class="a">Segmentation with a strong Industrial DMZ — one controlled, monitored IT/OT crossing.</p>
+<p class="q">Q140. How detect unauthorised PLC logic changes safely?</p><p class="a">Passive OT network monitoring (never active-scan PLCs) for program downloads/mode changes, alert on changes without a change record, compare running logic to a known-good backup.</p>
+<p class="q">Q141. Name the core OT standard and its key concepts.</p><p class="a">IEC 62443 — zones and conduits, security levels SL1–4.</p>
+<p class="q">Q142. What did Stuxnet and Triton teach?</p><p class="a">Cyber attacks can cause physical harm; USB control, segmentation, and integrity of control logic (and safety systems) are essential.</p>
+<h2 id="grc--compliance">GRC &amp; compliance</h2>
+<p></p>
+<p class="q">Q143. What does GRC stand for?</p><p class="a">Governance, Risk and Compliance.</p>
+<p class="q">Q144. Four ways to treat a risk?</p><p class="a">Mitigate, Transfer, Accept, Avoid.</p>
+<p class="q">Q145. ISO 27001 vs NIST CSF?</p><p class="a">ISO 27001 = certifiable ISMS standard; NIST CSF = a framework of functions (Govern/Identify/Protect/Detect/Respond/Recover).</p>
+<p class="q">Q146. PCI DSS, HIPAA, GDPR — what each protects?</p><p class="a">PCI DSS = card data; HIPAA = US health information; GDPR = EU personal data (72-hour breach notification).</p>
+<p class="q">Q147. What is an audit checking?</p><p class="a">That controls exist and are effective (design and operating effectiveness) against a standard — evidence is everything.</p>
+<p class="q">Q148. "Designed but not operating effectively" — meaning?</p><p class="a">The control exists on paper but nobody actually runs it, so it provides no protection.</p>
+<p class="q">Q149. Five audit-checklist essentials?</p><p class="a">Asset inventory, access control + reviews, MFA, patching/vuln management, logging/monitoring (plus tested backups, tested IR, segmentation).</p>
+<p class="q">Q150. Why should technical staff care about GRC?</p><p class="a">It explains why controls exist, justifies logging/evidence retention, and maps technical work to legal/business obligations.</p>
+<h2 id="disciplines-intel-modeling-maturity-leadership">Disciplines,
+intel, modeling, maturity, leadership</h2>
+<p></p>
+<p class="q">Q151. How prioritise 1,000 "critical" vulnerabilities?</p><p class="a">By real-world risk: KEV (actively exploited) first, then EPSS, exposure and asset criticality — not CVSS alone.</p>
+<p class="q">Q152. Why contain before eradicate?</p><p class="a">Stop the spread and limit damage while you investigate — "stop the bleeding" buys time.</p>
+<p class="q">Q153. The PICERL phases?</p><p class="a">Preparation, Identification, Containment, Eradication, Recovery, Lessons learned.</p>
+<p class="q">Q154. Order of volatility for evidence?</p><p class="a">Memory → running processes/connections → disk → logs/backups; preserve with chain of custody.</p>
+<p class="q">Q155. What is threat hunting and its real output?</p><p class="a">Proactive, hypothesis-driven searching assuming breach; the payoff is a new durable detection and measured ATT&CK coverage.</p>
+<p class="q">Q156. Three depths of malware analysis?</p><p class="a">Triage/sandbox + reputation, static (without running), dynamic (in an isolated lab); goal = extract behaviour + IOCs.</p>
+<p class="q">Q157. Three levels of threat intelligence?</p><p class="a">Strategic (leadership), operational (actor TTPs), tactical (IOCs/TTPs into tools).</p>
+<p class="q">Q158. Best source of threat intel?</p><p class="a">Often your own incidents; plus CISA/CERT advisories and sector ISACs.</p>
+<p class="q">Q159. What is the Diamond Model?</p><p class="a">Analysing an intrusion via four linked points — adversary, capability, infrastructure, victim — pivoting on one to find others.</p>
+<p class="q">Q160. What are STIX/TAXII and MISP?</p><p class="a">A standard for describing/sharing intel (STIX/TAXII) and an open threat-intel platform (MISP).</p>
+<p class="q">Q161. What does STRIDE stand for?</p><p class="a">Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.</p>
+<p class="q">Q162. When is threat modeling cheapest and most powerful?</p><p class="a">Early — on a whiteboard before a system is built; ask where untrusted input crosses trust boundaries.</p>
+<p class="q">Q163. Defense in depth vs defence in breadth?</p><p class="a">Depth = layered controls so one failure isn't fatal; breadth = covering all attack surfaces (endpoint/network/cloud/identity/people).</p>
+<p class="q">Q164. What do maturity models measure?</p><p class="a">Capability stages (e.g. Initial→Repeatable→Defined→Managed→Optimising) to self-assess and plan improvement.</p>
+<p class="q">Q165. What is Zero Trust in one sentence?</p><p class="a">Never trust, always verify — every access checked on identity, device health and context, least privilege, micro-segmented, assuming breach.</p>
+<p class="q">Q166. How to answer "secure this company from scratch"?</p><p class="a">Reason by risk and layers: inventory, MFA + least privilege, patch, segment, log to SIEM, EDR everywhere, offline backups, then detect/respond — fundamentals over shiny tools.</p>
+<p class="q">Q167. What does an Incident Commander do (and not do)?</p><p class="a">Coordinates facts, priority, containment trade-offs, owners, comms and the regulatory clock; does not do keyboard work.</p>
+<p class="q">Q168. What is a tabletop exercise and how measured?</p><p class="a">A discussion-based incident rehearsal with injects; measured by the gaps/action items it surfaces — "fail on paper."</p>
+<p class="q">Q169. Two temptations an Incident Commander must resist?</p><p class="a">Acting on rumour (demand evidence) and analysis paralysis (sometimes contain before fully understanding).</p>
+<p class="q">Q170. Best first role for a fresher and why?</p><p class="a">SOC analyst (L1/L2) — you see the widest range of alerts, tools and incidents, the ideal foundation.</p>
+<p class="q">Q171. The two non-technical skills that let analysts rise?</p><p class="a">Clear communication (explain to non-experts) and calm judgment under pressure.</p>
+<p class="q">Q172. The one ethical rule underpinning the whole field?</p><p class="a">Only act on systems you own or are authorised (in writing) to test/defend — reputation and legality are your career.</p>
+<p> <strong>You've reached the end.</strong> If you can answer
+these questions, reason through the analysis loop, read a packet, triage
+an endpoint alert, name where evidence lives, and explain how you'd
+detect and defend each attack — you are no longer a beginner. Build the
+lab, work the scenarios, start in a SOC, keep learning, stay ethical,
+and one day you'll be the one running the war room. Good luck. </p>

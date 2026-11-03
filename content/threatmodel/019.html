@@ -1,0 +1,644 @@
+<h1 id="part-g--identity-and-access-scenarios-part">Part G — Identity
+and Access Scenarios </h1>
+<p><span class="pn">Scenarios SC-25 to SC-28</span></p>
+<h2 id="sc-25--enterprise-sso--identity-provider-pb">SC-25 · Enterprise
+SSO / Identity Provider </h2>
+<p> <strong>OneLogin-Corp</strong> is the company's identity
+provider and single sign-on: staff authenticate once with MFA and access
+dozens of federated applications (SaaS and internal). Everything trusts
+it. <strong>What's at stake:</strong> the IdP is the root of trust for
+the whole organisation — compromise it, and an attacker can impersonate
+anyone, anywhere. It deserves the strongest controls in the estate.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Identity (SSO/IdP)
+| IdP + MFA + federated apps (SAML/OIDC) | STRIDE + attack tree |
+Identities, tokens, signing keys | SC-18, SC-20, SC-29 | </p>
+<p>
+<svg viewBox="0 0 710 185" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="185" fill="#fff"/>
+<defs><marker id="i25" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="82" height="140" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="49" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Users</text>
+<rect x="100" y="26" width="200" height="140" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="200" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Identity
+provider (root of trust)</text>
+<rect x="320" y="26" width="200" height="140" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="420" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Federated
+applications</text>
+<rect x="540" y="26" width="162" height="140" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="621" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">IdP
+admin (tier 0)</text>
+<rect x="16" y="88" width="66" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="105" text-anchor="middle" font-size="7">Staff</text>
+<circle cx="160" cy="88" r="22" fill="#fff" stroke="#f5a623"/><text x="160" y="86" text-anchor="middle" font-size="6.5" fill="#7a3d00">Auth</text><text x="160" y="95" text-anchor="middle" font-size="6" fill="#7a3d00">/MFA</text>
+<rect x="118" y="128" width="164" height="24" rx="3" fill="#fff" stroke="#f5a623"/><text x="200" y="144" text-anchor="middle" font-size="7" fill="#7a3d00">Token
+signing keys · federation</text>
+<rect x="336" y="60" width="80" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="376" y="75" text-anchor="middle" font-size="6.5">SaaS
+apps</text>
+<rect x="424" y="60" width="88" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="468" y="75" text-anchor="middle" font-size="6.5">Internal
+apps</text>
+<rect x="336" y="120" width="176" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="424" y="135" text-anchor="middle" font-size="6.5">Conditional
+access / policies</text>
+<rect x="556" y="90" width="130" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="621" y="107" text-anchor="middle" font-size="7">PIM/JIT
+admin + monitoring</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#i25)">
+<line x1="82" y1="101" x2="136" y2="93"/><line x1="182" y1="82" x2="334" y2="70"/><line x1="182" y1="90" x2="422" y2="70"/><line x1="540" y1="103" x2="284" y2="140" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-25: Enterprise IdP — the root of trust; its signing keys, federation and admin plane are the crown jewels.</div>
+<p> The IdP is <strong>tier-0</strong> — protect it above
+everything. The <strong>admin plane</strong> is separated and locked
+down with PIM/JIT, phishing-resistant MFA and monitoring, because
+IdP-admin compromise is catastrophic. <strong>Token-signing
+keys</strong> are protected (HSM where possible) and their changes
+alerted, since a stolen key means forged tokens for any user (golden
+SAML). <strong>Federation trusts and OAuth app consents</strong> are
+restricted and change-alerted. Conditional-access policies gate every
+federated app. This scenario is the design-time counterpart to IR-32.
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: identities, tokens,
+signing keys, the admin plane. In scope: user↔︎IdP, IdP↔︎apps
+(federation), key management, admin.</li>
+<li><span class="ph p2">Model</span> Draw the IdP, federation, signing
+keys and admin plane; mark it all as tier-0.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element; attack tree
+for "impersonate any user"; abuse cases for federation/consent
+changes.</li>
+<li><span class="ph p4">Rate</span> Admin compromise and key/token
+forgery are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Phishing-resistant MFA, PIM/JIT
+admin, key protection, restricted federation/consent, conditional
+access.</li>
+<li><span class="ph p6">Validate</span> Alerts on key/federation/consent
+changes; independent review; re-model on new federations. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Phishing / AiTM token theft bypassing MFA</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>Phishing-resistant MFA (FIDO2); conditional access; token
+binding</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Token forgery (golden SAML / key theft)</td>
+<td>S/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Protect/rotate signing keys (HSM); alert on key changes</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IdP admin compromise</td>
+<td>E</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>PIM/JIT, phishing-resistant MFA, monitoring, break-glass</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Rogue federation / trust added</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Restrict + alert on federation/trust changes; approval</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Malicious OAuth app consent</td>
+<td>E/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Restrict user consent to verified publishers; admin-consent
+workflow</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Weak session/token lifetime &amp; revocation</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Short lifetimes; revoke on risk; continuous evaluation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Directory enumeration / data disclosure</td>
+<td>I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Limit enumeration; monitor bulk reads</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Impersonate any user (OR)</strong> — 1. Steal
+IdP-admin access (OR): phish admin + AiTM · exploit weak admin MFA. 2.
+Forge tokens (AND): steal/abuse signing key AND craft assertions. 3. Add
+rogue federation/trust (OR). 4. Consent a malicious app with broad scope
+(OR). </p>
+<p> <strong>Grouped controls.</strong> <em>Auth:</em>
+phishing-resistant MFA, conditional access, short/revocable tokens.
+<em>Keys:</em> HSM-protected signing keys, rotation, change alerts.
+<em>Admin:</em> PIM/JIT, strong MFA, monitoring, break-glass.
+<em>Federation/consent:</em> restrict and alert on trust and app-consent
+changes. Ties directly to IR-32 (response). Map to identity-security
+best practice. </p>
+<p> <strong>Before:</strong> design the IdP as tier-0 with
+phishing-resistant MFA, PIM, key protection and restricted federation.
+<strong>During:</strong> re-model each new federation/app integration;
+verify alerts on key/trust/consent changes. <strong>After:</strong>
+monitor admin actions, sign-in risk, and federation/key/consent changes
+(feeds IR-32); periodic independent review. </p>
+<p> Over-invest here relative to everything else — the IdP's
+compromise undoes every downstream control. Residual risk: a compromised
+IdP admin or stolen signing key is catastrophic, so those two paths get
+the strongest controls and monitoring. Hybrid/on-prem federation servers
+extend the boundary (SC-29). </p>
+<h2 id="sc-26--customer-identity-ciam-pb">SC-26 · Customer Identity
+(CIAM) </h2>
+<p> <strong>IDGate</strong> is the customer identity platform
+for a consumer service: millions of end users register, log in
+(password, social, passwordless), reset credentials and manage profiles,
+feeding all the customer-facing apps. <strong>What's at stake:</strong>
+mass account takeover, bulk personal data exposure, and abuse at scale
+(fake accounts, credential stuffing) — CIAM combines identity risk with
+internet-scale exposure. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Identity (CIAM) |
+CIAM platform + social/passwordless + profile store | STRIDE + LINDDUN |
+Customer identities, PII | SC-01, SC-25, SC-08 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="i26" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="86" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="51" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Customers</text>
+<rect x="104" y="26" width="140" height="135" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="174" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Edge
+/ DMZ</text>
+<rect x="254" y="26" width="180" height="135" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="344" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">CIAM
+platform</text>
+<rect x="444" y="26" width="160" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="524" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Profile
+/ identity store</text>
+<rect x="614" y="26" width="88" height="135" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="658" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Social
+IdPs</text>
+<rect x="16" y="88" width="72" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="52" y="105" text-anchor="middle" font-size="7">End
+users</text>
+<rect x="112" y="86" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="174" y="103" text-anchor="middle" fill="#7a3d00">WAF
++ bot mgmt</text>
+<circle cx="310" cy="82" r="20" fill="#fff" stroke="#f5a623"/><text x="310" y="85" text-anchor="middle" font-size="6" fill="#7a3d00">Auth/MFA</text>
+<circle cx="384" cy="130" r="18" fill="#fff" stroke="#f5a623"/><text x="384" y="133" text-anchor="middle" font-size="6" fill="#7a3d00">Reset</text>
+<line x1="460" y1="80" x2="590" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="460" y1="100" x2="590" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="524" y="95" text-anchor="middle" fill="#1d7a43">customer
+PII</text>
+<rect x="620" y="86" width="76" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="658" y="103" text-anchor="middle" font-size="6.5">Google/Apple</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#i26)">
+<line x1="88" y1="101" x2="110" y2="99"/><line x1="236" y1="99" x2="290" y2="86"/><line x1="330" y1="82" x2="458" y2="84"/><line x1="330" y1="84" x2="618" y2="95" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-26: CIAM — internet-scale customer identity with bot management at the edge and social federation.</div>
+<p> CIAM is internet-facing at scale, so the <strong>edge (WAF +
+bot management)</strong> is a primary control against credential
+stuffing and fake-account abuse. The CIAM platform holds authentication
+and reset flows; the <strong>profile/identity store</strong> with
+customer PII is in a private zone with strict access and encryption.
+Social IdPs are external trust boundaries (validate their tokens).
+LINDDUN applies given large-scale PII. This is the customer-facing
+sibling of SC-25. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: customer identities
+and PII at scale. STRIDE + LINDDUN; abuse cases for stuffing/fake
+accounts.</li>
+<li><span class="ph p2">Model</span> Draw edge, CIAM flows
+(login/reset/social) and the PII store; mark boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per flow (login, reset,
+registration, social); LINDDUN for PII; abuse at scale.</li>
+<li><span class="ph p4">Rate</span> Mass ATO, credential stuffing and
+PII disclosure rate high.</li>
+<li><span class="ph p5">Mitigate</span> MFA/passwordless,
+breached-password checks, bot management, secure reset, encryption,
+minimisation.</li>
+<li><span class="ph p6">Validate</span> Test reset/registration flows
+and anti-abuse; re-model on new login methods. </li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Credential stuffing / mass ATO</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>Breached-password screening, MFA/passwordless, bot management, rate
+limits</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Account-recovery / reset abuse</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Secure reset (random, single-use, short-lived tokens); no user
+enumeration</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Customer PII disclosure</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encryption, minimisation, strict store access, scoped logging</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Fake/bot account creation</td>
+<td>S</td>
+<td>High</td>
+<td>Medium</td>
+<td>Anti-automation, verification, abuse analytics</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Social-login token abuse / misvalidation</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Validate social tokens correctly; account-linking safeguards</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Privacy: linkability/excessive data (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Minimise, consent, purpose limitation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Enumeration of accounts</td>
+<td>I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Generic responses; rate limiting</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>ATO defence:</em>
+breached-password screening, MFA/passwordless, bot management, rate
+limiting — the core at scale. <em>Recovery:</em> secure, non-enumerable
+reset. <em>Data/privacy:</em> encryption, minimisation, consent
+(LINDDUN). <em>Social:</em> correct token validation and safe account
+linking. <em>Abuse:</em> anti-automation and analytics. Map to CIAM best
+practice and OWASP ASVS. </p>
+<p> <strong>Before:</strong> design MFA/passwordless,
+breached-password checks, bot management and secure reset in.
+<strong>During:</strong> re-model each new login method (social,
+passwordless) and reset flow; test anti-abuse. <strong>After:</strong>
+monitor stuffing, ATO and fake-account patterns (feeds IR-15/IR-46);
+re-model as methods evolve. </p>
+<p> Internet scale makes automated abuse (stuffing, fake
+accounts) constant — edge/bot controls are as important as
+authentication itself. Residual risk: social-login and account-linking
+flows are subtle and easy to get wrong; minimise stored PII to limit
+breach impact. </p>
+<h2 id="sc-27--privileged-access-management-pam-pb">SC-27 · Privileged
+Access Management (PAM) </h2>
+<p> <strong>VaultGuard</strong> is the privileged-access
+platform: it stores admin/service credentials, brokers privileged
+sessions to critical systems, rotates secrets, and records what admins
+do. <strong>What's at stake:</strong> PAM concentrates the keys to the
+kingdom — if it is compromised, so is everything it protects; it is a
+tier-0 system whose own security must exceed that of the systems it
+guards. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Identity (PAM) |
+Vault + session broker + secret rotation | STRIDE + attack tree |
+Privileged credentials, sessions | SC-25, SC-29, SC-24 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="i27" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="96" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="56" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Admins</text>
+<rect x="114" y="26" width="190" height="135" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="209" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">PAM
+(tier 0)</text>
+<rect x="324" y="26" width="140" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="394" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Vault
+(secrets)</text>
+<rect x="484" y="26" width="218" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="593" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Target
+systems (servers, DBs, network)</text>
+<rect x="16" y="88" width="82" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="57" y="105" text-anchor="middle" font-size="7">Admins
+(MFA)</text>
+<circle cx="170" cy="82" r="20" fill="#fff" stroke="#f5a623"/><text x="170" y="85" text-anchor="middle" font-size="6" fill="#7a3d00">Broker</text>
+<rect x="128" y="126" width="162" height="24" rx="3" fill="#fff" stroke="#f5a623"/><text x="209" y="142" text-anchor="middle" font-size="7" fill="#7a3d00">Session
+recording · rotation</text>
+<line x1="340" y1="80" x2="450" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="340" y1="100" x2="450" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="394" y="95" text-anchor="middle" fill="#1d7a43">encrypted
+vault</text>
+<rect x="500" y="66" width="86" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="543" y="81" text-anchor="middle" font-size="6.5">Servers</text>
+<rect x="596" y="66" width="94" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="643" y="81" text-anchor="middle" font-size="6.5">Databases</text>
+<rect x="500" y="120" width="182" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="591" y="135" text-anchor="middle" font-size="6.5">Network
+/ cloud consoles</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#i27)">
+<line x1="98" y1="101" x2="148" y2="90"/><line x1="190" y1="82" x2="322" y2="86"/><line x1="192" y1="88" x2="498" y2="78"/></g>
+<text x="360" y="172" text-anchor="middle" font-size="7" fill="#4a5a6e">Admins
+never hold target credentials directly — PAM brokers sessions, rotates
+secrets and records everything.</text> </svg></p>
+<div class="cap">Figure SC-27: PAM — a tier-0 broker between admins and critical systems; the vault is the crown jewel.</div>
+<p> PAM is <strong>tier-0</strong>: admins authenticate to it
+(strong MFA) and it <strong>brokers</strong> access to targets so admins
+never handle raw credentials; secrets live in an <strong>encrypted
+vault</strong>, are <strong>rotated</strong> automatically, and every
+privileged session is <strong>recorded</strong>. PAM itself must be more
+protected than anything it guards — isolated network, hardened, minimal
+access, break-glass procedures. It is the enforcement point for the
+admin-tiering that scenarios like SC-29 rely on. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: the vault, the
+broker, session integrity. In scope: admin↔︎PAM, vault, PAM↔︎targets,
+rotation.</li>
+<li><span class="ph p2">Model</span> Draw admins, broker, vault and
+targets; mark PAM as tier-0.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE; attack tree for
+"extract secrets / bypass the broker"; abuse cases for break-glass and
+rotation.</li>
+<li><span class="ph p4">Rate</span> Vault compromise and broker bypass
+are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Strong MFA, vault
+encryption/HSM, session recording, least privilege, break-glass
+controls, monitoring.</li>
+<li><span class="ph p6">Validate</span> Verify secrets can't be
+extracted or the broker bypassed; re-model on new targets. </li>
+</ol>
+<h3 id="top-threats-stride-1">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Vault/secret extraction</td>
+<td>I/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Encryption/HSM, strict access, no bulk export, monitoring</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Broker bypass (direct access to targets)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Targets accept privileged access only via PAM; block direct
+paths</td>
+</tr>
+<tr>
+<td>3</td>
+<td>PAM admin compromise</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Strongest MFA, minimal admins, break-glass, monitoring</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Session-recording tampering / evasion</td>
+<td>T/R</td>
+<td>Low</td>
+<td>High</td>
+<td>Tamper-evident recording; separate storage</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Rotation failure / stale credentials</td>
+<td>T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Reliable rotation; alert on failures</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Break-glass abuse</td>
+<td>E</td>
+<td>Low</td>
+<td>High</td>
+<td>Tightly controlled, alerted, time-limited break-glass</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Insider misuse of privileged sessions</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least privilege, session recording, approval workflows</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Obtain privileged access to targets
+(OR)</strong> — 1. Extract from the vault (AND): compromise PAM AND
+defeat encryption/HSM. 2. Bypass the broker (OR): a target with a direct
+admin path outside PAM. 3. Compromise a PAM admin (OR). 4. Abuse
+break-glass (OR). </p>
+<p> <strong>Grouped controls.</strong> <em>Vault:</em>
+encryption/HSM, strict least access, no bulk export. <em>Brokering:</em>
+targets accept privileged access only via PAM; eliminate direct admin
+paths. <em>Admin:</em> strongest MFA, minimal admins, controlled
+break-glass, monitoring. <em>Assurance:</em> tamper-evident session
+recording, reliable rotation with alerts, approval workflows. Enforces
+admin-tiering for SC-29. Map to identity/PAM best practice. </p>
+<p> <strong>Before:</strong> design PAM as tier-0, with
+brokering, vault encryption, rotation and recording; ensure targets
+block non-PAM privileged paths. <strong>During:</strong> onboard each
+target through PAM and remove its direct admin path; re-model new
+targets. <strong>After:</strong> monitor PAM access and session
+recordings; alert on break-glass and rotation failures; periodic review.
+</p>
+<p> PAM must be more secure than what it protects — its
+compromise is org-wide. Residual risk: the biggest practical gap is
+<em>targets that still allow direct privileged access outside PAM</em>,
+defeating the whole model — hunt for and close those paths. Insider
+misuse needs recording plus least privilege and approvals. </p>
+<h2 id="sc-28--b2b--external-federation-and-guest-access-pb">SC-28 · B2B
+/ External Federation and Guest Access </h2>
+<p> <strong>PartnerBridge</strong> lets external partners and
+contractors access selected internal applications using their
+<em>own</em> organisations' identities (federation) or as managed guest
+accounts. <strong>What's at stake:</strong> you are extending trust to
+identities you don't control — a compromise at a partner, or an
+over-broad guest, becomes your problem, and stale external access
+accumulates silently. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Identity
+(B2B/guest) | External federation + guest accounts + app access | STRIDE
+| Internal apps/data reachable by externals | SC-25, SC-12, SC-33 |
+</p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="i28" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="150" height="130" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="83" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Partners
+(own IdPs)</text>
+<rect x="178" y="26" width="180" height="130" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="268" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Our
+IdP (federation/guest)</text>
+<rect x="378" y="26" width="150" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="453" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Shared
+apps</text>
+<rect x="548" y="26" width="154" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="625" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Internal
+data (restricted)</text>
+<rect x="20" y="86" width="126" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="83" y="103" text-anchor="middle" font-size="7">Partner
+users / contractors</text>
+<circle cx="240" cy="82" r="20" fill="#fff" stroke="#f5a623"/><text x="240" y="85" text-anchor="middle" font-size="6" fill="#7a3d00">Federation</text>
+<rect x="196" y="122" width="144" height="22" rx="3" fill="#fff" stroke="#f5a623"/><text x="268" y="137" text-anchor="middle" font-size="6.5">Guest
+accounts · access reviews</text>
+<rect x="392" y="80" width="122" height="26" rx="3" fill="#fff" stroke="#1565a8"/><text x="453" y="97" text-anchor="middle" font-size="7">Collaboration
+apps</text>
+<line x1="564" y1="82" x2="690" y2="82" stroke="#1f7a45" stroke-width="1.2"/><line x1="564" y1="100" x2="690" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="625" y="95" text-anchor="middle" fill="#1d7a43">only
+what's shared</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#i28)">
+<line x1="146" y1="99" x2="218" y2="90"/><line x1="260" y1="82" x2="390" y2="88"/><line x1="514" y1="90" x2="562" y2="88"/></g>
+</svg></p>
+<div class="cap">Figure SC-28: External federation/guests — trust extended to identities you don't control; least access and reviews are key.</div>
+<p> External identities are a distinct, lower-trust class.
+<strong>Federated partners</strong> authenticate at their own IdP (you
+trust the assertion but not the account lifecycle) and
+<strong>guests</strong> are managed accounts in your directory — both
+get <strong>least-privilege access to only the specific shared
+apps/data</strong>, never broad internal access. Conditional access can
+require compliant devices/MFA for externals. Crucially, external access
+has a <strong>lifecycle</strong>: expiry and periodic access reviews
+prevent stale partner/guest access from accumulating. This is the
+identity-side complement to SC-12 and SC-33. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: internal apps/data
+reachable by externals. In scope: partner federation, guest accounts,
+app access, lifecycle.</li>
+<li><span class="ph p2">Model</span> Draw external identities,
+federation/guest, shared apps and restricted internal data; mark the
+external-trust boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE: partner-compromise
+blast radius, over-broad guest access, stale access, federation
+misconfig.</li>
+<li><span class="ph p4">Rate</span> Partner compromise reaching internal
+data and stale over-access rate high.</li>
+<li><span class="ph p5">Mitigate</span> Least privilege, conditional
+access for externals, expiry, access reviews, fast revocation.</li>
+<li><span class="ph p6">Validate</span> Verify externals reach only
+what's shared; test revocation (IR-17/IR-43); re-model on new partners.
+</li>
+</ol>
+<h3 id="top-threats-stride-2">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Compromised partner identity → internal access</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least privilege to shared resources only; conditional access;
+monitor externals</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Over-broad guest access</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Minimal scope, access reviews, deny-by-default</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Stale external access (never revoked)</td>
+<td>E</td>
+<td>High</td>
+<td>Medium</td>
+<td>Expiry, periodic reviews, automated offboarding</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Federation misconfiguration (trust too broad)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Scope federation carefully; restrict claims/roles</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Guest abuse (data exfil from shared apps)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Restrict downloads/sharing for externals; DLP; monitor</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Consent/app abuse by external identities</td>
+<td>E</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Restrict external consent; monitor</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak external authentication</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Require MFA for external access; conditional access</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Least access:</em>
+externals reach only specific shared apps/data, deny-by-default.
+<em>Conditional access:</em> MFA/compliant-device requirements for
+externals. <em>Lifecycle:</em> expiry, periodic access reviews,
+automated offboarding (kills stale access). <em>Data:</em> restrict
+external download/sharing, DLP. <em>Monitoring &amp; revocation:</em>
+watch external activity; revoke fast on partner compromise
+(IR-17/IR-43). Map to identity governance best practice. </p>
+<p> <strong>Before:</strong> design external access as
+least-privilege with expiry and reviews from the start; scope federation
+narrowly. <strong>During:</strong> re-model each new partner/federation;
+verify externals can't reach beyond shared resources.
+<strong>After:</strong> run periodic access reviews, monitor external
+activity, and offboard promptly (feeds IR-17/IR-43/IR-44). </p>
+<p> You don't control external identities' security or
+lifecycle — assume a partner may be compromised and limit what any
+external can reach. Residual risk: stale guest/partner access is a
+pervasive, quiet problem — automate expiry and reviews rather than
+relying on manual cleanup. </p>

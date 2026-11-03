@@ -1,0 +1,233 @@
+<h1 id="chapter-13--impact-and-networkon-path-attacks">Chapter 13 —
+Impact, and Network/On-Path Attacks</h1>
+<p> <strong>The climax.</strong> On the last night of the
+exercise, Sam triggers his simulated payload on a test segment — a
+harmless flag file, not real ransomware. "In a real attack this is where
+the factory stops," he says quietly. "And there's a whole other class of
+attacks that never needs to touch a server — attacks on the <em>network
+itself</em>, sitting between two machines and lying to both. Let's
+finish with the loud ones and the sneaky ones." </p>
+<h2 id="131-impact--the-attackers-goal-realised">13.1 Impact — the
+attacker's goal realised</h2>
+<p>Impact is where the attacker finally hurts the business: encrypt for
+ransom, destroy, or disrupt. By here, prevention has failed several
+times — but the impact stage still has detectable behaviours, and fast
+response limits the damage.</p>
+<p></p>
+<h3 id="s049--ransomware-data-encrypted-for-impact-t1486">S049 —
+Ransomware: data encrypted for impact (T1486)</h3>
+<p><strong>What it is.</strong> Malware encrypts files across hosts and
+demands payment; modern crews <strong>exfiltrate first</strong> (double
+extortion, S048) then encrypt, and often first <strong>delete
+backups/shadow copies</strong> (S050) and <strong>disable security
+tools</strong> (S027). <strong>Impact.</strong> Availability catastrophe
+— the factory stops, systems are unusable; plus confidentiality (leak)
+and financial/legal fallout. <strong>How it appears.</strong>
+<em>Windows/Linux:</em> <strong>mass file modification</strong> —
+thousands of files renamed/rewritten with a new extension in minutes
+(Sysmon 11); ransom notes dropped in every folder; shadow-copy deletion
+(<code>vssadmin delete shadows</code>) beforehand; the encryptor pushed
+via PsExec/WMI (S039/S040). <em>Network:</em> the push over SMB; the
+earlier exfil. <strong>IOA/IOC.</strong> High-rate file renames/writes
+with a common new extension; ransom-note filenames;
+<code>vssadmin</code>/<code>wbadmin</code>/<code>bcdedit</code>
+recovery-inhibiting commands; the encryptor hash. 
+Behavioural: <strong>mass-file-change rate</strong> rules (EDR/Sysmon
+11); <strong>recovery-inhibition commands</strong> (S050) as an early,
+pre-encryption alert; the disabling of security tools (S027) minutes
+before; the exfil (S048) hours before. The whole chain gives many
+earlier catches than the encryption itself. 
+<strong>Offline/immutable backups</strong> tested for restore (the true
+ransomware defence); segmentation to stop fleet-wide push; EDR with
+rollback; least privilege and tiered admin; MFA. Response: isolate
+affected hosts and segments, disable the account used to deploy,
+preserve evidence, restore from clean backups, do <strong>not</strong>
+rely on paying; involve leadership/legal/regulators; run the full IR
+plan (Part 8). </p>
+<p></p>
+<h3 id="s050--inhibit-recovery-delete-shadow-copies--backups-t1490">S050
+— Inhibit recovery: delete shadow copies &amp; backups (T1490)</h3>
+<p><strong>What it is.</strong> Deleting Volume Shadow Copies, backups
+and disabling recovery so victims can't restore without paying — almost
+always the immediate precursor to encryption. <strong>Impact.</strong>
+Removes your safety net; turns a recoverable event into a crisis.
+<strong>How it appears.</strong> <em>Windows:</em>
+<code>vssadmin delete shadows /all</code>,
+<code>wmic shadowcopy delete</code>,
+<code>wbadmin delete catalog</code>,
+<code>bcdedit /set {default} recoveryenabled no</code>.
+<strong>IOA/IOC.</strong> These exact recovery-inhibiting commands
+(4688/Sysmon 1).  High-priority rule on <strong>any of
+those commands</strong> — legitimate use is rare and this is a golden
+<strong>pre-encryption</strong> alarm giving you minutes to contain.  Protect and isolate backups (immutable, offline, separate
+credentials); alert and respond instantly on recovery-inhibition.
+Response: treat as ransomware in progress — contain immediately. </p>
+<p></p>
+<h3 id="s051--wipers-and-destruction-t1485-t1561">S051 — Wipers and
+destruction (T1485, T1561)</h3>
+<p><strong>What it is.</strong> Malware that destroys data or disk
+structures outright (no ransom), sometimes disguised as ransomware. Used
+in sabotage (NotPetya, Shamoon, Ukrainian wipers).
+<strong>Impact.</strong> Pure availability/integrity destruction; can be
+estate-wide and irreversible. <strong>How it appears.</strong>
+<em>Windows/Linux:</em> mass overwrite/deletion; master boot record/disk
+wiping; systems failing to boot fleet-wide. <strong>IOA/IOC.</strong>
+Disk-wiping behaviour; boot failures; destruction without ransom demand.
+ Same behavioural signals as ransomware (mass file/disk
+operations) plus boot-sector tampering; the earlier chain (delivery,
+spread) is your real chance.  Offline backups,
+segmentation, tiered admin, rapid isolation, tested recovery/rebuild.
+Response: contain hard and fast, rebuild from known-good, expect no
+decryption path. </p>
+<p></p>
+<h3 id="s052--denial-of-service--ddos-t1498-t1499">S052 — Denial of
+Service / DDoS (T1498, T1499)</h3>
+<p><strong>What it is.</strong> Overwhelming a service or network with
+traffic (Distributed DoS from many sources) or exhausting resources so
+legitimate users can't connect. <strong>Impact.</strong> Availability
+loss for internet-facing services; sometimes a smokescreen for another
+attack. <strong>How it appears.</strong> <em>Network:</em> massive
+inbound traffic spikes from many sources; SYN floods (half-open
+connections); application-layer floods (many expensive requests);
+service latency/timeouts. <strong>IOA/IOC.</strong> Traffic volume far
+above baseline; many sources; SYN flood patterns; resource exhaustion.
+ Traffic-volume monitoring vs baseline; flow analysis;
+upstream/ISP and CDN/DDoS-protection dashboards; watch for a DoS used as
+a <strong>distraction</strong> while you're busy. 
+DDoS-protection service/CDN; rate-limiting; scalable/redundant
+architecture; upstream scrubbing; an incident plan with the ISP.
+Response: engage DDoS protection, filter, and <strong>keep watching
+other systems</strong> for the real attack behind the smoke. </p>
+<p></p>
+<h3 id="s053--defacement--data-manipulation-t1491-t1565">S053 —
+Defacement &amp; data manipulation (T1491, T1565)</h3>
+<p><strong>What it is.</strong> Altering public content (website
+defacement) or, more dangerously, <strong>quietly changing data</strong>
+(financial records, batch records, sensor values) — an integrity attack.
+<strong>Impact.</strong> Reputation (defacement) or serious integrity
+harm (manipulated records, wrong product, fraud). <strong>How it
+appears.</strong> <em>Web/app/DB:</em> unexpected content changes;
+direct database modification outside the application; audit-trail gaps;
+values that don't reconcile. <strong>IOA/IOC.</strong> Unauthorised
+content/DB changes; audit-log gaps; reconciliation mismatches.  File-integrity monitoring on web content; database audit for
+direct/out-of-app changes; reconciliation and audit-trail-gap alerts
+(crucial in regulated/OT settings).  Integrity controls,
+access control, audit trails, backups, code/content signing. Response:
+restore from known-good, determine scope of altered data, assess
+downstream harm. </p>
+<h2 id="132-network--on-path-attacks--lying-between-two-machines">13.2
+Network / on-path attacks — lying between two machines</h2>
+<p>A distinct class: instead of compromising a host, the attacker
+manipulates the <strong>network</strong> to intercept or redirect
+traffic. Common on local segments and hostile Wi-Fi.</p>
+<p></p>
+<h3
+id="s054--arp-spoofing--on-path-man-in-the-middle-t1557002-t1557">S054 —
+ARP spoofing / on-path (man-in-the-middle) (T1557.002, T1557)</h3>
+<p><strong>What it is.</strong> On a local network, the attacker sends
+forged <strong>ARP</strong> (Address Resolution Protocol) replies so
+other hosts send their traffic to the attacker instead of the real
+gateway — the attacker sits <strong>on-path</strong> and can read/alter
+traffic. <strong>Impact.</strong> Interception of credentials and data
+(confidentiality/integrity) on the local segment; enables downgrade and
+injection. <strong>How it appears.</strong> <em>Network:</em> one MAC
+address suddenly claiming to be the gateway/another host;
+<strong>multiple IPs mapping to one MAC</strong>; ARP tables changing;
+duplicate-IP warnings. <strong>IOA/IOC.</strong> ARP anomalies
+(gratuitous ARP floods, MAC/IP inconsistencies); a host seeing traffic
+it shouldn't.  Switch/network monitoring for <strong>ARP
+anomalies</strong>; <strong>Dynamic ARP Inspection</strong> on switches;
+NDR; alerts on MAC/IP mapping changes for the gateway. 
+<strong>Dynamic ARP Inspection + DHCP snooping</strong>, port security,
+segmentation, and encryption everywhere (so intercepted traffic is
+useless — this is why HTTPS/TLS matter on internal networks too).
+Response: locate the offending port/host, isolate it. </p>
+<p></p>
+<h3 id="s055--dns-spoofing--poisoning--rogue-dhcp-t1557-t1565002">S055 —
+DNS spoofing / poisoning &amp; rogue DHCP (T1557, T1565.002)</h3>
+<p><strong>What it is.</strong> Feeding false DNS answers (so a name
+resolves to the attacker) or running a <strong>rogue DHCP</strong>
+server to hand out a malicious gateway/DNS — both redirect victims to
+attacker-controlled destinations. <strong>Impact.</strong> Redirection
+to phishing/malware; on-path interception. <strong>How it
+appears.</strong> <em>Network:</em> DNS answers that don't match
+authoritative records; a second DHCP server on the segment; clients
+getting unexpected gateway/DNS settings. <strong>IOA/IOC.</strong> Rogue
+DHCP offers; DNS responses from unexpected servers; clients pointing at
+an unknown resolver.  <strong>DHCP snooping</strong>
+(blocks rogue DHCP); monitor for unexpected DHCP servers and DNS
+resolvers; compare resolved answers to authoritative; NDR.  DHCP snooping, controlled/authenticated DNS (DNSSEC where
+applicable), segmentation, force clients to trusted resolvers. Response:
+find and remove the rogue device, correct client settings. </p>
+<p></p>
+<h3 id="s056--rogue-access-point--evil-twin--wi-fi-attacks-t1557">S056 —
+Rogue access point / evil twin &amp; Wi-Fi attacks (T1557)</h3>
+<p><strong>What it is.</strong> A fake Wi-Fi access point mimicking a
+legitimate one so victims connect through the attacker; or attacks on
+weak Wi-Fi encryption. <strong>Impact.</strong> On-path interception of
+everything the victim sends over that Wi-Fi. <strong>How it
+appears.</strong> <em>Wireless:</em> duplicate SSIDs, unexpected BSSIDs,
+deauthentication floods (to push victims onto the twin); unknown APs.
+<strong>IOA/IOC.</strong> Rogue SSIDs/BSSIDs; deauth floods; clients on
+unknown APs.  Wireless IDS / rogue-AP detection; monitor
+for duplicate SSIDs and deauth storms; site surveys. 
+Strong Wi-Fi (WPA3/enterprise 802.1X), rogue-AP detection,
+certificate-based network auth, VPN on untrusted Wi-Fi, client settings
+that don't auto-join open networks. Response: locate and remove the
+rogue AP. </p>
+<p></p>
+<h3 id="s057--ssltls-downgrade--certificate-attacks-t1557-t1553">S057 —
+SSL/TLS downgrade &amp; certificate attacks (T1557, T1553)</h3>
+<p><strong>What it is.</strong> Forcing a weaker/older protocol or using
+a fraudulent/stolen certificate so the attacker can decrypt or
+impersonate a service on-path. <strong>Impact.</strong> Defeats
+encryption; interception/impersonation. <strong>How it appears.</strong>
+<em>Network:</em> negotiation of old protocols (SSLv3/TLS1.0) or weak
+ciphers; certificate warnings; unexpected certificate issuers;
+certificate mismatches. <strong>IOA/IOC.</strong> Downgrade to legacy
+protocols; unexpected/invalid certificates; new issuer for a known
+service.  Monitor TLS versions/ciphers negotiated; alert
+on legacy-protocol use and certificate anomalies (issuer changes,
+self-signed on known services); certificate-transparency monitoring for
+your domains.  Enforce <strong>TLS 1.2+/1.3</strong>,
+disable legacy protocols/ciphers, HSTS, certificate pinning where
+feasible, proper PKI and CT monitoring. Response: block the weak path,
+investigate the certificate source. </p>
+<p></p>
+<ul>
+<li><strong>Impact = the goal:</strong> <strong>ransomware
+(T1486)</strong> (mass encryption, preceded by exfil, backup deletion,
+tool disabling), <strong>wipers (T1485)</strong> (destruction),
+<strong>DDoS (T1498/9)</strong> (availability, sometimes a smokescreen),
+<strong>defacement/data manipulation (T1491/T1565)</strong>
+(integrity).</li>
+<li>The <strong>pre-encryption chain</strong> (exfil → disable tools →
+delete shadow copies → push via PsExec/WMI) gives many
+<strong>earlier</strong> catches than the encryption itself.
+<strong><code>vssadmin delete shadows</code> is a golden
+alarm.</strong></li>
+<li>The real ransomware defence is <strong>tested, offline/immutable
+backups</strong> + segmentation + tiered admin.</li>
+<li><strong>On-path/network attacks:</strong> <strong>ARP spoofing,
+DNS/DHCP poisoning, rogue AP/evil twin, TLS downgrade</strong> — defend
+with <strong>Dynamic ARP Inspection, DHCP snooping, WPA3/802.1X, TLS
+1.2+/1.3, and encryption everywhere</strong> (so interception is
+useless). </li>
+</ul>
+<p> NotPetya (2017) looked like ransomware but was a
+<strong>wiper</strong>: it spread automatically using stolen credentials
+and a Windows exploit, and destroyed data across global companies within
+hours, causing billions in damage — even at organisations that were not
+the intended target. The lessons are stark: <strong>patch, segment, tier
+your admin accounts, and keep offline backups</strong>, because a fast
+self-spreading destructive attack leaves no time to react once it
+starts. (Widely documented public history.) </p>
+<p></p>
+<p class="q">Q1. Give three detections that fire *before* ransomware encrypts, and why they're better than detecting the encryption.</p>
+<p class="a">Large outbound exfiltration (double-extortion staging), disabling of security tools, and shadow-copy/backup deletion (`vssadmin delete shadows`). They're better because they occur minutes-to-hours before encryption, giving time to contain and prevent the damage, whereas detecting the encryption itself means it's already happening.</p>
+<p class="q">Q2. What is the single most reliable defence against ransomware, and why?</p>
+<p class="a">Tested, offline or immutable backups with separate credentials. If you can restore quickly and the attacker can't reach or delete the backups, encryption becomes a recoverable outage rather than a crisis, and paying becomes unnecessary. Segmentation and tiered admin reduce spread but backups are the safety net.</p>
+<p class="q">Q3. Explain ARP spoofing and one control that neutralises it.</p>
+<p class="a">The attacker sends forged ARP replies so victims send traffic to the attacker instead of the gateway, putting them on-path to intercept or alter traffic. Dynamic ARP Inspection on switches (with DHCP snooping) validates ARP against known bindings and blocks the forgeries; encryption everywhere makes any intercepted traffic useless.</p>
+<p class="q">Q4. Why might a DDoS attack not be the real attack?</p>
+<p class="a">Because a loud, resource-consuming DDoS can be a smokescreen: while the SOC is busy restoring availability, the attacker performs a quieter intrusion (data theft, fraud) elsewhere. During any DDoS, keep watching other systems for the real objective.</p>

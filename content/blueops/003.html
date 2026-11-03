@@ -1,0 +1,250 @@
+<h1 id="incident-response-playbooks-ir-23--ir-42">Incident-Response
+Playbooks (IR-23 … IR-42)</h1>
+<p>Continuing the library — identity, cloud/SaaS, OT/ICS, and
+specialised scenarios. Same PICERL shape; adapt to your environment.</p>
+<p></p>
+<h3 id="ir-23--password-spraying--brute-force-success">IR-23 — Password
+spraying / brute force success</h3>
+<p><strong>Trigger.</strong> Many failed logons across many accounts
+from one source (4625/4771), then a success (4624).
+<strong>Severity.</strong> P2 (P1 if privileged).
+<strong>Identify.</strong> Which account succeeded; source IP/geo; what
+the session did. <strong>Contain.</strong> Block the source;
+disable/reset the account; revoke sessions; enable smart lockout.
+<strong>Eradicate/Recover.</strong> Remove internet-exposed auth without
+MFA; enforce MFA and banned-password lists. </p>
+<p></p>
+<h3 id="ir-24--kerberoasting--ad-credential-attack-detected">IR-24 —
+Kerberoasting / AD credential attack detected</h3>
+<p><strong>Trigger.</strong> Burst of service-ticket requests for many
+SPNs with RC4 (4769), or AS-REP requests for pre-auth-disabled accounts
+(4768). <strong>Severity.</strong> P2. <strong>Identify.</strong>
+Requesting account/host; which service accounts were targeted (treat as
+at-risk). <strong>Contain/Eradicate.</strong> Reset targeted
+service-account passwords to long random (or move to gMSA); enforce AES;
+investigate the requesting host. <strong>Learn.</strong> Add honey-SPNs;
+alert on RC4 roasting patterns. </p>
+<p></p>
+<h3 id="ir-25--golden--silver-ticket-or-forged-auth-suspicion">IR-25 —
+Golden / Silver ticket or forged-auth suspicion</h3>
+<p><strong>Trigger.</strong> Anomalous Kerberos tickets (odd lifetimes,
+RC4), access inconsistent with real group membership, following a
+DCSync/LSASS compromise. <strong>Severity.</strong> P1.
+<strong>Identify.</strong> Correlate with a prior domain-credential
+compromise (the precursor is the reliable signal).
+<strong>Contain/Eradicate.</strong> Assume domain compromise: reset
+<strong>krbtgt twice</strong>, privileged accounts, and rebuild trust;
+hunt for the compromise that yielded the key. <strong>Caution.</strong>
+Forged tickets are hard to detect directly — prevention (protect tier-0)
+and detecting the precursors matter most. </p>
+<p></p>
+<h3
+id="ir-26--adcs--certificate-services-abuse-identity-persistence">IR-26
+— ADCS / certificate-services abuse (identity persistence)</h3>
+<p><strong>Trigger.</strong> Suspicious certificate enrolments, or an
+account authenticating via a certificate it shouldn't have.
+<strong>Severity.</strong> P1–P2. <strong>Identify.</strong> Which
+template/CA; who enrolled; certificates can be a stealthy, durable
+backdoor surviving password resets. <strong>Contain/Eradicate.</strong>
+Revoke malicious certificates; fix vulnerable templates/permissions;
+reset affected accounts; review CA security. <strong>Learn.</strong>
+Audit certificate templates for known misconfiguration classes. </p>
+<p></p>
+<h3 id="ir-27--vpn--remote-access-compromise">IR-27 — VPN /
+remote-access compromise</h3>
+<p><strong>Trigger.</strong> Anomalous VPN logon (geo/device/time),
+exploited VPN-appliance CVE, or a shared/stolen credential.
+<strong>Severity.</strong> P1–P2. <strong>Identify.</strong> Which
+account/appliance; was a CVE exploited (patch level, vendor IOCs); what
+internal systems were reached. <strong>Contain.</strong> Disable the
+account/session; patch or isolate the appliance; block the source.
+<strong>Eradicate/Recover.</strong> Rotate credentials and appliance
+secrets; enforce MFA; hunt for lateral movement from the entry point.
+</p>
+<p></p>
+<h3
+id="ir-28--saas-application-compromise-m365googlesalesforce-etc">IR-28 —
+SaaS application compromise (M365/Google/Salesforce etc.)</h3>
+<p><strong>Trigger.</strong> Anomalous SaaS sign-in, malicious OAuth-app
+consent, mass download, or admin-role change. <strong>Severity.</strong>
+P1–P2. <strong>Identify.</strong> Which account/app; consented scopes;
+data accessed; other users affected. <strong>Contain.</strong> Revoke
+sessions/tokens and the OAuth app; reset credentials; remove malicious
+rules/roles. <strong>Eradicate/Recover.</strong> Review app-consent
+policy (restrict user consent); enable conditional access; audit admin
+roles. </p>
+<p></p>
+<h3 id="ir-29--container--kubernetes-compromise">IR-29 — Container /
+Kubernetes compromise</h3>
+<p><strong>Trigger.</strong> Exposed dashboard/API, a vulnerable image
+exploited, an over-privileged pod, or container-escape indicators.
+<strong>Severity.</strong> P1–P2. <strong>Identify.</strong> Which
+cluster/namespace/pod; the entry (image CVE, exposed API, leaked token);
+did it escape to the node? <strong>Contain.</strong> Cordon/isolate the
+node; kill malicious pods; revoke service-account tokens; block egress.
+<strong>Eradicate/Recover.</strong> Rebuild from clean signed images;
+fix RBAC/network policies; remove exposure. </p>
+<p></p>
+<h3 id="ir-30--cryptominer">IR-30 — Cryptominer</h3>
+<p><strong>Trigger.</strong> Sustained high CPU/GPU, connections to
+mining pools, or a miner process (Windows or Linux).
+<strong>Severity.</strong> P3 (but a sign of a real compromise — treat
+the <em>access</em>, not just the miner). <strong>Identify.</strong>
+Entry vector (exposed service, leaked cloud key, container),
+persistence, other hosts. <strong>Contain/Eradicate.</strong>
+Kill/remove; close the entry; rebuild if trust is lost; check for a
+second payload. <strong>Learn.</strong> A miner means someone got in —
+investigate as an intrusion, not just a nuisance. </p>
+<p></p>
+<h3 id="ir-31--website-defacement">IR-31 — Website defacement</h3>
+<p><strong>Trigger.</strong> Unauthorised change to public web content.
+<strong>Severity.</strong> P2 (reputation). <strong>Identify.</strong>
+How the change was made (exploited app, stolen CMS creds, supply chain);
+check for a deeper compromise, not just the visible change.
+<strong>Contain.</strong> Restore from known-good; take offline if
+needed; block source. <strong>Eradicate/Recover.</strong> Patch the
+entry; rotate CMS/admin creds; verify no web shell or data access
+accompanied it. </p>
+<p></p>
+<h3 id="ir-32--sql-injection--database-breach">IR-32 — SQL injection /
+database breach</h3>
+<p><strong>Trigger.</strong> WAF/app alert, DB errors, mass/anomalous
+queries, or large data export. <strong>Severity.</strong> P1–P2.
+<strong>Identify.</strong> The injectable endpoint; what data was
+reachable/extracted; DB account privileges. <strong>Contain.</strong>
+Block source; disable the vulnerable endpoint if needed; restrict DB
+account. <strong>Eradicate/Recover.</strong> Fix the query
+(parameterise); least-privilege the DB account; quantify exposed data
+for notification. </p>
+<p></p>
+<h3 id="ir-33--lost--stolen-device">IR-33 — Lost / stolen device</h3>
+<p><strong>Trigger.</strong> Report of a lost/stolen laptop or phone.
+<strong>Severity.</strong> P2–P3 (depends on data &amp; encryption).
+<strong>Identify.</strong> Was it encrypted; what data/access did it
+hold; is it MDM-managed? <strong>Contain.</strong> Remote lock/wipe
+(MDM); revoke its sessions/certificates; reset the user's credentials.
+<strong>Recover.</strong> Assess data exposure for notification if
+unencrypted with sensitive data. </p>
+<p></p>
+<h3 id="ir-34--vishing--deepfake--payment-fraud">IR-34 — Vishing /
+deepfake / payment fraud</h3>
+<p><strong>Trigger.</strong> A phone/video request (possibly
+AI-voice/deepfake) to move funds or reset access; or a fraudulent
+invoice. <strong>Severity.</strong> P1 if funds/access at risk.
+<strong>Identify.</strong> Verify through an independent channel (call
+back a known number); check whether any action was taken.
+<strong>Contain.</strong> Halt/recall the payment (contact banks — hours
+matter); reverse any access changes. <strong>Eradicate/Recover.</strong>
+Reinforce out-of-band verification for payments and access changes;
+awareness training on deepfakes. </p>
+<p></p>
+<h3 id="ir-35--third-party--msp--vendor-compromise-affecting-you">IR-35
+— Third-party / MSP / vendor compromise affecting you</h3>
+<p><strong>Trigger.</strong> A vendor/MSP notifies of a breach, or you
+detect malicious activity via a partner connection.
+<strong>Severity.</strong> P1–P2. <strong>Identify.</strong> What access
+the third party has; what they (or an attacker via them) touched;
+timeline. <strong>Contain.</strong> Suspend/scope the partner's access;
+monitor or cut the connection; rotate any shared secrets.
+<strong>Eradicate/Recover.</strong> Reassess vendor risk and least
+privilege; hunt for activity via that trust path. </p>
+<p></p>
+<h3
+id="ir-36--otics-incident-malware-or-intrusion-on-the-plant-network">IR-36
+— OT/ICS incident: malware or intrusion on the plant network</h3>
+<p><strong>Trigger.</strong> Detection on an HMI/EWS/historian,
+OT-network-monitor alert, or an IT→OT crossing.
+<strong>Severity.</strong> P1. <strong>Identify.</strong> Which
+level/host; how it arrived (IT pivot, remote access, USB); is any
+<em>process</em> affected? <strong>Contain (safety-first).</strong>
+Inform site and <strong>operations lead first</strong>; targeted actions
+(block hash/serial, disable account, restrict a conduit) — <strong>never
+auto-isolate a Level 2 host</strong>; no reboots outside a window.
+<strong>Eradicate/Recover.</strong> With operations: rebuild affected
+hosts from golden images in a window; verify process integrity.
+<strong>Caution.</strong> Operations own every decision that could
+affect the physical process. Safety and availability come before
+eradication. </p>
+<p></p>
+<h3 id="ir-37--unauthorised-plc--control-logic-change">IR-37 —
+Unauthorised PLC / control-logic change</h3>
+<p><strong>Trigger.</strong> OT-network-monitor "program download" or
+mode change without a change record; or an EWS anomaly.
+<strong>Severity.</strong> P1. <strong>Identify.</strong> Which
+controller, which EWS/user, is there an approved change? Engineers
+<strong>compare running logic to the known-good backup</strong>.
+<strong>Contain.</strong> With operations: stop further engineering
+sessions; disable the account; decide process state jointly.
+<strong>Eradicate/Recover.</strong> Restore validated logic in a window;
+harden EWS and remote access; verify the process.
+<strong>Caution.</strong> Never manipulate a live controller during
+response — operations and safety engineering lead. </p>
+<p></p>
+<h3 id="ir-38--safety-system-sis-anomaly">IR-38 — Safety-system (SIS)
+anomaly</h3>
+<p><strong>Trigger.</strong> Unexpected access to or change on a Safety
+Instrumented System or its engineering station.
+<strong>Severity.</strong> P1 (potential safety impact).
+<strong>Identify.</strong> With safety engineering: physical check of
+controller key-switch/mode; compare safety logic to baseline.
+<strong>Contain/Recover.</strong> Safety team decides process state;
+preserve evidence; disable unauthorised access.
+<strong>Caution.</strong> This is the gravest OT scenario
+(Triton-class). Maximum caution; safety engineering and operations lead;
+security supports. </p>
+<p></p>
+<h3 id="ir-39--vendor-remote-access-tool-on-an-ot-host">IR-39 — Vendor
+remote-access tool on an OT host</h3>
+<p><strong>Trigger.</strong> A remote-access tool
+(TeamViewer/AnyDesk/VNC) or session on a Level 2 host, possibly
+bypassing the jump host. <strong>Severity.</strong> P1.
+<strong>Identify.</strong> Is there an authorised vendor session (broker
+log/ticket)? If not, treat as intrusion; check for controller changes.
+<strong>Contain.</strong> End the session at the network/broker; disable
+the vendor account; <strong>do not kill the HMI process</strong>.
+<strong>Eradicate/Recover.</strong> Remove the tool in a window; enforce
+brokered, MFA, recorded vendor access only. </p>
+<p></p>
+<h3 id="ir-40--faulty-securitysoftware-update-causing-outage">IR-40 —
+Faulty security/software update causing outage</h3>
+<p><strong>Trigger.</strong> BSOD/boot loops or mass outage after an
+agent/sensor/content or software update. <strong>Severity.</strong> P1.
+<strong>Identify.</strong> Which update, scope, vendor guidance.
+<strong>Contain.</strong> Pause the rollout; pin/roll back versions;
+stop further waves. <strong>Recover.</strong> Apply the vendor fix (safe
+mode/file removal; have BitLocker/recovery keys ready); OT sites first
+with local staff. <strong>Learn.</strong> Enforce staged/canary rollouts
+and update controls so one bad update can't hit everything. </p>
+<p></p>
+<h3 id="ir-41--logmonitoring-outage-or-tampering">IR-41 — Log/monitoring
+outage or tampering</h3>
+<p><strong>Trigger.</strong> SIEM feed silent (heartbeat), audit log
+cleared (1102), or logging disabled on a host.
+<strong>Severity.</strong> P2 (P1 if it accompanies other activity —
+possible cover-up). <strong>Identify.</strong> Is it a technical fault
+(see VM/runbooks) or deliberate? Check for accompanying intrusion signs.
+<strong>Contain/Eradicate.</strong> Restore logging; rely on off-host
+copies; if deliberate, treat as an active intrusion and investigate.
+<strong>Learn.</strong> Central, tamper-resistant logging; alert on
+"sensor went quiet". </p>
+<p></p>
+<h3
+id="ir-42--public-exposure-of-data-open-bucket--misconfig--leak-site">IR-42
+— Public exposure of data (open bucket / misconfig / leak site)</h3>
+<p><strong>Trigger.</strong> Discovery (yours or a researcher's) of
+exposed data — a public storage bucket, an open database, or data on a
+leak/paste site. <strong>Severity.</strong> P1–P2.
+<strong>Identify.</strong> What data, since when, who accessed it
+(access logs), and how it was exposed. <strong>Contain.</strong> Close
+the exposure immediately (make private, restrict, take down); preserve
+access logs. <strong>Eradicate/Recover.</strong> Fix the
+misconfiguration class org-wide; rotate any exposed secrets; assess for
+breach notification. <strong>Comms.</strong> Legal/privacy; researchers
+via a coordinated-disclosure channel if they reported it. </p>
+<p> That is 42 incident-response playbooks spanning endpoint,
+identity, network, data, cloud, SaaS, containers, OT/ICS and fraud. Two
+habits make all of them work: <strong>contain before you fully
+understand if damage is spreading</strong>, and <strong>for anything
+touching OT, operations own the process decision and Level 2 is never
+auto-contained.</strong> Tabletop the ones most likely for your
+organisation first. </p>

@@ -1,0 +1,346 @@
+<h1 id="chapter-8--reconnaissance-initial-access-and-execution">Chapter
+8 — Reconnaissance, Initial Access and Execution</h1>
+<p> <strong>The exercise begins.</strong> Sam's first emails
+land in NovaForge inboxes at 09:14. Maya watches the email gateway light
+up. "This is how almost every real attack starts," Ravi says. "Someone
+looked us up, then knocked on a door — a person, a login page, a
+forgotten server. Learn the knocks." </p>
+<p>This chapter covers how attackers research a target (Reconnaissance,
+Resource Development), get their first foothold (Initial Access), and
+run their first code (Execution). Read each card in the six-part shape
+from Chapter 7.</p>
+<h2 id="81-reconnaissance--resource-development">8.1 Reconnaissance
+&amp; Resource Development</h2>
+<p></p>
+<h3 id="s001--passive-reconnaissance--osint-t1591-t1589-t1598">S001 —
+Passive reconnaissance / OSINT (T1591, T1589, T1598)</h3>
+<p><strong>What it is.</strong> Gathering public information about the
+target — employees (LinkedIn), email formats, technologies, exposed
+hosts, leaked credentials — without touching the target directly.
+Resource development is then building infrastructure (look-alike
+domains, phishing pages). <strong>Impact.</strong> Enables everything
+downstream; itself low impact (confidentiality of exposure). <strong>How
+it appears.</strong> <em>Windows/Linux:</em> nothing on your hosts (it's
+external). <em>Network:</em> little to none — passive OSINT leaves no
+trace on you; you may see it only when they <em>use</em> what they
+found. <strong>IOA/IOC.</strong> Newly-registered look-alike domains
+(novaforge-hr[.]com); your data appearing on paste sites / breach dumps;
+certificate-transparency logs showing look-alike certs. 
+Monitor for <strong>look-alike domain registrations</strong> (typosquats
+of your brand) via domain-monitoring/CT-log services; watch
+breach-dump/paste feeds for your email domain; track your
+<strong>external attack surface</strong> (what's internet-exposed) so
+you know what they can see.  Reduce public footprint
+(least information in job ads/metadata); brand/domain monitoring;
+enforce MFA so leaked credentials alone fail; pre-emptively register or
+take down look-alike domains; security-awareness so staff recognise
+pretext contact. </p>
+<p></p>
+<h3 id="s002--active-scanning-of-your-perimeter-t1595">S002 — Active
+scanning of your perimeter (T1595)</h3>
+<p><strong>What it is.</strong> The attacker probes your internet-facing
+IPs for open ports, services and vulnerabilities (a port/vuln scan
+against you). <strong>Impact.</strong> Maps your exposure; precursor to
+exploitation. <strong>How it appears.</strong> <em>Network:</em> bursts
+of connection attempts across many ports/hosts from one or few sources;
+hits on your web/VPN/mail servers; 404/onnection-refused patterns;
+scanner user-agents in web logs. <strong>IOA/IOC.</strong> Many
+destination ports from one source in a short window; sequential IP
+sweeps; known-scanner signatures; requests for <code>/.git</code>,
+<code>/admin</code>, known-vuln paths.  Perimeter
+firewall/IDS logs: rules for <strong>many-ports-one-source</strong> and
+<strong>one-port-many-hosts</strong> in a time window; web-server logs
+for scanner paths and user-agents; alert on hits to services that
+shouldn't be exposed.  Minimise attack surface
+(close/segment exposed services, put admin behind VPN+MFA); patch
+internet-facing systems fast (KEV first — Chapter on vuln mgmt);
+rate-limit and geo-filter where appropriate; run your
+<strong>own</strong> external scans so you find exposure before they do.
+</p>
+<h2 id="82-initial-access">8.2 Initial Access</h2>
+<p></p>
+<h3 id="s003--phishing-malicious-attachment-t1566001">S003 — Phishing:
+malicious attachment (T1566.001)</h3>
+<p><strong>What it is.</strong> An email delivers a malicious file (a
+macro-enabled document, a script, an ISO/LNK) that runs code when
+opened. The number-one initial-access vector. <strong>Impact.</strong>
+Foothold on a user's endpoint → everything downstream. All CIA at risk.
+<strong>How it appears.</strong> <em>Windows:</em> Office app spawns a
+script interpreter — <code>winword.exe</code>/<code>excel.exe</code> →
+<code>powershell.exe</code>/<code>wscript.exe</code>/<code>mshta.exe</code>
+(Sysmon 1 / 4688); child process makes network connections (Sysmon
+3/22); files dropped in <code>%AppData%</code>/<code>%Temp%</code>
+(Sysmon 11). <em>Network:</em> outbound to a download/C2 URL after open.
+<em>Email:</em> the message, sender, attachment hash in gateway logs.
+<strong>IOA/IOC.</strong> <strong>Office→shell</strong> parent-child;
+macro execution; attachment hash, sender address, contacted URL/domain.
+ Email gateway detonation/sandboxing; SIEM/EDR rule for
+<strong>Office (or Outlook) spawning script interpreters</strong>;
+Sysmon 1 parent-child + 3/22 network from that child; correlate
+recipients who opened it (from gateway) with endpoints showing the
+child-process pattern.  <strong>Block macros from the
+internet</strong> (Mark-of-the-Web), disable/limit script hosts,
+attachment sandboxing, strip risky file types; user reporting button;
+MFA to blunt follow-on credential use; EDR to block the child-process
+behaviour. Response: purge the mail from all mailboxes, block
+sender/URL/hash, check every opener's endpoint, contain those that
+executed. </p>
+<p></p>
+<h3 id="s004--phishing-credential-harvest-link-t1566002">S004 —
+Phishing: credential-harvest link (T1566.002)</h3>
+<p><strong>What it is.</strong> A link to a fake login page (Microsoft
+365, VPN, bank) that captures typed credentials, often with a
+<strong>reverse-proxy</strong> kit that also steals the MFA session
+token (adversary-in-the-middle). <strong>Impact.</strong> Account
+takeover (confidentiality, authenticity). Token theft can bypass MFA.
+<strong>How it appears.</strong> <em>Network/Identity:</em> user visits
+a look-alike domain (proxy/DNS logs); then a <strong>sign-in from a new
+location/device/impossible travel</strong> in the identity provider
+logs; possible MFA prompt the user didn't expect.
+<strong>IOA/IOC.</strong> Look-alike domain; sign-in geo/ASN anomaly;
+new device registration; use of a stolen session token (same token from
+a new IP).  Identity-provider (IdP) sign-in analytics:
+<strong>impossible travel, new ASN/country, new device, atypical token
+use</strong>; proxy/DNS for the look-alike domain; correlate the click
+(gateway) with the anomalous sign-in. 
+<strong>Phishing-resistant MFA (FIDO2/passkeys)</strong> defeats proxy
+kits; conditional access (device compliance, allowed locations);
+token-protection/short token lifetimes; user awareness; block look-alike
+domains. Response: revoke sessions/tokens, reset password, review what
+the account accessed. </p>
+<p></p>
+<h3 id="s005--exploiting-a-public-facing-application-t1190">S005 —
+Exploiting a public-facing application (T1190)</h3>
+<p><strong>What it is.</strong> The attacker exploits a vulnerability in
+an internet-exposed service (VPN, web app, file-transfer appliance, mail
+server) to run code or gain access — often a known CVE on the CISA KEV
+list. <strong>Impact.</strong> Direct foothold on a server, often at the
+network edge; frequently high privilege. <strong>How it
+appears.</strong> <em>Web/app logs:</em> anomalous requests around the
+exploit (odd POSTs, path traversal, deserialisation payloads) then new
+behaviour; <em>Windows/Linux:</em> the service process spawns a shell
+(<code>w3wp.exe</code>→<code>cmd.exe</code>;
+<code>httpd</code>→<code>bash</code>), new files (web shells) in web
+roots, new processes from the service account. <strong>IOA/IOC.</strong>
+Service process spawning shells; new files in web directories;
+vendor-published IOCs for the CVE; outbound from a server that normally
+only receives.  Web-server/WAF logs for exploit patterns;
+<strong>service-process-spawns-shell</strong> rule (EDR/Sysmon 1);
+file-creation monitoring on web roots (web shells); alert on
+<strong>outbound</strong> connections from servers that should be
+inbound-only; apply vendor IOC hunts when advisories drop.  Patch internet-facing systems on a tight SLA (KEV within days);
+WAF; least-privilege service accounts; segment the DMZ from the inside;
+remove unnecessary exposure. Response: isolate the server, preserve
+evidence, find the exploited flaw from logs, patch, hunt for web shells
+and lateral movement. </p>
+<p></p>
+<h3 id="s006--valid-accounts--stolen-credentials-t1078">S006 — Valid
+accounts / stolen credentials (T1078)</h3>
+<p><strong>What it is.</strong> The attacker simply logs in with
+legitimate credentials (bought, phished, reused, or sprayed). No
+malware, which makes it stealthy. <strong>Impact.</strong> Access with
+the victim's privileges; blends with normal activity. <strong>How it
+appears.</strong> <em>Identity/Windows:</em> a successful logon (4624)
+from an unusual host/time/location; VPN or cloud sign-in anomalies; use
+of an account that's usually idle; logon type patterns that don't fit
+the user. <strong>IOA/IOC.</strong> Anomalous-but-valid logons; new
+device; access outside business hours; a service account logging on
+interactively.  UEBA / anomaly on logons (new geo, new
+device, odd hours, first-time access to a resource); watch
+<strong>service accounts</strong> for interactive/remote logons they
+never do; correlate with the phishing/spray that supplied the
+credential.  MFA everywhere (kills most credential
+replay); conditional access; disable/rotate exposed accounts; block
+legacy authentication protocols that skip MFA; least privilege so a
+stolen account reaches little. Response: reset/disable the account,
+revoke sessions, scope what it touched. </p>
+<p></p>
+<h3 id="s007--password-spraying--brute-force-t1110">S007 — Password
+spraying &amp; brute force (T1110)</h3>
+<p><strong>What it is.</strong> Trying common passwords across many
+accounts (spraying, to avoid lockout) or many passwords against one
+account (brute force). Targets VPN, OWA/M365, RDP, SSH, admin portals.
+<strong>Impact.</strong> Account takeover
+(authenticity/confidentiality). <strong>How it appears.</strong>
+<em>Windows:</em> many <strong>4625</strong> failures across many
+accounts from one source, then a <strong>4624</strong> success (4771 for
+Kerberos pre-auth failures). <em>Linux:</em> repeated failures in
+<code>auth.log</code>/<code>secure</code> (<code>lastb</code>) then a
+success. <em>Network:</em> many auth attempts to VPN/RDP/SSH from one
+IP. <strong>IOA/IOC.</strong> Failure spikes across accounts; one source
+IP; success after failures; unusual source geography. 
+SIEM rule: <strong>N failed logons across M accounts from one source in
+a window, followed by a success</strong>; per-service auth-log
+monitoring; alert on lockout storms. This is one of the first rules
+every SOC builds.  MFA; account lockout / smart lockout /
+rate-limiting; ban known-breached passwords; remove internet-exposed RDP
+(put behind VPN); geo-filtering; strong passphrases. Response: block the
+source, reset affected accounts, confirm no successful logon slipped
+through. </p>
+<p></p>
+<h3 id="s008--removable-media--usb-t1091-t1200">S008 — Removable media /
+USB (T1091, T1200)</h3>
+<p><strong>What it is.</strong> Malware delivered by USB drive (dropped
+in a car park, brought by a contractor, or a malicious "HID" device that
+types commands). Critical in air-gapped and OT settings (Stuxnet).
+<strong>Impact.</strong> Foothold even without network delivery; the
+classic OT initial access. <strong>How it appears.</strong>
+<em>Windows:</em> new removable-drive events; autorun/execution from the
+drive; a "keyboard" device that immediately launches a shell (HID
+attack). <em>Network:</em> none at delivery. <strong>IOA/IOC.</strong>
+New USB mass-storage/HID device (vendor/product/serial); execution from
+a removable drive letter; a HID device typing at machine speed.  Device Control / Sysmon + Windows device events for <strong>new
+removable media</strong> (serial), especially on sensitive/OT hosts;
+execution-from-removable-drive rule; same USB serial seen on multiple
+hosts.  <strong>Device Control</strong> (block or
+read-only mass storage; allow specific serials); disable autorun;
+scanning kiosks for incoming media; USB-port control/physical locks in
+OT; application allowlisting on fixed hosts. Response: block the serial,
+quarantine the file, sweep other hosts for the same serial/hash. </p>
+<p></p>
+<h3 id="s009--trusted-relationship--supply-chain-t1199-t1195">S009 —
+Trusted relationship / supply chain (T1199, T1195)</h3>
+<p><strong>What it is.</strong> Access via a trusted third party — a
+managed service provider, a vendor's remote access, or a
+<strong>trojanised software update</strong> (SolarWinds-style).
+<strong>Impact.</strong> Bypasses your perimeter using trust; can be
+estate-wide and hard to spot. <strong>How it appears.</strong>
+<em>Network/Identity:</em> activity from a partner's connection or a
+vendor account behaving abnormally; a signed, legitimate application
+suddenly making unusual network connections or spawning odd children.
+<strong>IOA/IOC.</strong> Trusted app with new C2-like behaviour; vendor
+account anomalies; vendor-published IOCs after a disclosed compromise.
+ Monitor third-party/vendor accounts and connections
+tightly (they're often over-trusted); baseline the <em>behaviour</em> of
+trusted software so "signed but acting weird" stands out; apply vendor
+IOCs fast; watch update mechanisms.  Least privilege and
+MFA for all third-party access; segment partner connections; vendor risk
+management; monitor trusted software behaviour, not just its signature;
+be ready to remove certificate trust after a supply-chain disclosure.
+Response: follow vendor guidance, isolate affected versions, hunt for
+the second stage. </p>
+<h2 id="83-execution">8.3 Execution</h2>
+<p></p>
+<h3
+id="s010--command--scripting-interpreters-powershellcmdbash-t1059">S010
+— Command &amp; scripting interpreters: PowerShell/cmd/bash (T1059)</h3>
+<p><strong>What it is.</strong> Running commands via built-in
+interpreters — PowerShell, cmd, Windows Script Host, Python, and on
+Linux bash/sh. Legitimate for admins, ubiquitous for attackers.
+<strong>Impact.</strong> Executes attacker code using trusted, present
+tools (hard to block outright). <strong>How it appears.</strong>
+<em>Windows:</em> <code>powershell.exe</code> with
+<code>-enc</code>/<code>-nop -w hidden</code>, download cradles
+(<code>IEX (New-Object Net.WebClient).DownloadString(...)</code>),
+unusual parents (Office, service). <em>Linux:</em> <code>bash -i</code>,
+curl-piped-to-shell patterns, base64-decoded commands. <em>Network:</em>
+the script fetching a payload. <strong>IOA/IOC.</strong>
+Encoded/obfuscated command lines; hidden windows; interpreter spawned by
+a non-admin/document parent; script fetching remote content.  <strong>Enable PowerShell script-block logging (4104)</strong>
+and command-line logging (4688)/Sysmon 1 — without them this is
+invisible. Rules for encoded commands, download cradles, and suspicious
+parents; Linux: auditd for shell execs with network fetches.  PowerShell <strong>Constrained Language Mode</strong>, AMSI,
+execution policy + signing for scripts; application control; restrict
+who can run interpreters where; log everything. Response: capture the
+decoded script, identify parent and payload, hunt the pattern
+fleet-wide. </p>
+<p></p>
+<h3 id="s011--living-off-the-land-binaries-lolbins-t1218-t1105">S011 —
+Living off the Land Binaries (LOLBins) (T1218, T1105)</h3>
+<p><strong>What it is.</strong> Abusing <strong>legitimate, signed
+operating-system tools</strong> to do attacker work, so nothing
+"malicious" is dropped. Examples to recognise: <code>certutil</code>
+(download/decode), <code>mshta</code> (run remote HTA),
+<code>rundll32</code> and <code>regsvr32</code> (execute code/DLLs,
+incl. from URLs), <code>bitsadmin</code>/<code>curl</code> (download),
+<code>wmic</code>, <code>msbuild</code>, <code>installutil</code>. On
+Linux the parallel is abusing <code>curl</code>, <code>wget</code>,
+<code>bash</code>, <code>python</code>, <code>at</code>.
+<strong>Impact.</strong> Evades simple allowlists and antivirus because
+the binaries are trusted; enables download and execution. <strong>How it
+appears.</strong> <em>Windows:</em> signed system binaries with
+<strong>unusual arguments</strong> —
+<code>certutil -urlcache -f http://...</code>,
+<code>mshta http://...</code>,
+<code>regsvr32 /s /u /i:http://... scrobj.dll</code>,
+<code>rundll32 ... javascript:</code>. <em>Network:</em> those binaries
+making outbound connections they normally never make.
+<strong>IOA/IOC.</strong> Trusted binary + abnormal command line +
+network egress; execution from unusual parent/path. 
+Behavioural rules per LOLBin (the abnormal-argument patterns above) via
+4688/Sysmon 1 + Sysmon 3; the key is the <strong>combination of a
+trusted binary with an atypical argument or network connection</strong>,
+not the binary itself. Community lists (LOLBAS) enumerate the known
+abuses to build rules from.  Application control with
+argument awareness; block or restrict rarely-needed LOLBins;
+attack-surface-reduction rules; network egress control so these tools
+can't reach the internet. Response: treat as execution — find parent,
+payload, and spread. </p>
+<p></p>
+<h3 id="s012--scheduled-task--cron-for-execution-t1053">S012 — Scheduled
+task / cron for execution (T1053)</h3>
+<p><strong>What it is.</strong> Using the OS scheduler to run code (also
+a persistence method, Chapter 9). Windows Task Scheduler /
+<code>schtasks</code>; Linux <code>cron</code>/<code>at</code>/systemd
+timers. <strong>Impact.</strong> Executes code, often as SYSTEM/root, on
+a trigger or schedule. <strong>How it appears.</strong>
+<em>Windows:</em> 4698 task created; <code>schtasks /create</code> in
+command lines; task actions pointing at scripts in user-writable paths.
+<em>Linux:</em> new crontab entries, <code>at</code> jobs, systemd
+timers. <strong>IOA/IOC.</strong> New task/cron running an interpreter
+or a binary from
+<code>%Temp%</code>/<code>%AppData%</code>/<code>/tmp</code>; tasks with
+random names; SYSTEM-level tasks created by non-admins. 
+Alert on <strong>4698</strong> and <code>schtasks</code> creation,
+especially actions in user-writable paths or launching interpreters;
+Linux: monitor cron/at/systemd changes (auditd, file integrity on
+crontab dirs).  Restrict who can create tasks; application
+control on task actions; baseline legitimate tasks; file-integrity
+monitoring on scheduler locations. Response: capture the action, remove
+the task, find how it was created (initial access), hunt for the same
+task elsewhere. </p>
+<p></p>
+<h3 id="s013--malicious-service-execution-t1569002">S013 — Malicious
+service execution (T1569.002)</h3>
+<p><strong>What it is.</strong> Creating/using a Windows service to run
+code as SYSTEM, frequently for remote execution (PsExec pattern — also
+lateral movement, Chapter 11). <strong>Impact.</strong> SYSTEM-level
+execution; a common lateral-movement and ransomware-deployment method.
+<strong>How it appears.</strong> <em>Windows:</em> <strong>7045</strong>
+service installed with an odd name and a binary path in a temp/user path
+or a cmd payload; preceded by a network logon (4624 type 3) from another
+host. <strong>IOA/IOC.</strong> New service, random name, suspicious
+binary path; PsExec service names (<code>PSEXESVC</code>); remote logon
+then service creation.  Alert on <strong>7045</strong>
+with suspicious paths/names; correlate with a preceding type-3 logon
+(remote origin) → lateral movement; EDR behavioural detection for
+service-based execution.  Restrict remote service creation
+(admin only, from jump hosts); network segmentation limiting SMB/RPC;
+application control. Response: identify the source host, contain both,
+disable the service, investigate credentials used. </p>
+<p></p>
+<ul>
+<li><strong>Initial access</strong> top vectors: <strong>phishing
+(attachment/link), exploiting exposed services, valid stolen accounts,
+brute/spray, USB, supply chain.</strong></li>
+<li>The single most useful execution detection: <strong>Office/Outlook →
+script interpreter</strong> (phishing) and <strong>encoded/obfuscated
+PowerShell</strong> — but you must <strong>enable 4688 command-line +
+4104 script-block logging</strong> first.</li>
+<li><strong>LOLBins</strong> = trusted OS tools abused (certutil, mshta,
+rundll32, regsvr32…); detect the <strong>binary + abnormal
+argument/network</strong>, not the binary.</li>
+<li>Scheduler and service creation (<strong>4698</strong>,
+<strong>7045</strong>) are execution <em>and</em> persistence — watch
+both.</li>
+<li>Cross-cutting defences: <strong>MFA, block internet macros, patch
+exposed services fast, application control, egress control, device
+control for USB.</strong> </li>
+</ul>
+<p> The 2020 SolarWinds incident (S009) inserted a backdoor
+into a trusted, signed software update that thousands of organisations
+installed themselves — perimeter defences never saw an "attack" because
+the delivery was a legitimate update. It reshaped how the industry
+thinks about supply-chain trust and about monitoring the
+<em>behaviour</em> of trusted software, not just its signature. (Widely
+reported; treat specifics as public history.) </p>

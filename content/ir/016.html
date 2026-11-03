@@ -1,0 +1,619 @@
+<h1 id="part-f--supply-chain-ot-and-emerging-part">Part F — Supply
+Chain, OT and Emerging </h1>
+<p><span class="pn">Playbooks IR-40 to IR-50</span></p>
+<h2 id="ir-40--software-supply-chain-compromise-pb">IR-40 · Software
+Supply-Chain Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Supply chain | SEV-1 | T1195.002 ·
+T1199 · T1554 | IC + APP + SOC2 | IR-31, IR-35, IR-43 | </p>
+<p> When a trusted software component, update or dependency is
+compromised, find every place it runs, contain it, and remove the
+malicious version, treating the vendor's software as the intrusion
+vector. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendor / CISA / intel</td>
+<td>A disclosed compromise of a software vendor, library, or update
+mechanism</td>
+<td>High</td>
+</tr>
+<tr>
+<td>EDR</td>
+<td>Malicious behaviour originating from a trusted, signed application
+after an update</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Dependency scanning</td>
+<td>A known-malicious package version in your builds</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Software and dependency inventory (SBOM if available)</td>
+<td>The list of affected systems/builds</td>
+</tr>
+<tr>
+<td>The vendor's advisory and indicators</td>
+<td>Malicious version removed; clean version deployed</td>
+</tr>
+<tr>
+<td>EDR and network telemetry for the component</td>
+<td>Rotated secrets; hardened supply-chain controls</td>
+</tr>
+</tbody>
+</table>
+<p> [Supply-chain compromise disclosed or detected]</p>
+<p>[Identify every system/build using the affected
+component/version]</p>
+<p>[Contain: isolate affected hosts · block the malicious
+update/C2]</p>
+<p>[Did the malicious component execute / activate?] [Present but
+dormant: remove and patch]</p>
+<p>[Scope attacker activity (C2, credential theft, movement)]</p>
+<p>[Remove the malicious version · deploy a clean/patched
+version]</p>
+<p>[Rotate secrets the component could access · harden pipeline ·
+close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the affected product/library/version from the advisory.
+Declare severity based on exposure</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Use the software/dependency inventory (SBOM) to find every system,
+image and build using it</td>
+<td>APP / SOC2</td>
+<td>Affected list</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate affected hosts where activation is likely, and block the
+malicious update source and C2 indicators</td>
+<td>IR / NET</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Look for activation: C2 (IR-20/IR-23), credential theft (IR-04), or
+movement (IR-22) from affected systems</td>
+<td>SOC2</td>
+<td>Activity scope</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove the malicious version and deploy a clean or patched build.
+Rebuild systems where activation occurred</td>
+<td>APP / IT</td>
+<td>Remediation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rotate secrets, keys and credentials the compromised component could
+access</td>
+<td>IAM / APP</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Strengthen supply-chain controls: SBOMs, dependency pinning and
+signing, update verification, and vendor risk review (IR-43)</td>
+<td>APP</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the component runs widely and activated → this can rival a full
+intrusion; engage external IR and treat as SEV-1.</li>
+<li>IF a build pipeline distributed the compromise to <em>your</em>
+customers → notify them (IR-44) and support their response.</li>
+<li>IF only dormant → still remove it promptly, because attackers may
+activate later. </li>
+</ul>
+<p> <strong>Preserve:</strong> the malicious component/version,
+EDR and network telemetry from affected hosts, the vendor advisory, and
+build/deployment records.<br />
+<strong>IOCs / IOAs:</strong> a signed, trusted app beaconing after an
+update; the vendor's published hashes/domains; an unexpected new
+dependency version; build artefacts differing from source. </p>
+<p> TO: IT &amp; Engineering · FROM: IC · TLP:AMBER<br />
+A supply-chain compromise affects [product/library] version [x]. We are
+locating all systems and builds that use it (SBOM search). Please freeze
+deployments of [affected components] and apply [clean version] once we
+confirm. Report any systems you know run this. Next update: [time].
+</p>
+<p> <strong>Situation.</strong> A widely used vendor discloses
+that a recent update to their agent was trojanised.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>Advisory names the affected versions</td>
+<td>Inventory search finds 210 hosts on the bad version (steps 1–2)</td>
+</tr>
+<tr>
+<td>D0 +2h</td>
+<td>12 hosts show beaconing to the vendor-listed C2</td>
+<td>Those isolated; C2 blocked (steps 3–4)</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>Clean version deployed fleet-wide; 12 hosts rebuilt</td>
+<td>Secrets on activated hosts rotated (steps 5–6)</td>
+</tr>
+<tr>
+<td>D+3</td>
+<td>SBOM and update verification improved</td>
+<td>Closed at SEV-1</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Every affected system found, malicious version removed, activation
+scoped and remediated, and supply-chain controls improved.</li>
+<li><strong>Metrics:</strong> systems affected, how many activated, time
+to deploy the clean version, and secrets rotated. </li>
+</ul>
+<h2 id="ir-41--physical-security-breach-with-cyber-impact-pb">IR-41 ·
+Physical Security Breach with Cyber Impact </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Physical / Cyber | SEV-2 | T1200 ·
+T1078 · T1052 | IR + physical security | IR-27, IR-34, IR-48 | </p>
+<p> Respond to a physical intrusion or device theft that has
+cyber consequences, protecting the data on stolen or accessed devices
+and closing any access the intruder gained. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Physical security</td>
+<td>Badge anomaly, forced entry, tailgating, or an intruder in a
+restricted area</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Staff</td>
+<td>A reported theft of a laptop, phone, server, backup media, or
+badge</td>
+<td>High</td>
+</tr>
+<tr>
+<td>CCTV/monitoring</td>
+<td>Unusual access to a comms room, data centre, or OT area</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Access-control and CCTV records; the asset inventory</td>
+<td>Stolen/accessed devices identified and secured remotely</td>
+</tr>
+<tr>
+<td>Encryption status of the affected devices</td>
+<td>Access revoked; data-exposure assessment</td>
+</tr>
+<tr>
+<td>Physical-security incident details</td>
+<td>Hardened physical and access controls</td>
+</tr>
+</tbody>
+</table>
+<p> [Physical breach or device theft with cyber impact]</p>
+<p>[Identify affected devices/areas and what they hold]</p>
+<p>[Remotely lock/wipe stolen devices · revoke their
+access/certs]</p>
+<p>[Were the devices encrypted?] [Not encrypted: assume data
+exposure]</p>
+<p>[Did the intruder reach systems/network (comms room, console)?]
+[No system access: secure and close]</p>
+<p>[Scope network/system access · rotate exposed credentials]</p>
+<p>[Assess data exposure (IR-39) · harden physical controls ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>With physical security, identify the affected devices/areas and what
+data or access they represent</td>
+<td>IR / physical security</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Remotely lock or wipe stolen devices (MDM), revoke their
+certificates, and disable the associated accounts and badges</td>
+<td>IT / IAM</td>
+<td>Remote actions</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check the encryption status of the devices to gauge data
+exposure</td>
+<td>IT</td>
+<td>Encryption record</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine whether the intruder reached any system, console, network
+port, or OT equipment</td>
+<td>SOC2 / OT</td>
+<td>Access finding</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Rotate credentials and keys that the devices held or that the
+intruder could have captured</td>
+<td>IAM</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Assess data exposure and involve LEG/PRV if personal data is on the
+devices (IR-39)</td>
+<td>PRV</td>
+<td>Exposure assessment</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Improve physical controls (access, CCTV, port security, device
+encryption, cable locks) and review the incident with facilities</td>
+<td>physical security</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF backup media or a server was taken → this is a potential large
+data exposure; prioritise IR-39.</li>
+<li>IF the intruder reached OT areas → <strong>IR-48</strong> and OT
+operations lead.</li>
+<li>IF a badge/credential was stolen → revoke it and review where it was
+used. </li>
+</ul>
+<p> <strong>Preserve:</strong> access-control logs, CCTV
+footage, the theft report, device encryption status, and MDM action
+records.<br />
+<strong>IOCs / IOAs:</strong> badge use outside normal patterns; access
+to a comms room without a ticket; a device connecting from an unexpected
+location after theft; tailgating on CCTV. </p>
+<p> TO: Staff / affected individuals · FROM: Security<br />
+A [device/area] was [stolen/accessed] on [date]. We have remotely
+secured the affected devices and revoked their access. If you have
+information about the incident, contact [security]. [If personal
+devices: please ensure your device is reported and locked via
+[MDM/helpdesk].] </p>
+<p> <strong>Situation.</strong> A laptop bag containing an
+engineer's laptop and a backup drive is stolen from a car.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>Theft reported</td>
+<td>Laptop remotely wiped; account and certs revoked (steps 1–2)</td>
+</tr>
+<tr>
+<td>D0 +1h</td>
+<td>The laptop was encrypted; the backup drive was
+<strong>not</strong></td>
+<td>Data exposure assumed for the drive (step 3)</td>
+</tr>
+<tr>
+<td>D0 +3h</td>
+<td>The drive held project files with some personal data</td>
+<td>PRV assesses notification (IR-39)</td>
+</tr>
+<tr>
+<td>D+7</td>
+<td>Policy: no unencrypted removable drives; cable locks issued</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Stolen devices secured, access revoked, data exposure assessed, and
+physical controls hardened.</li>
+<li><strong>Metrics:</strong> time from report to remote lock/wipe,
+encryption coverage, and whether system access occurred. </li>
+</ul>
+<h2
+id="ir-42--ransomware-extortion--data-leak-negotiation-support-pb">IR-42
+· Ransomware Extortion / Data-Leak Negotiation Support </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Extortion | SEV-1 | T1657 · T1486 ·
+T1567 | IC + EXE + LEG | IR-01, IR-24, IR-44 | </p>
+<p> Handle the extortion side of a ransomware or data-theft
+incident calmly and lawfully: manage communications with the attacker
+(through experts), inform the ransom decision, and meet legal and
+regulatory duties. Recovery itself is handled by IR-01/IR-24. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attacker</td>
+<td>A ransom note, a chat portal, or a countdown; a threat to leak
+data</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Leak site</td>
+<td>Your organisation listed on a data-leak/extortion site</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Media/customers</td>
+<td>Awareness that stolen data is being used as leverage</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The ransom note and any attacker communications</td>
+<td>A controlled communications approach (via experts)</td>
+</tr>
+<tr>
+<td>The recovery status (backups, IR-01) and exfil scope (IR-24)</td>
+<td>A documented ransom decision by EXE/LEG</td>
+</tr>
+<tr>
+<td>Legal, insurer and law-enforcement guidance</td>
+<td>Regulatory and public communications aligned with LEG</td>
+</tr>
+</tbody>
+</table>
+<p> [Extortion / leak threat received]</p>
+<p>[Declare SEV-1 · engage EXE, LEG, insurer, and specialist
+negotiators]</p>
+<p>[Do NOT let IR staff communicate directly with the attacker]</p>
+<p>[Assess leverage: is recovery possible from backups? what data was
+taken?] [Recoverable &amp; low data risk: focus on recovery,
+minimal engagement]</p>
+<p>[LEG checks sanctions/legality of any payment · law enforcement
+engaged]</p>
+<p>[EXE decides on payment (last resort) with LEG/insurer]</p>
+<p>[Align regulatory &amp; public comms (IR-39, COM) · document ·
+close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-1. Engage EXE, LEG, the cyber-insurer, and a specialist
+ransom-negotiation firm</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Route all attacker communication through the specialist firm. IR
+staff never negotiate directly</td>
+<td>LEG</td>
+<td>Comms rule</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Establish leverage: recovery status from backups (IR-01) and the
+actual exfiltration scope (IR-24)</td>
+<td>IC</td>
+<td>Leverage summary</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>LEG assesses legality: sanctions exposure of the group, and
+reporting duties. Engage law enforcement</td>
+<td>LEG</td>
+<td>Legal assessment</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>EXE, with LEG and the insurer, makes the payment decision. Payment
+is a last resort and never made by IR</td>
+<td>EXE</td>
+<td>Decision record</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Align regulatory notification (IR-39) and public/customer
+communications with COM and LEG</td>
+<td>COM / LEG</td>
+<td>Comms plan</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Document the full decision and rationale. Feed lessons into
+resilience (backups, exfil prevention)</td>
+<td>IC</td>
+<td>T-10</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF backups allow recovery and exfiltration is limited → there is
+little reason to pay; focus on recovery.</li>
+<li>IF the group is sanctioned → paying may be <strong>illegal</strong>;
+LEG decides, and this can override all other considerations.</li>
+<li>IF data will be leaked regardless → prepare notifications and
+communications proactively (IR-39), because paying does not guarantee
+deletion. </li>
+</ul>
+<p> <strong>Preserve:</strong> the ransom note, all attacker
+communications, leak-site screenshots, and the decision record.<br />
+<strong>Note:</strong> never taunt or threaten the attacker, never share
+internal recovery status with them, and keep all extortion
+communications within the small authorised group. </p>
+<p> TO: Executive crisis team · FROM: IC · TLP:RED<br />
+We have received an extortion demand of [amount] with a threat to leak
+[data]. Recovery from backups is [status]. Exfiltration scope:
+[summary]. We have engaged [negotiation firm], the insurer and LEG. No
+one should communicate with the attacker outside this channel. A payment
+recommendation will follow after the legal and sanctions review. </p>
+<p> <strong>Situation.</strong> After IR-01, the ransomware
+group threatens to publish 40 GB of stolen data unless paid within 5
+days.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>Extortion portal shared by the attacker</td>
+<td>EXE, LEG, insurer, negotiation firm engaged (steps 1–2)</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>Backups allow full recovery; exfil confirmed as 40 GB including
+PII</td>
+<td>Leverage assessed; recovery prioritised (step 3)</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>LEG: the group is not sanctioned, but payment is discouraged</td>
+<td>Law enforcement engaged (step 4)</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>EXE decides not to pay; prepares notifications</td>
+<td>IR-39 and COM plan activated (steps 5–6)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Extortion handled lawfully through experts, a documented decision
+made, and notifications/communications aligned.</li>
+<li><strong>Metrics:</strong> decision time, whether recovery was
+achieved without payment, and communications timeliness. </li>
+</ul>

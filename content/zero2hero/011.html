@@ -1,0 +1,223 @@
+<h1 id="chapter-11--discovery-and-lateral-movement">Chapter 11 —
+Discovery and Lateral Movement</h1>
+<p> <strong>Deep in the exercise.</strong> Sam has credentials.
+"Now I look around and I spread," he says. "I map your network and your
+Active Directory, find where the valuable data and the admins are, and
+hop from machine to machine toward them. Every hop is an authentication
+— and authentications are logged. If you're watching, this is where I
+get loud." </p>
+<h2 id="111-discovery--the-attacker-mapping-your-house">11.1 Discovery —
+the attacker mapping your house</h2>
+<p>After gaining access, attackers orient themselves: what host is this,
+who am I, what's on the network, where is Active Directory, who are the
+admins, where's the data. Discovery is often <strong>noisy</strong> and
+a great detection opportunity, because a compromised account suddenly
+behaves like an explorer, not a user.</p>
+<p></p>
+<h3
+id="s036--host-account-and-system-discovery-t1082-t1033-t1057-t1016">S036
+— Host, account and system discovery (T1082, T1033, T1057, T1016)</h3>
+<p><strong>What it is.</strong> Built-in commands to learn the
+environment: <code>whoami</code>, <code>hostname</code>,
+<code>systeminfo</code>, <code>ipconfig</code>/<code>ip addr</code>,
+<code>tasklist</code>/<code>ps</code>, <code>net user</code>,
+<code>net localgroup</code>. <strong>Impact.</strong> Orientation;
+precursor to targeting. Low direct impact but high signal. <strong>How
+it appears.</strong> <em>Windows:</em> a rapid sequence of these
+discovery commands (4688/Sysmon 1), often right after initial access,
+from one host/user. <em>Linux:</em> <code>id</code>,
+<code>uname -a</code>, <code>ps aux</code>,
+<code>netstat</code>/<code>ss</code> in quick succession.
+<strong>IOA/IOC.</strong> A <strong>burst of discovery commands</strong>
+in a short window from one session — normal users don't run
+<code>whoami; systeminfo; net localgroup administrators</code> in ten
+seconds.  SIEM rule for <strong>clusters of discovery
+commands</strong> from one host/user in a short window (the sequence is
+the signal, not any single command); baseline which admins legitimately
+run these.  Least privilege limits what discovery reveals;
+EDR behavioural detection; the value is early warning — catch the burst
+and investigate before the attacker acts on it. Response: scope the
+session, determine initial access. </p>
+<p></p>
+<h3
+id="s037--active-directory-reconnaissance-bloodhoundsharphound-t1087-t1069-t1482">S037
+— Active Directory reconnaissance (BloodHound/SharpHound) (T1087, T1069,
+T1482)</h3>
+<p><strong>What it is.</strong> Enumerating AD to map users, groups,
+sessions and <strong>attack paths to Domain Admin</strong> — tools like
+<strong>SharpHound</strong> collect the data and
+<strong>BloodHound</strong> graphs it, revealing the shortest path to
+the crown. Also plain commands:
+<code>net group "domain admins" /domain</code>,
+<code>nltest /dclist</code>. <strong>Impact.</strong> Hands the attacker
+the exact route to privilege — extremely valuable to them. <strong>How
+it appears.</strong> <em>Windows (DC/hosts):</em> heavy
+<strong>LDAP</strong> query volume from one host; SMB session
+enumeration across many hosts; the collector binary running; discovery
+command bursts. <strong>IOA/IOC.</strong> Mass LDAP enumeration from a
+workstation; SharpHound collection files (<code>*.zip</code>,
+<code>*_BloodHound.zip</code>); session-enumeration sweeps.  Alert on <strong>abnormal LDAP query volume</strong> from
+non-admin hosts; SMB session-enumeration sweeps; the collector's
+artefacts; "honey" objects that only a tool would touch. Microsoft
+Defender for Identity and similar tools detect this well. 
+Limit what standard users can enumerate; tiered admin so paths to DA are
+short and monitored; honeytokens; least privilege. Response: contain the
+collecting host, assume the attacker now knows your AD paths —
+prioritise closing them. </p>
+<p></p>
+<h3
+id="s038--network--service-discovery--internal-scanning-t1046-t1018">S038
+— Network &amp; service discovery / internal scanning (T1046,
+T1018)</h3>
+<p><strong>What it is.</strong> Scanning the internal network for live
+hosts and open services to find targets (internal Nmap-style sweeps,
+ping sweeps, SMB/RDP discovery). <strong>Impact.</strong> Identifies
+lateral-movement targets and vulnerable services. <strong>How it
+appears.</strong> <em>Network:</em> one internal host connecting to many
+hosts/ports rapidly (east-west); ARP/ping sweeps; SMB (445)/RDP (3389)
+probes across a subnet. <strong>IOA/IOC.</strong> One source → many
+internal destinations/ports; scan timing; connections to services the
+source never normally uses.  East-west monitoring / NDR /
+firewall logs for <strong>internal scan patterns</strong> (one-to-many);
+this is the internal version of S002 and a strong lateral-movement
+precursor.  Internal segmentation so scans hit walls; host
+firewalls; NAC; deception (honeypots that only a scanner finds).
+Response: contain the scanning host, map what it probed. </p>
+<h2 id="112-lateral-movement--hopping-toward-the-goal">11.2 Lateral
+Movement — hopping toward the goal</h2>
+<p>Lateral movement is how the attacker gets from the machine they
+landed on to the machines they want (the file server, the database, the
+domain controller). Every technique here <strong>authenticates to a
+remote host</strong>, and authentications are logged — so this is one of
+the richest detection zones.</p>
+<p></p>
+<h3
+id="s039--remote-services-smbwindows-admin-shares--psexec-t1021002-t1570">S039
+— Remote services: SMB/Windows Admin Shares &amp; PsExec (T1021.002,
+T1570)</h3>
+<p><strong>What it is.</strong> Using admin shares (<code>C$</code>,
+<code>ADMIN$</code>) and service creation to run code on a remote host —
+the classic <strong>PsExec</strong> pattern and how ransomware often
+spreads. <strong>Impact.</strong> Execute-as-admin on remote hosts;
+fleet-wide spread. <strong>How it appears.</strong> <em>Windows
+(target):</em> <strong>4624 type 3</strong> (network logon) from the
+source host, then <strong>7045</strong> service installed (e.g.
+<code>PSEXESVC</code>), then the payload runs as SYSTEM;
+<strong>5140/5145</strong> share access. <strong>IOA/IOC.</strong>
+Type-3 logon + remote service creation; PsExec service names; one
+account authenticating to many hosts (S033 link). 
+Correlate <strong>type-3 logon → 7045 service creation</strong> on the
+target; alert on admin-share writes followed by service creation; one
+source touching many targets over SMB. High-value, high-fidelity.  Restrict SMB between workstations (segmentation, host
+firewall); LAPS (unique local admin); disable unnecessary admin shares;
+tiered admin; restrict remote service creation. Response: contain source
+and target, disable the service, rotate credentials. </p>
+<p></p>
+<h3
+id="s040--remote-execution-via-wmi-and-winrmpowershell-remoting-t1021006-t1047">S040
+— Remote execution via WMI and WinRM/PowerShell Remoting (T1021.006,
+T1047)</h3>
+<p><strong>What it is.</strong> Running commands on remote hosts through
+WMI (<code>wmic /node:... process call create</code>) or
+WinRM/PowerShell Remoting (<code>Invoke-Command</code>,
+<code>Enter-PSSession</code>). Legitimate admin tools, so stealthy.
+<strong>Impact.</strong> Remote code execution across the estate under
+admin credentials. <strong>How it appears.</strong> <em>Windows
+(target):</em> WmiPrvSE spawning processes; WinRM (5985/5986) sessions;
+type-3 logons; PowerShell remoting events. Parent-child on the target
+reveals remote origin. <strong>IOA/IOC.</strong>
+<code>wmic ... process call create</code>; remote PowerShell sessions
+from unusual sources; WmiPrvSE spawning shells.  Monitor
+WMI process creation and WinRM sessions from non-admin/unexpected
+sources; 4688/Sysmon 1 for WmiPrvSE children; correlate with type-3
+logons.  Restrict WMI/WinRM to admin jump hosts;
+segmentation; JEA (Just Enough Administration) for constrained remoting;
+tiered admin. Response: contain, identify credentials used, scope
+spread. </p>
+<p></p>
+<h3 id="s041--remote-desktop-protocol-lateral-movement-t1021001">S041 —
+Remote Desktop Protocol lateral movement (T1021.001)</h3>
+<p><strong>What it is.</strong> Using stolen credentials to RDP between
+internal hosts to operate hands-on. <strong>Impact.</strong> Interactive
+control of remote hosts; common before ransomware deployment.
+<strong>How it appears.</strong> <em>Windows (target):</em> <strong>4624
+type 10</strong> (RemoteInteractive) from an internal source; RDP where
+that account/host pair never normally connects; off-hours RDP.
+<strong>IOA/IOC.</strong> Internal-to-internal RDP anomalies; an account
+RDPing to many hosts; admin RDP to workstations.  Alert on
+<strong>type-10 logons</strong> that break the normal user↔︎host pattern;
+internal RDP graphs (who RDPs to whom); off-hours and one-to-many RDP.
+ Restrict RDP (jump hosts only, network-level
+authentication, MFA); segmentation; disable RDP where unneeded; tiered
+admin. Response: contain, rotate credentials, map the RDP chain. </p>
+<p></p>
+<h3 id="s042--pass-the-hash--pass-the-ticket-for-movement-t1550">S042 —
+Pass-the-Hash / Pass-the-Ticket for movement (T1550)</h3>
+<p><strong>What it is.</strong> Reusing the stolen hashes/tickets from
+Chapter 10 to authenticate to remote hosts without passwords (the
+mechanism behind much of the above). <strong>Impact.</strong> Silent
+movement as the victim identity; no cracking needed. <strong>How it
+appears.</strong> <em>Windows:</em> NTLM (4776) or Kerberos logons to
+remote hosts using reused credentials; the same credential across many
+hosts; ticket anomalies (S034). <strong>IOA/IOC.</strong> One
+credential/hash on many hosts; NTLM where Kerberos is normal; abnormal
+tickets.  Track credential reuse across hosts; correlate
+with the LSASS dump/DCSync that supplied it; identity-protection
+analytics.  LAPS, disable NTLM where possible, Credential
+Guard, tiered admin, segmentation. Response: rotate the exposed
+credentials everywhere, contain. </p>
+<p></p>
+<h3 id="s043--internal-spearphishing--tooling-transfer-t1534-t1570">S043
+— Internal spearphishing &amp; tooling transfer (T1534, T1570)</h3>
+<p><strong>What it is.</strong> Using a compromised internal account to
+phish colleagues (trusted internally), and copying tools between hosts
+(over SMB, shares) to stage the next step. <strong>Impact.</strong>
+Expands access with high trust; stages payloads across the estate.
+<strong>How it appears.</strong> <em>Email/Windows:</em> internal emails
+with links/attachments from a real employee; files copied to admin
+shares; tools appearing in staging directories.
+<strong>IOA/IOC.</strong> Internal phishing from a normal user; new
+executables in <code>C$</code>/staging paths; SMB file writes preceding
+execution.  Internal email analytics (a real account
+suddenly phishing); monitor writes of executables to admin shares;
+correlate staging with subsequent execution.  Internal
+phishing protection; segmentation; block executable writes to shares
+where possible. Response: contain the account, purge internal phish,
+find staged tools. </p>
+<p></p>
+<ul>
+<li><strong>Discovery</strong> is noisy and early — detect
+<strong>bursts</strong> of <code>whoami/systeminfo/net ...</code> and
+<strong>AD enumeration (BloodHound/SharpHound, heavy LDAP)</strong> and
+<strong>internal scans (one-to-many)</strong>. Catch it before they
+act.</li>
+<li><strong>Lateral movement always authenticates remotely</strong> →
+the richest detection zone. Learn the pairs: <strong>type-3 logon + 7045
+(PsExec/SMB)</strong>, <strong>WMI/WinRM remote exec</strong>,
+<strong>type-10 (RDP) anomalies</strong>, <strong>credential reuse
+(PtH/PtT)</strong>.</li>
+<li>Workhorse defences: <strong>segmentation (break east-west), LAPS
+(unique local admin), tiered admin (admins never touch low-trust hosts),
+MFA, restrict SMB/RDP/WMI/WinRM to jump hosts.</strong></li>
+<li>BloodHound shows the attacker the path to Domain Admin — your job is
+to make that path <strong>short, monitored, and closed.</strong>
+</li>
+</ul>
+<p> In most ransomware intrusions the crew spends days
+moving laterally with legitimate tools (PsExec, WMI, RDP) and reused
+credentials before deploying the encryptor — which is why detection here
+buys the most time. Public post-incident reports repeatedly show the
+encryptor pushed to the whole fleet via <strong>PsExec/WMI over SMB
+using a stolen domain admin account</strong>. Segmentation and tiered
+admin would have blocked the spread; detection on
+type-3-logon-plus-service-creation would have caught it in progress.
+</p>
+<p></p>
+<p class="q">Q1. Why is lateral movement one of the best places to detect an intrusion?</p>
+<p class="a">Because every lateral technique must authenticate to a remote host, and authentications are logged (4624 types 3/10, 4776, 7045). The attacker can't move without generating these records, so watching remote-auth patterns catches movement that earlier stealth may have hidden.</p>
+<p class="q">Q2. You see a type-3 logon from HOST-A to HOST-B immediately followed by Event 7045 on HOST-B with a random service name. What is happening?</p>
+<p class="a">Classic PsExec-style lateral movement: a remote (network) logon then a service created to run code as SYSTEM on the target. Investigate the account used, contain both hosts, and check whether it's ransomware staging.</p>
+<p class="q">Q3. What is BloodHound and why do defenders care?</p>
+<p class="a">A tool that graphs Active Directory to reveal the shortest attack paths to Domain Admin. Defenders care because attackers use it to plan escalation; defenders also run it to find and close those paths first, and detect its noisy LDAP/session enumeration.</p>
+<p class="q">Q4. Name three controls that limit lateral movement regardless of the specific technique.</p>
+<p class="a">Network segmentation (breaks east-west reachability), LAPS (unique local admin passwords so one hash can't unlock the fleet), and tiered administration (privileged accounts never log on to low-trust hosts, so dumping a workstation yields no admin credentials). MFA and restricting SMB/RDP/WMI to jump hosts also apply.</p>

@@ -1,0 +1,172 @@
+<h1 id="part-6--vulnerability-management-part">Part 6 — Vulnerability
+Management </h1>
+<p><span class="pn">VM-01 to VM-14 — find weaknesses and drive them
+down, in order of real risk</span></p>
+<h1
+id="vulnerability-management-runbooks--playbooks">Vulnerability-Management
+Runbooks &amp; Playbooks</h1>
+<p><strong>Vulnerability management (VM)</strong> is the continuous
+programme of finding weaknesses, deciding which matter most, fixing or
+mitigating them, and proving it. It is not a scan — it is a lifecycle
+with owners and deadlines. The single skill that makes it work is
+<strong>prioritisation</strong>: a scanner returns thousands of
+findings, and your job is to fix the handful that are <em>exploited,
+exposed and on critical assets</em> first.</p>
+<p> <strong>CVE</strong> — a catalogued vulnerability.
+<strong>CVSS</strong> — technical severity score. <strong>KEV</strong> —
+CISA's Known Exploited Vulnerabilities catalogue (being exploited
+<em>now</em> — top priority). <strong>EPSS</strong> — probability a CVE
+will be exploited soon. <strong>SSVC</strong> — a decision model
+(Track/Attend/Act) combining exploitation, exposure, impact.
+<strong>SLA</strong> — the deadline to remediate by severity.
+<strong>SBOM</strong> — Software Bill of Materials (what components you
+run). <strong>Compensating control</strong> — a mitigation used when you
+can't patch. </p>
+<p></p>
+<h3 id="vm-01-runbook--the-vm-lifecycle">VM-01 (Runbook) — The VM
+lifecycle</h3>
+<p><strong>Purpose.</strong> The repeatable programme.
+<strong>Steps.</strong> 1) <strong>Scope</strong> (asset inventory +
+criticality). 2) <strong>Discover</strong> (scan/identify). 3)
+<strong>Prioritise</strong> (VM-04). 4) <strong>Remediate or
+mitigate</strong>. 5) <strong>Verify</strong> (rescan/confirm). 6)
+<strong>Report</strong> (metrics, trends, SLA compliance). Loop
+continuously. </p>
+<p></p>
+<h3 id="vm-02-runbook--asset-inventory--criticality">VM-02 (Runbook) —
+Asset inventory &amp; criticality</h3>
+<p><strong>Purpose.</strong> You can't manage vulnerabilities on assets
+you don't know. <strong>Steps.</strong> Reconcile sources (CMDB, AD,
+endpoint mgmt, cloud inventories, network discovery, OT passive
+inventory) → classify each asset and its <strong>criticality</strong>
+(crown jewel vs low value) and <strong>exposure</strong>
+(internet-facing / reachable from IT / isolated) → resolve unknowns
+(network-only devices are the priority). Maintain an
+<strong>SBOM</strong> for key applications. <strong>Output.</strong> A
+reconciled, criticality-tagged asset register — the backbone of
+prioritisation. </p>
+<p></p>
+<h3 id="vm-03-runbook--scanning-setup--cadence">VM-03 (Runbook) —
+Scanning setup &amp; cadence</h3>
+<p><strong>Purpose.</strong> Reliable discovery without breaking things.
+<strong>Steps.</strong> Configure <strong>authenticated</strong> scans
+(Qualys/Nessus/Tenable) and agent-based coverage for IT; schedule
+regular scans (e.g. weekly external, monthly full internal) plus
+event-driven scans after major changes. For <strong>OT</strong>, use
+<strong>passive</strong> identification (network monitor); active scans
+only on Windows/Linux at L2/L3 with operations approval, in a window,
+rate-limited. <strong>Caution.</strong> Never active-scan fragile OT
+controllers — a scan can crash a PLC. </p>
+<p></p>
+<h3 id="vm-04-runbook--prioritisation-the-core-skill">VM-04 (Runbook) —
+Prioritisation (the core skill)</h3>
+<p><strong>Purpose.</strong> Turn thousands of findings into a ranked
+short list. <strong>Steps.</strong> Rank by real-world risk, not CVSS
+alone: <strong>(1) CISA KEV</strong> (actively exploited) first;
+<strong>(2) high EPSS</strong> probability; <strong>(3)
+exposure</strong> (internet-facing/reachable); <strong>(4) asset
+criticality</strong>; <strong>(5) minus compensating controls</strong>
+already in place. Optionally use the <strong>SSVC</strong> decision
+tree. Fix the exploited-and-exposed-on-critical-assets set before
+anything else. <strong>Output.</strong> A defensible remediation queue.
+</p>
+<p></p>
+<h3 id="vm-05-runbook--remediation-slas">VM-05 (Runbook) — Remediation
+SLAs</h3>
+<p><strong>Purpose.</strong> Deadlines that match risk.
+<strong>Steps.</strong> Example policy (tune to your risk appetite):
+<strong>KEV on internet-facing → 72 hours</strong>; KEV internal → 14
+days; Critical (CVSS ≥ 9) with EPSS elevated → 14 days; High → 30 days;
+Medium → 90 days. <strong>OT:</strong> next agreed maintenance window
+after vendor qualification, with compensating controls documented until
+then. Track SLA compliance as a KPI. </p>
+<p></p>
+<h3 id="vm-06-runbook--patch-deployment-it">VM-06 (Runbook) — Patch
+deployment (IT)</h3>
+<p><strong>Purpose.</strong> Deploy fixes safely and at scale.
+<strong>Steps.</strong> Test in a pilot ring → stage to broader rings →
+deploy via the management tool (SCCM/Intune/Ansible) → suppress forced
+reboots where needed → verify installation and version → rescan to
+confirm. Keep a rollback for bad patches. <strong>Cross-ref.</strong>
+For a faulty update causing outage, see IR-40. </p>
+<p></p>
+<h3
+id="vm-07-playbook--kev--actively-exploited-vulnerability-rapid-response">VM-07
+(Playbook) — KEV / actively-exploited vulnerability rapid response</h3>
+<p><strong>Trigger.</strong> A vulnerability you run appears on CISA KEV
+or a "being exploited" advisory drops. <strong>Steps.</strong> Identify
+<strong>where it runs</strong> (inventory/SBOM) → assess exposure →
+patch/mitigate on the fastest SLA → apply vendor <strong>IOC
+hunts</strong> and watch the affected systems for exploitation → hunt
+for follow-on if internet-facing. <strong>Output.</strong> Fast closure
+of the vulnerabilities attackers are using <em>today</em>. </p>
+<p></p>
+<h3 id="vm-08-playbook--zero-day-no-patch-yet">VM-08 (Playbook) —
+Zero-day (no patch yet)</h3>
+<p><strong>Trigger.</strong> A critical vulnerability with no vendor
+patch, under (or likely) exploitation. <strong>Steps.</strong> Locate
+affected systems → apply <strong>compensating controls</strong> (WAF
+virtual patch, disable the feature/service, restrict access/egress,
+segment) → monitor closely for exploitation (vendor/community IOCs) →
+patch the moment a fix ships → hunt for prior compromise.
+<strong>Output.</strong> Risk reduced before a patch exists. </p>
+<p></p>
+<h3 id="vm-09-playbook--unpatchable--legacy-or-ot-system">VM-09
+(Playbook) — Unpatchable / legacy or OT system</h3>
+<p><strong>Trigger.</strong> A vulnerable system that cannot be patched
+(legacy OS, unqualified OT). <strong>Steps.</strong> Document the
+constraint → apply compensating controls (segmentation into a tight
+conduit, allowlisting, remove/disable the vulnerable service,
+monitoring) → record a <strong>risk acceptance</strong> with owner and
+review date → plan replacement/upgrade. <strong>Caution.</strong> A
+documented, mitigated risk is acceptable; an ignored one is negligence.
+</p>
+<p></p>
+<h3 id="vm-10-runbook--exception--risk-acceptance-process">VM-10
+(Runbook) — Exception / risk-acceptance process</h3>
+<p><strong>Purpose.</strong> Handle what won't be fixed on time.
+<strong>Steps.</strong> Capture the vulnerability, business reason,
+compensating controls, owner, and <strong>expiry/review date</strong>;
+require appropriate sign-off; track in a register; review on expiry. No
+silent, permanent exceptions. </p>
+<p></p>
+<h3 id="vm-11-runbook--verification--closure">VM-11 (Runbook) —
+Verification &amp; closure</h3>
+<p><strong>Purpose.</strong> Prove it's actually fixed.
+<strong>Steps.</strong> Rescan or confirm the fix/version; for
+compensating controls, verify the control works; only then close the
+finding. Track reopened findings as a quality signal. </p>
+<p></p>
+<h3 id="vm-12-runbook--cloud-posture--misconfiguration-management">VM-12
+(Runbook) — Cloud posture &amp; misconfiguration management</h3>
+<p><strong>Purpose.</strong> Cloud "vulnerabilities" are mostly
+misconfigurations. <strong>Steps.</strong> Run continuous posture
+assessment (ScoutSuite/Prowler/native) for public storage,
+over-privileged IAM, exposed services, missing MFA, disabled logging →
+prioritise by exposure/criticality → remediate → guardrails (SCPs/Azure
+Policy) to prevent recurrence. </p>
+<p></p>
+<h3
+id="vm-13-runbook--web-application--sbomcomponent-vulnerabilities">VM-13
+(Runbook) — Web-application &amp; SBOM/component vulnerabilities</h3>
+<p><strong>Purpose.</strong> Cover app-layer and third-party components.
+<strong>Steps.</strong> Scan web apps (DAST) and dependencies (SCA/SBOM)
+→ prioritise (exploited/exposed) → fix via the dev pipeline → for a
+widespread component flaw (Log4Shell-style), use the SBOM to find every
+instance fast and virtual-patch as a stopgap. </p>
+<p></p>
+<h3 id="vm-14-runbook--reporting--metrics">VM-14 (Runbook) — Reporting
+&amp; metrics</h3>
+<p><strong>Purpose.</strong> Show progress and drive accountability.
+<strong>Steps.</strong> Report: coverage (assets scanned vs total), open
+vulnerabilities by severity/age, <strong>SLA compliance</strong>, KEV
+closure time, exception count/age, and trend over time. Give owners
+their own lists. Tie to the risk register. <strong>Output.</strong> A
+programme that demonstrably reduces risk — not just a scan report.
+</p>
+<p> The through-line of VM: <strong>prioritise by real risk (KEV
+→ EPSS → exposure → criticality), fix or mitigate on an SLA, verify, and
+report.</strong> Most of your effort should go to the small set that is
+exploited, exposed and important — and where you can't patch (legacy,
+OT), compensating controls plus a documented risk acceptance are the
+professional answer. </p>

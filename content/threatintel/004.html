@@ -1,0 +1,709 @@
+<h1 id="part-b--actor-and-campaign-playbooks-part">Part B — Actor and
+Campaign Playbooks </h1>
+<p><span class="pn">Playbooks TI-P01 to TI-P05</span></p>
+<h2 id="ti-p01--new-threat-actor-or-campaign-report--action-pb">TI-P01 ·
+New Threat-Actor or Campaign Report → Action </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | Actioned assessment of a new report's
+relevance | SOC / hunt / detection / leadership | On each significant
+report | TI-R02, TI-P11, TI-P12 | </p>
+<p> Turn a newly published threat report into concrete defensive
+action — decide if it matters to us, extract what's usable, and drive
+blocking, hunting, detection and (if warranted) a leadership brief.
+</p>
+<p> <em>Which newly reported threats are relevant to our
+organisation, and what must we do about them?</em> </p>
+<p> <strong>Triggers:</strong> a significant new report
+(vendor, CERT, ISAC, researcher). <strong>Inputs:</strong> the report;
+our sector/tech profile; the TIP; ATT&amp;CK. </p>
+<p> [Significant new report published]</p>
+<p>[Assess relevance: sector, geography, technologies, targeting]
+[Not relevant: file for awareness, close]</p>
+<p>[Extract IOCs + TTPs (TI-R02); grade the source]</p>
+<p>[Operationalise: block IOCs (TI-R03), task hunt (TI-P11), detections
+(TI-P12)]</p>
+<p>[Is it strategically significant?] [Tactical only:
+proceed]</p>
+<p>[Produce a leadership brief]</p>
+<p>[Disseminate products · track actions to completion] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Assess relevance: does it target our sector, geography, or
+technologies?</td>
+<td>Analyst</td>
+<td>Relevance verdict</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Extract and validate IOCs and TTPs (TI-R02); grade the source</td>
+<td>TI-R02</td>
+<td>Structured intel</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Map TTPs to ATT&amp;CK and to our detection coverage; identify
+gaps</td>
+<td>Analyst/ATT&amp;CK</td>
+<td>Coverage gaps</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Package tactical outputs: block list, hunt package, detection
+recommendations</td>
+<td>Analyst</td>
+<td>Action packages</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Drive blocking (TI-R03), hunting (TI-P11), and detections (TI-P12);
+brief leadership if strategically significant</td>
+<td>Analyst</td>
+<td>Actions initiated</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Track each action to completion; record lessons and coverage
+improvements</td>
+<td>Analyst</td>
+<td>Closure record</td>
+</tr>
+</tbody>
+</table>
+<p> Relevance-first triage prevents the team drowning in
+reports. Assess against your organisation's profile before investing
+effort. Map to ATT&amp;CK to compare the actor's techniques against your
+detection coverage and reveal the gaps worth closing. </p>
+<p> Not every alarming report is relevant to you; resist the
+urge to action everything. Conversely, "not currently targeting our
+sector" can change — file non-relevant reports for awareness rather than
+discarding them. </p>
+<p> <strong>Product:</strong> a relevance assessment plus
+tactical action packages (IOCs, hunt, detections) and, if warranted, a
+leadership brief. <strong>Dissemination &amp; action:</strong> to
+SOC/hunt/detection for execution; leadership brief to the CISO; tracked
+to completion. </p>
+<p> <strong>Situation.</strong> A vendor reports a campaign
+targeting your industry with a specific loader.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Relevance: our sector, our region — relevant</td>
+<td>Prioritised</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Extract IOCs/TTPs via TI-R02; source B2</td>
+<td>Structured intel</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Map TTPs; two techniques have no detection</td>
+<td>Gaps found</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Build block list + hunt package + detection specs</td>
+<td>Packages ready</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Blocked, hunt tasked, detections built, CISO briefed</td>
+<td>Actions live</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A relevant campaign report converted into
+blocks, a hunt, two new detections, and an informed leadership decision.
+</p>
+<h2 id="ti-p02--sector-or-geographic-targeting-alert-pb">TI-P02 · Sector
+or Geographic Targeting Alert </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A targeted-threat readiness
+assessment | Leadership / SOC / hunt | On credible targeting signal |
+TI-P01, TI-P03, TI-P08 | </p>
+<p> Respond when intelligence indicates your sector or region is
+being actively targeted — assess exposure to the described activity,
+raise readiness, and prepare defences before the threat reaches you.
+</p>
+<p> <em>Is our sector/region being targeted, and are we prepared
+for the specific threat described?</em> </p>
+<p> <strong>Triggers:</strong> an ISAC/CERT alert or report of
+targeting against your sector/geography. <strong>Inputs:</strong> the
+alert; peer/ISAC context; our exposure and control posture. </p>
+<p> [Sector/geo targeting alert received]</p>
+<p>[Assess: how credible, how imminent, how relevant to us?] [Low
+relevance/credibility: monitor]</p>
+<p>[Map the described TTPs to our defences (gap analysis)]</p>
+<p>[Raise readiness: prioritise hunts, detections, patching for those
+TTPs]</p>
+<p>[Engage peers/ISAC for shared context]</p>
+<p>[Brief leadership on posture &amp; recommended actions ·
+monitor] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Assess credibility, imminence and relevance of the targeting to your
+organisation</td>
+<td>Analyst</td>
+<td>Threat assessment</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Map the described TTPs to your defensive coverage; identify the gaps
+most likely to be exploited</td>
+<td>ATT&amp;CK</td>
+<td>Gap analysis</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Prioritise readiness actions: targeted hunts (TI-P11), detections
+(TI-P12), and patching of the relevant weaknesses</td>
+<td>Analyst</td>
+<td>Readiness plan</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Engage ISAC/peers for shared indicators and context</td>
+<td>CTI lead</td>
+<td>Peer intel</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Brief leadership on posture and recommendations; monitor for the
+activity</td>
+<td>Analyst</td>
+<td>Brief + monitoring</td>
+</tr>
+</tbody>
+</table>
+<p> Move from a generic "the sector is under attack" to a
+specific, prioritised readiness plan mapped to the actual TTPs.
+Peer/ISAC sharing is especially valuable here — organisations in the
+same sector see the threat first and can warn each other. </p>
+<p> Sector alerts can cause either complacency ("not us
+specifically") or panic. Ground the response in a concrete gap analysis
+and a proportionate readiness plan, with confidence stated. </p>
+<p> <strong>Product:</strong> a targeted-threat readiness
+assessment with a prioritised action plan and leadership brief.
+<strong>Dissemination &amp; action:</strong> readiness actions to
+SOC/hunt/detection/VM; brief to leadership; ongoing ISAC engagement.
+</p>
+<p> <strong>Situation.</strong> Your sector ISAC warns of a wave
+of attacks exploiting a specific technique.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Credible and imminent; relevant to us</td>
+<td>Prioritised</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Gap analysis: we lack detection for the technique</td>
+<td>Gap found</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Readiness: hunt + detection + patch the relevant exposure</td>
+<td>Plan set</td>
+</tr>
+<tr>
+<td>4</td>
+<td>ISAC shares indicators from affected peers</td>
+<td>Extra context</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Leadership briefed; monitoring active</td>
+<td>Prepared</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> The organisation raised readiness for a
+sector-wide threat before being hit, closing the key detection gap.
+</p>
+<h2 id="ti-p03--ransomware-group-tracking-pb">TI-P03 · Ransomware Group
+Tracking </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A living profile of relevant
+ransomware groups | SOC / IR / hunt / leadership | Continuous | TI-R05,
+TI-P01, IR-01 | </p>
+<p> Continuously track the ransomware groups most likely to
+target you — their TTPs, infrastructure, initial-access methods, and
+victims — so defences stay ahead of how they actually operate. </p>
+<p> <em>Which ransomware groups threaten us, how do they operate,
+and are we defended against their specific methods?</em> </p>
+<p> <strong>Triggers:</strong> continuous; a new group emerges
+or a peer is hit. <strong>Inputs:</strong> leak-site monitoring,
+incident reports, vendor tracking, the TIP; ATT&amp;CK. </p>
+<p> [Track ransomware groups relevant to us]</p>
+<p>[Collect: leak-site victims, TTPs, affiliates,
+infrastructure]</p>
+<p>[Analyse each group: initial access, tooling, ATT&amp;CK
+profile]</p>
+<p>[Is a group targeting our sector/region?] [Not yet: maintain the
+profile]</p>
+<p>[Map their TTPs to our defences; prioritise gaps]</p>
+<p>[Drive hunts/detections/hardening for their methods]</p>
+<p>[Maintain living profiles · brief on shifts · feed IR readiness]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Monitor leak sites, incident reporting and vendor tracking for
+relevant groups' activity and victims</td>
+<td>TI-R07/feeds</td>
+<td>Activity data</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Build/maintain each group's profile: initial-access methods,
+tooling, affiliates, infrastructure (TI-R05), ATT&amp;CK map</td>
+<td>Analyst</td>
+<td>Group profiles</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Prioritise groups by likelihood of targeting you (sector, geography,
+victimology)</td>
+<td>Analyst</td>
+<td>Prioritised list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Map top groups' TTPs to your defences; identify and prioritise
+gaps</td>
+<td>ATT&amp;CK</td>
+<td>Gap plan</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Drive hunts (TI-P11), detections (TI-P12) and hardening for their
+methods; feed IR readiness (IR-01)</td>
+<td>Analyst</td>
+<td>Actions</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Keep profiles current; brief leadership on shifts in the ransomware
+landscape</td>
+<td>Analyst</td>
+<td>Living profiles</td>
+</tr>
+</tbody>
+</table>
+<p> Track the <em>behaviours</em> (initial access, lateral
+movement, encryption approach), which change slowly, more than the
+disposable infrastructure. Map to ATT&amp;CK so ransomware defence
+becomes a concrete coverage exercise, not a vague fear. Victimology on
+leak sites is a strong relevance signal. </p>
+<p> Ransomware groups rebrand, split and share affiliates, so
+tracking must handle overlap and renaming. Attribute activity to
+behaviour clusters and note confidence rather than assuming stable group
+identities. </p>
+<p> <strong>Product:</strong> living ransomware-group
+profiles with ATT&amp;CK maps, prioritised by relevance, plus a
+defensive gap plan. <strong>Dissemination &amp; action:</strong>
+hunts/detections/hardening; IR-01 readiness inputs; leadership briefings
+on landscape shifts. </p>
+<p> <strong>Situation.</strong> A ransomware group starts
+listing victims in your sector.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Leak site shows 3 sector victims this month</td>
+<td>Activity data</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Profile: gains access via exposed remote services; uses specific
+tools</td>
+<td>Profile built</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Prioritised as high-relevance</td>
+<td>Prioritised</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Gap: our exposed-service monitoring is weak</td>
+<td>Gap plan</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Hunt + detection + remote-access hardening; IR-01 updated</td>
+<td>Actions live</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A relevant ransomware group's methods
+mapped and defended against before it reached the organisation. </p>
+<h2 id="ti-p04--nation-state--apt-advisory-response-pb">TI-P04 ·
+Nation-State / APT Advisory Response </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | An APT-specific defensive and hunt
+response | SOC / hunt / IR / leadership | On credible APT advisory |
+TI-P01, TI-P10, TI-P11 | </p>
+<p> Respond to a credible advisory about advanced, persistent
+(often nation-state) activity — assess exposure, hunt thoroughly for
+their stealthy TTPs, and raise defences, recognising these actors
+prioritise stealth and persistence. </p>
+<p> <em>Are we exposed to this APT's tradecraft, and could they
+already be present undetected?</em> </p>
+<p> <strong>Triggers:</strong> a government/CERT/vendor APT
+advisory relevant to your sector. <strong>Inputs:</strong> the advisory
+(TTPs, IOCs); our exposure; rich telemetry for deep hunting; ATT&amp;CK.
+</p>
+<p> [Credible APT advisory received]</p>
+<p>[Assess exposure: are we a plausible target of this actor?]
+[Implausible target: monitor, file]</p>
+<p>[Extract TTPs (emphasis over IOCs — APTs rotate infra)]</p>
+<p>[Hunt deeply for their techniques (assume possible
+presence)]</p>
+<p>[Any signs of presence?] [None found: record assurance + close
+gaps]</p>
+<p>[Invoke IR (IR-02/IR-18) · treat as a serious intrusion]</p>
+<p>[Harden against their TTPs · brief leadership · engage
+authorities] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Assess whether you are a plausible target (sector, geography,
+geopolitics)</td>
+<td>Analyst</td>
+<td>Exposure verdict</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Extract the advisory's TTPs and IOCs, emphasising TTPs (APTs rotate
+infrastructure fast)</td>
+<td>TI-R02</td>
+<td>TTP set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Hunt deeply for each technique across historical and current data,
+assuming the actor may already be present</td>
+<td>TI-P11/hunt</td>
+<td>Hunt results</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>If any presence is found, invoke IR (IR-02/IR-18) and treat as a
+capable adversary</td>
+<td>IR</td>
+<td>Escalation</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Harden against their specific TTPs; build detections (TI-P12)</td>
+<td>Analyst</td>
+<td>Hardening + detections</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Brief leadership; engage national authorities/CERT as
+appropriate</td>
+<td>CTI lead</td>
+<td>Brief + liaison</td>
+</tr>
+</tbody>
+</table>
+<p> Against APTs, prioritise <strong>TTP-based
+hunting</strong> over IOC blocking — their infrastructure is disposable
+but their tradecraft is more stable. Assume possible prior compromise
+and hunt historically, not just forward. These actors value stealth, so
+absence of alerts is not absence of the actor. </p>
+<p> APT attribution and advisories carry uncertainty and
+sometimes geopolitics. Focus on the defensible facts (the TTPs) and
+state confidence. Finding nothing is meaningful only to the depth of
+your telemetry — note visibility limits. </p>
+<p> <strong>Product:</strong> an exposure assessment, deep
+hunt results, TTP-based hardening and detections, and a leadership
+brief. <strong>Dissemination &amp; action:</strong> hunts and detections
+executed; IR if presence found; authority/CERT liaison; leadership
+decision support. </p>
+<p> <strong>Situation.</strong> A national CERT advisory details
+an APT targeting your sector's remote-access systems.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Plausible target: yes</td>
+<td>Prioritised</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Extract TTPs (edge exploitation, valid accounts, stealthy C2)</td>
+<td>TTP set</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Deep hunt across 6 months of telemetry</td>
+<td>Thorough hunt</td>
+</tr>
+<tr>
+<td>4</td>
+<td>No presence found, but visibility gaps noted on edge devices</td>
+<td>Assurance + gaps</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Edge logging added; TTP detections built; leadership briefed</td>
+<td>Hardened</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A structured APT response that either finds
+the actor or provides graded assurance and closes the gaps that hid
+them. </p>
+<h2 id="ti-p05--threat-actor-attribution-assessment-pb">TI-P05 ·
+Threat-Actor Attribution Assessment </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A graded attribution assessment | IR
+/ leadership / CTI | On significant incident/campaign | TI-R05, TI-P03,
+TI-P04 | </p>
+<p> Produce a careful, evidence-based, confidence-graded
+assessment of who is likely behind an incident or campaign — useful for
+anticipating their next moves and informing response, while resisting
+the pull to over-attribute. </p>
+<p> <em>Who is most likely behind this activity, with what
+confidence, and what does that tell us about their likely objectives and
+next steps?</em> </p>
+<p> <strong>Triggers:</strong> a significant incident or
+campaign warranting attribution. <strong>Inputs:</strong> the observed
+TTPs, infrastructure and victimology; the TIP's actor profiles;
+ATT&amp;CK; structured-analysis methods. </p>
+<p> [Significant activity to attribute]</p>
+<p>[Assemble evidence: TTPs, infrastructure (TI-R05), victimology,
+timing]</p>
+<p>[Compare against known actor profiles (Diamond corners)]</p>
+<p>[Generate hypotheses; test each with structured analysis
+(ACH)]</p>
+<p>[Does evidence favour one actor with adequate confidence?]
+[Inconclusive: report as unattributed with clusters]</p>
+<p>[Assess attribution + confidence + caveats + alternatives]</p>
+<p>[Disseminate; use for anticipation, not blame] </p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Assemble the evidence: TTPs, infrastructure (TI-R05), malware,
+victimology, timing, language/artefacts</td>
+<td>Analyst</td>
+<td>Evidence set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Compare against known actor profiles across all Diamond corners;
+note matches and mismatches</td>
+<td>TIP/ATT&amp;CK</td>
+<td>Comparison</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Generate competing hypotheses and test them with Analysis of
+Competing Hypotheses (ACH)</td>
+<td>Structured analysis</td>
+<td>Weighed hypotheses</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Consider deception (false flags) and evidence quality; weight by
+source grade</td>
+<td>Analyst</td>
+<td>Adjusted assessment</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Produce</span></td>
+<td>State attribution with confidence, caveats, and alternative
+explanations</td>
+<td>Analyst</td>
+<td>Attribution assessment</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Deliver for anticipation and response planning (TI-P03/P04); handle
+with care and correct TLP</td>
+<td>CTI lead</td>
+<td>Product</td>
+</tr>
+</tbody>
+</table>
+<p> Use <strong>Analysis of Competing Hypotheses</strong> to
+avoid confirmation bias: list actors, weigh evidence against each, and
+prefer the hypothesis with the least disconfirming evidence. Attribution
+is a spectrum of confidence, not a yes/no. Watch for <strong>false
+flags</strong> — sophisticated actors mimic others. </p>
+<p> Attribution is hard and easy to get wrong;
+over-attribution has real consequences. Always state confidence and
+alternatives, distinguish activity-cluster naming from real-world
+attribution, and never let a desired conclusion drive the analysis. It
+is fine to conclude "unattributed". </p>
+<p> <strong>Product:</strong> a graded attribution assessment
+with evidence, confidence, caveats and alternatives.
+<strong>Dissemination &amp; action:</strong> to IR and leadership for
+anticipation and planning; feeds actor tracking (TI-P03/P04); tightly
+TLP-controlled. </p>
+<p> <strong>Situation.</strong> An intrusion's TTPs and
+infrastructure need attribution to guide response.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Assemble TTPs, infra cluster (TI-R05), victimology</td>
+<td>Evidence set</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Compare to profiles: strong TTP match to one group, infra
+partial</td>
+<td>Comparison</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ACH: one hypothesis fits best; a false-flag alternative
+considered</td>
+<td>Weighed</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Adjust for evidence quality</td>
+<td>Assessed</td>
+</tr>
+<tr>
+<td>5</td>
+<td>"Likely Group X (moderate confidence); alternative Y possible"</td>
+<td>Attribution</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Delivered to IR to anticipate next moves (TLP:RED)</td>
+<td>Used</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A disciplined, confidence-graded
+attribution that guided response without overclaiming. </p>

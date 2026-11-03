@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#05070a">
+<title>G OffSec</title>
+<meta name="description" content="G OffSec — offline offensive & blue-team field manual with read-along audio. By Goutham Kumar.">
+<link rel="icon" href="icon/favicon.png">
+<link rel="apple-touch-icon" href="icon/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
+
+<header id="appbar" class="appbar glass">
+  <button id="menuBtn" class="iconbtn" aria-label="Menu">☰</button>
+  <button id="backBtn" class="iconbtn" hidden aria-label="Back">‹</button>
+  <div class="appbar-title" id="appbarTitle"><svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><polygon points="96,50 73,89.8 27,89.8 4,50 27,10.2 73,10.2" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linejoin="round"/><path d="M62 38 A18 18 0 1 0 62 63 L62 52 L50 52" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>G&nbsp;OffSec</span></div>
+  <button id="searchBtn" class="iconbtn" aria-label="Search">⌕</button>
+</header>
+
+<!-- reader progress + tools -->
+<div id="readerTools" class="reader-tools glass" hidden>
+  <div class="rt-prog"><i id="rtProgFill"></i></div>
+  <div class="rt-btns">
+    <button id="chapsBtn" class="rt-btn">☰&nbsp;Chapters</button>
+    <span class="rt-spacer"></span>
+    <button id="zoomOut" class="rt-btn">A−</button>
+    <button id="zoomIn" class="rt-btn">A+</button>
+    <button id="bmBtn" class="rt-btn" aria-label="Bookmark">☆</button>
+  </div>
+</div>
+
+<main id="main">
+  <section id="view-library" class="view">
+    <div class="hero">
+      <div class="hero-kick">root@goffsec:~$ ./field-manual --offline</div>
+      <h1 class="hero-title">G&nbsp;OffSec<span class="caret"></span></h1>
+      <p class="hero-sub">// offensive &amp; blue-team field manual · read &amp; listen · offline</p>
+      <input id="search" class="search" type="search" placeholder="&gt; grep the arsenal…" autocomplete="off">
+      <div class="lib-stats" id="libStats"></div>
+    </div>
+    <div id="continueCard"></div>
+    <div id="catChips" class="cat-chips"></div>
+    <div id="library"></div>
+  </section>
+
+  <section id="view-book" class="view" hidden>
+    <div class="book-head" id="bookHead"></div>
+    <div id="chapterList" class="chapter-list"></div>
+  </section>
+
+  <section id="view-reader" class="view reader" hidden>
+    <div id="readerMeta" class="reader-meta"></div>
+    <article id="readerBody" class="reader-body chapter"></article>
+    <div class="reader-end" id="readerEnd"></div>
+  </section>
+
+  <section id="view-search" class="view" hidden>
+    <div id="searchResults" class="search-results"></div>
+  </section>
+
+  <section id="view-bookmarks" class="view" hidden>
+    <div id="bookmarksList"></div>
+  </section>
+
+  <section id="view-legal" class="view" hidden>
+    <article id="legalBody" class="reader-body chapter legal"></article>
+  </section>
+</main>
+
+<div id="audiobar" class="audiobar glass" hidden>
+  <button id="aPrev" class="abtn" aria-label="Previous">⏮</button>
+  <button id="aPlay" class="abtn play" aria-label="Play">▶</button>
+  <button id="aNext" class="abtn" aria-label="Next">⏭</button>
+  <div class="aprog"><div class="aprog-fill" id="aProgFill"></div></div>
+  <button id="aSpeed" class="abtn small">1.0×</button>
+  <button id="aVoice" class="abtn small" aria-label="Voice settings">Aa</button>
+</div>
+<div id="toast" class="toast" hidden></div>
+<audio id="au" preload="metadata"></audio>
+
+<!-- SIDE DRAWER -->
+<div id="scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer glass" hidden>
+  <div class="dr-head">
+    <div class="dr-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="96,50 73,89.8 27,89.8 4,50 27,10.2 73,10.2" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linejoin="round"/><path d="M62 38 A18 18 0 1 0 62 63 L62 52 L50 52" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><div class="dr-name">G OffSec</div><div class="dr-sub mono">by Goutham Kumar</div></div>
+  </div>
+  <nav class="dr-nav" id="drNav">
+    <button class="dr-item" data-act="library"><span class="di">⌂</span> Library</button>
+    <button class="dr-item" data-act="continue"><span class="di">◷</span> Continue reading</button>
+    <button class="dr-item" data-act="bookmarks"><span class="di">★</span> Bookmarks</button>
+    <button class="dr-item" data-act="search"><span class="di">⌕</span> Search</button>
+    <div class="dr-label mono">// categories</div>
+    <div id="drCats"></div>
+    <div class="dr-label mono">// settings</div>
+    <button class="dr-item" data-act="settings"><span class="di">⚙</span> Voice &amp; display</button>
+    <button class="dr-item" data-act="legal"><span class="di">§</span> Terms &amp; Copyright</button>
+    <button class="dr-item" data-act="about"><span class="di">ℹ</span> About</button>
+  </nav>
+  <div class="dr-foot mono" id="drFoot"></div>
+</aside>
+
+<!-- SETTINGS SHEET -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-row"><span>Narration</span><b class="mono" id="voiceName" style="color:var(--mut);font-weight:600">deep bass</b></div>
+    <div class="sheet-row"><span>Speed</span><input id="rateSel" type="range" min="0.7" max="1.6" step="0.1" value="1"><b id="rateVal" class="mono">1.0×</b></div>
+    <div class="sheet-row"><span>Text size</span><div class="seg"><button data-fs="-1">A−</button><button data-fs="1">A+</button></div></div>
+    <div class="sheet-row"><span>Theme</span><div class="seg"><button data-th="dark">Dark</button><button data-th="sepia">Sepia</button><button data-th="light">Light</button></div></div>
+    <button id="sheetClose" class="sheet-close">Done</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="sw-reg.js"></script>
+</body>
+</html>

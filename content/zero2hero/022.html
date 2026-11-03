@@ -1,0 +1,196 @@
+<h1
+id="chapter-22--threat-intelligence-threat-modeling-defense-in-depth-and-maturity">Chapter
+22 — Threat Intelligence, Threat Modeling, Defense in Depth and
+Maturity</h1>
+<p> <strong>Thinking bigger.</strong> "You can react to alerts
+forever," Dr. Fields says, "or you can get ahead: know your enemy, model
+where they'll strike, layer your defences, and measure how good you're
+getting. That's how a program matures from lucky to formidable." </p>
+<h2 id="221-threat-intelligence--knowing-your-enemy">22.1 Threat
+Intelligence — knowing your enemy</h2>
+<p><strong>Cyber Threat Intelligence (CTI)</strong> is knowledge about
+adversaries — who they are, what they want, and how they operate — used
+to make better defensive decisions. It turns "someone might attack" into
+"<em>this</em> kind of actor attacks <em>our</em> sector using
+<em>these</em> techniques, so we prioritise <em>these</em>
+defences."</p>
+<p>Three levels:</p>
+<ul>
+<li><strong>Strategic</strong> — big-picture, for leadership: which
+actors target our industry, trends, risk. Informs investment.</li>
+<li><strong>Operational</strong> — campaigns and actor TTPs: how a group
+operates, so you can prepare specific detections.</li>
+<li><strong>Tactical</strong> — the technical indicators (IOCs) and TTPs
+you feed into tools: hashes, domains, IPs, and ATT&amp;CK
+techniques.</li>
+</ul>
+<p><strong>Sources:</strong> open-source (OSINT, vendor reports,
+CISA/CERT advisories, ISACs — Information Sharing and Analysis Centers
+for your sector), commercial feeds, and your <strong>own
+incidents</strong> (the best intel is what already attacked you).
+<strong>Formats/tools:</strong> <strong>STIX/TAXII</strong> (a standard
+way to describe and share intel), <strong>MISP</strong> (an open
+threat-intel platform), and TIPs (Threat Intelligence Platforms).</p>
+<p> The value of intel is <strong>action</strong>, not
+collection. A feed of ten thousand IOCs you don't use is noise. Good
+intel answers "so what do we <em>do</em>?": block these, hunt for these
+TTPs, prioritise patching this exploited CVE, brief leadership on this
+sector threat. Always connect intel to a decision — and remember IOCs
+are low on the Pyramid of Pain (they age fast), so weight actor
+<strong>TTPs</strong> for durable value. </p>
+<p>The <strong>Diamond Model</strong> is a simple way to analyse one
+intrusion: it links four points — <strong>adversary, capability
+(tools/malware), infrastructure (C2/domains), victim</strong> — so
+pivoting on any one (e.g. a C2 domain) can reveal the others (other
+victims, related tools). It pairs well with ATT&amp;CK (the
+"capability/TTP" detail) and the Kill Chain (the sequence).</p>
+<h2 id="222-threat-modeling--anticipating-where-youll-be-hit">22.2
+Threat Modeling — anticipating where you'll be hit</h2>
+<p><strong>Threat modeling</strong> is thinking, before an attack, about
+<em>what could go wrong</em> with a system so you build the right
+defences. It answers four questions (Adam Shostack's framing):
+<strong>What are we building? What can go wrong? What are we going to do
+about it? Did we do a good job?</strong></p>
+<p>The most common beginner-friendly method is <strong>STRIDE</strong>,
+which prompts you to consider six threat types against each part of a
+system:</p>
+<table>
+<thead>
+<tr>
+<th>Letter</th>
+<th>Threat</th>
+<th>Violates</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S</strong></td>
+<td>Spoofing</td>
+<td>Authenticity</td>
+<td>Pretending to be another user/service</td>
+</tr>
+<tr>
+<td><strong>T</strong></td>
+<td>Tampering</td>
+<td>Integrity</td>
+<td>Altering data or code</td>
+</tr>
+<tr>
+<td><strong>R</strong></td>
+<td>Repudiation</td>
+<td>Non-repudiation</td>
+<td>Denying an action (no logs)</td>
+</tr>
+<tr>
+<td><strong>I</strong></td>
+<td>Information disclosure</td>
+<td>Confidentiality</td>
+<td>Leaking data</td>
+</tr>
+<tr>
+<td><strong>D</strong></td>
+<td>Denial of service</td>
+<td>Availability</td>
+<td>Taking it down</td>
+</tr>
+<tr>
+<td><strong>E</strong></td>
+<td>Elevation of privilege</td>
+<td>Authorisation</td>
+<td>Gaining more rights</td>
+</tr>
+</tbody>
+</table>
+<p>The method: <strong>draw the system</strong> (a data-flow diagram
+with trust boundaries), apply STRIDE to each element and each flow that
+crosses a boundary, <strong>rate</strong> each threat by likelihood ×
+impact, decide controls, and validate. Notice STRIDE maps neatly onto
+the CIA triad + AAA — it's the same principles used
+offensively-in-imagination to find gaps. Other methods: <strong>attack
+trees</strong> (a goal broken into branches), <strong>PASTA</strong>
+(risk-centric), and for OT the <strong>IEC 62443-3-2</strong>
+zone/consequence approach (Chapter 19).</p>
+<p> Threat modeling is cheapest and most powerful
+<strong>early</strong> — a whiteboard session before a system is built
+finds flaws that would cost fortunes to fix later. The habit to build:
+for any system, ask "where does untrusted input cross a trust boundary,
+and what could an attacker do there?" That one question, applied at each
+boundary, surfaces most of the real risks. </p>
+<h2 id="223-defense-in-depth--layers-so-one-failure-isnt-fatal">22.3
+Defense in Depth — layers, so one failure isn't fatal</h2>
+<p><strong>Defense in depth</strong> means <strong>multiple independent
+layers</strong> of control, so no single failure leads to compromise.
+You've seen it throughout: prevention <em>and</em> detection
+<em>and</em> response; network <em>and</em> endpoint <em>and</em>
+identity controls; and across the whole Kill Chain (Chapter 7), where
+breaking any one link disrupts the attack. The related idea
+<strong>defence in breadth</strong> covers all attack surfaces
+(endpoints, network, cloud, identity, people); together they mean an
+attacker must defeat many different controls, not one.</p>
+<p>Layers to picture (outer to inner): <strong>people &amp; policy →
+physical → network (segmentation, firewall) → identity &amp; access
+(MFA, least privilege) → endpoint (EPP/EDR) → application &amp; data
+(secure coding, encryption) → the crown jewels</strong>, with
+<strong>monitoring, backup and IR</strong> wrapping all of them. The
+single most important companion idea is <strong>least privilege</strong>
+(Chapter 4): it shrinks the blast radius at every layer.</p>
+<h2 id="224-security-maturity-models--measuring-how-good-you-are">22.4
+Security Maturity Models — measuring how good you are</h2>
+<p>You can't improve what you don't measure. <strong>Maturity
+models</strong> describe stages of capability so an organisation can
+assess where it is and plan where to go:</p>
+<ul>
+<li><strong>Capability Maturity levels</strong> (a common 1–5 shape):
+<strong>Initial</strong> (ad hoc) → <strong>Repeatable</strong> →
+<strong>Defined</strong> (documented) → <strong>Managed</strong>
+(measured) → <strong>Optimising</strong> (continuously improving).</li>
+<li><strong>SOC-CMM</strong> — a maturity model specifically for
+Security Operations Centres.</li>
+<li><strong>NIST CSF Tiers</strong> — Partial, Risk-Informed,
+Repeatable, Adaptive.</li>
+<li><strong>CMMC</strong> — a US defence-supply-chain certification of
+maturity.</li>
+</ul>
+<p>The point isn't the label; it's the honest self-assessment and the
+roadmap: "we detect but don't hunt (level 2→3)," "our IR plan exists but
+is untested (add exercises)," "logging is inconsistent (fix coverage)."
+Maturity grows by turning heroics into <strong>repeatable, measured,
+improving processes</strong>.</p>
+<p></p>
+<ul>
+<li><strong>Threat intel (CTI):</strong> strategic (leadership),
+operational (actor TTPs), tactical (IOCs/TTPs into tools). Sources incl.
+CISA/ISACs and <strong>your own incidents</strong>; formats
+<strong>STIX/TAXII, MISP</strong>. Value = <strong>action</strong>;
+weight <strong>TTPs</strong> over aging IOCs. <strong>Diamond
+Model</strong> = adversary/capability/infrastructure/victim.</li>
+<li><strong>Threat modeling:</strong> four questions;
+<strong>STRIDE</strong> (Spoofing, Tampering, Repudiation, Info
+disclosure, DoS, Elevation) on a data-flow diagram at trust boundaries;
+cheapest <strong>early</strong>. Ask: "where does untrusted input cross
+a trust boundary?"</li>
+<li><strong>Defense in depth</strong> = independent layers so one
+failure isn't fatal; <strong>defence in breadth</strong> = all surfaces;
+<strong>least privilege</strong> shrinks blast radius everywhere.</li>
+<li><strong>Maturity models</strong> (Initial→Optimising; SOC-CMM; CSF
+Tiers) measure capability and drive a roadmap: turn heroics into
+repeatable, measured, improving processes. </li>
+</ul>
+<p> When a major new threat emerges (say a widely-exploited
+CVE or a fast-moving ransomware crew), mature organisations respond in
+hours because they <em>already</em> know their assets (inventory), can
+hunt the TTPs (detection coverage), and have a practised plan — while
+immature ones scramble for weeks. The difference isn't budget or tools;
+it's <strong>maturity</strong>: the boring discipline of inventory,
+coverage, measurement and rehearsal. Intelligence tells them what's
+coming; maturity lets them act on it. </p>
+<p></p>
+<p class="q">Q1. What makes threat intelligence valuable, and why prefer TTPs over IOCs for the long term?</p>
+<p class="a">Value comes from driving action — block these, hunt these behaviours, prioritise patching this exploited CVE, brief leadership. TTPs (behaviours) are preferred long-term because they're high on the Pyramid of Pain: attackers change hashes/IPs (IOCs) in minutes, but changing how they operate is costly, so behavioural intel keeps working against the next variant.</p>
+<p class="q">Q2. Apply STRIDE: name one threat to a login API for each letter.</p>
+<p class="a">Spoofing: impersonating a user with stolen credentials. Tampering: altering a request to change another user's data. Repudiation: no logs so an action can't be attributed. Information disclosure: leaking user data in error messages. Denial of service: flooding the login to lock everyone out. Elevation of privilege: a normal user gaining admin via a flaw.</p>
+<p class="q">Q3. Explain defense in depth with an example of it working.</p>
+<p class="a">Multiple independent layers so one failure isn't fatal: e.g. phishing gets a password (prevention failed), but MFA blocks the login (identity layer), and if that failed, EDR flags the malware, and if that failed, segmentation limits movement and monitoring catches the C2. The attacker must beat many controls, not one.</p>
+<p class="q">Q4. Why do organisations use maturity models?</p>
+<p class="a">To honestly assess current capability and build a roadmap to improve — moving from ad hoc heroics to repeatable, documented, measured and continuously improving processes. It turns "are we good at security?" into specific, prioritised gaps (e.g. untested IR plan, inconsistent logging, no hunting) with a plan to close them.</p>

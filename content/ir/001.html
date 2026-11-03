@@ -1,0 +1,511 @@
+<h1 id="part-0--the-incident-response-system-part">Part 0 — The Incident
+Response System </h1>
+<p><span class="pn">Everything the 50 playbooks rely on</span></p>
+<h1 id="how-to-use-this-book">How to Use This Book</h1>
+<p>This is a <strong>working book</strong>, not a textbook. When an
+alert fires at 02:00, you open the playbook that matches it and follow
+it. Each playbook tells you what signals start it, what information you
+need, what you must produce, who does each step, where the key decisions
+are, what evidence to keep and what to tell people. It ends with a
+realistic scenario, so you can see what a real run of it looks like.</p>
+<h2 id="playbook-vs-runbook">Playbook vs. runbook</h2>
+<p> A <strong>playbook</strong> is the <em>strategy for one type
+of incident</em>. It covers the phases, the decisions, the roles and the
+communications, and it answers "what do we do, and who decides?" A
+<strong>runbook</strong> is the <em>step-by-step technical procedure for
+one task</em>, such as "isolate a host in the EDR console" or "revoke
+all Entra ID sessions for a user", and answers "exactly how do I do it?"
+Playbooks call runbooks. This book is made of playbooks. Where a step
+names a technical action, your own tool-specific runbook should sit
+behind it. </p>
+<h2 id="anatomy-of-every-playbook">Anatomy of every playbook</h2>
+<p>Every one of the 50 playbooks follows the same layout, so you always
+know where to look under pressure:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Header card</strong></td>
+<td>Category, default severity, MITRE ATT&amp;CK techniques, owning
+team, related playbooks</td>
+</tr>
+<tr>
+<td><strong>Objective</strong></td>
+<td>The single outcome the response must achieve</td>
+</tr>
+<tr>
+<td><strong>Triggers</strong></td>
+<td>The alerts and reports that start this playbook, with how reliable
+each is</td>
+</tr>
+<tr>
+<td><strong>Inputs → Outputs</strong></td>
+<td>What you need at the start, and what you must hand over at the
+end</td>
+</tr>
+<tr>
+<td><strong>Response flow</strong></td>
+<td>A flowchart of the whole response, including its decision
+points</td>
+</tr>
+<tr>
+<td><strong>Procedure</strong></td>
+<td>Numbered steps by phase, each with an owner and the evidence or
+output it produces</td>
+</tr>
+<tr>
+<td><strong>Decision points</strong></td>
+<td>The IF → THEN rules for escalation and for the hard calls</td>
+</tr>
+<tr>
+<td><strong>Evidence &amp; IOCs</strong></td>
+<td>What to preserve before you change anything, and what to hunt
+for</td>
+</tr>
+<tr>
+<td><strong>Draft communication</strong></td>
+<td>A ready-to-edit message for the most important audience</td>
+</tr>
+<tr>
+<td><strong>Scenario walkthrough</strong></td>
+<td>A realistic timed example of the playbook being run</td>
+</tr>
+<tr>
+<td><strong>Closure criteria</strong></td>
+<td>When the incident can be closed, and the metrics to record</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reading-the-response-flow">Reading the response flow</h2>
+<p> [Start: alert or report received]</p>
+<p>[Normal step: an action someone takes]</p>
+<p>[Decision: a question with two outcomes?] [side outcome if "No"
+(or the stated condition)]</p>
+<p>[The main path continues downward when the answer is "Yes"]</p>
+<p>[End: incident closed or handed over] </p>
+<h2 id="phase-colours-and-owner-codes">Phase colours and owner
+codes</h2>
+<p>The procedure tables tag every step with its phase:
+<span class="ph p1">Triage</span> <span class="ph p2">Scope</span>
+<span class="ph p3">Contain</span> <span class="ph p4">Eradicate</span>
+<span class="ph p5">Recover</span> <span class="ph p6">Post</span>. The
+owner column uses these short codes:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Role</th>
+<th>Code</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>IC</strong></td>
+<td>Incident Commander: runs the incident, owns decisions</td>
+<td><strong>IAM</strong></td>
+<td>Identity team (AD, Entra ID, Okta, PAM)</td>
+</tr>
+<tr>
+<td><strong>SOC1</strong></td>
+<td>SOC Tier 1 analyst: triage and first actions</td>
+<td><strong>NET</strong></td>
+<td>Network team (firewall, proxy, DNS, VPN)</td>
+</tr>
+<tr>
+<td><strong>SOC2</strong></td>
+<td>SOC Tier 2/3 analyst: investigation and hunting</td>
+<td><strong>CLD</strong></td>
+<td>Cloud team (AWS, Azure, GCP, SaaS admins)</td>
+</tr>
+<tr>
+<td><strong>IR</strong></td>
+<td>IR lead / responder: scoping and containment</td>
+<td><strong>LEG</strong></td>
+<td>Legal counsel</td>
+</tr>
+<tr>
+<td><strong>FOR</strong></td>
+<td>Forensics: imaging, memory, malware analysis</td>
+<td><strong>PRV</strong></td>
+<td>Privacy / Data Protection Officer</td>
+</tr>
+<tr>
+<td><strong>IT</strong></td>
+<td>IT operations: endpoints, servers, backups</td>
+<td><strong>COM</strong></td>
+<td>Communications / PR</td>
+</tr>
+<tr>
+<td><strong>APP</strong></td>
+<td>Application owner / developers</td>
+<td><strong>HR</strong></td>
+<td>Human Resources</td>
+</tr>
+<tr>
+<td><strong>EXE</strong></td>
+<td>Executive sponsor / crisis team</td>
+<td><strong>OT</strong></td>
+<td>OT operations / plant engineering</td>
+</tr>
+<tr>
+<td><strong>VND</strong></td>
+<td>Vendor / third-party contact</td>
+<td><strong>FIN</strong></td>
+<td>Finance / treasury</td>
+</tr>
+</tbody>
+</table>
+<h1 id="the-incident-response-lifecycle">The Incident Response
+Lifecycle</h1>
+<p>All 50 playbooks follow the same lifecycle. It combines <strong>NIST
+SP 800-61</strong> (Preparation · Detection &amp; Analysis ·
+Containment, Eradication &amp; Recovery · Post-Incident Activity) with
+the more detailed six-phase <strong>SANS PICERL</strong> model. Revision
+3 of NIST SP 800-61 (2025) maps incident response onto the Cybersecurity
+Framework 2.0 functions (verify which version your organisation
+cites).</p>
+<p>
+<svg viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d2a4a"/></marker></defs>
+<rect width="720" height="190" fill="#fff"/>
+<g font-weight="800" fill="#fff" text-anchor="middle">
+<rect x="6" y="50" width="104" height="60" rx="6" fill="#4b5670"/><text x="58" y="76">PREPARE</text><text x="58" y="92" font-weight="400" font-size="8">plans
+· tools · people</text>
+<rect x="124" y="50" width="104" height="60" rx="6" fill="#4a6ab8"/><text x="176" y="76">IDENTIFY</text><text x="176" y="92" font-weight="400" font-size="8">triage
+· validate</text>
+<rect x="242" y="50" width="104" height="60" rx="6" fill="#6b4ab8"/><text x="294" y="76">SCOPE</text><text x="294" y="92" font-weight="400" font-size="8">how
+far · how bad</text>
+<rect x="360" y="50" width="104" height="60" rx="6" fill="#b3202e"/><text x="412" y="76">CONTAIN</text><text x="412" y="92" font-weight="400" font-size="8">stop
+the spread</text>
+<rect x="478" y="50" width="104" height="60" rx="6" fill="#c46a10"/><text x="530" y="76">ERADICATE</text><text x="530" y="92" font-weight="400" font-size="8">remove
+the cause</text>
+<rect x="596" y="50" width="118" height="60" rx="6" fill="#1f7a45"/><text x="655" y="76">RECOVER</text><text x="655" y="92" font-weight="400" font-size="8">restore
+· monitor</text> </g>
+<g stroke="#1d2a4a" stroke-width="1.6"><line x1="110" y1="80" x2="122" y2="80" marker-end="url(#ar)"/><line x1="228" y1="80" x2="240" y2="80" marker-end="url(#ar)"/><line x1="346" y1="80" x2="358" y2="80" marker-end="url(#ar)"/><line x1="464" y1="80" x2="476" y2="80" marker-end="url(#ar)"/><line x1="582" y1="80" x2="594" y2="80" marker-end="url(#ar)"/></g>
+<path d="M655,112 L655,150 L58,150 L58,112" fill="none" stroke="#1d2a4a" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+<rect x="290" y="138" width="140" height="24" rx="5" fill="#fff" stroke="#1d2a4a"/><text x="360" y="154" text-anchor="middle" font-weight="800" fill="#1d2a4a">LESSONS
+LEARNED</text>
+<path d="M412,48 C412,28 294,28 294,46" fill="none" stroke="#b3202e" stroke-width="1.3" marker-end="url(#ar)"/><text x="353" y="24" text-anchor="middle" font-size="8" fill="#b3202e">new
+findings loop back to scoping</text>
+<text x="360" y="182" text-anchor="middle" font-size="8.5" fill="#4b5670">Lessons
+feed back into preparation: tuned detections, hardened systems, better
+playbooks.</text> </svg></p>
+<div class="cap">Figure 0.1: The lifecycle behind every playbook. Containment is rarely one step. Each new indicator sends you back to scoping.</div>
+<p> Three rules hold in every playbook: <strong>preserve evidence
+before you change a system</strong>, <strong>scope before you
+contain</strong> (unless harm is actively happening, in which case
+contain immediately), and <strong>contain identity as well as
+hosts</strong>, which means revoking sessions and tokens and not only
+resetting passwords. </p>
+<h1 id="severity-roles-and-escalation">Severity, Roles and
+Escalation</h1>
+<h2 id="severity-matrix">Severity matrix</h2>
+<p>Each playbook states a <em>default</em> severity. The IC re-rates the
+incident as facts arrive. When in doubt, rate it higher and lower it
+later.</p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Criteria (any one is enough)</th>
+<th>Response target</th>
+<th>Who is engaged</th>
+<th>Update cadence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="ph s1"> SEV-1 Critical </span></td>
+<td>Business-wide outage; active ransomware or wiper; confirmed large
+data breach; safety impact (OT); domain/tenant-level compromise</td>
+<td>Acknowledge ≤ 15 min, IC assigned ≤ 30 min, 24×7</td>
+<td>IC, IR, FOR, IT, LEG, COM, EXE (crisis team)</td>
+<td>Every 1–2 h</td>
+</tr>
+<tr>
+<td><span class="ph s2"> SEV-2 High </span></td>
+<td>Confirmed compromise of a critical system or privileged account;
+likely data exposure; spreading malware</td>
+<td>Acknowledge ≤ 30 min, containment started ≤ 4 h</td>
+<td>IC, IR, SOC2, IT/IAM/CLD, LEG informed</td>
+<td>Every 4 h</td>
+</tr>
+<tr>
+<td><span class="ph s3"> SEV-3 Medium </span></td>
+<td>Confirmed compromise of a single user or host with no spread; policy
+violation with limited exposure</td>
+<td>Acknowledge ≤ 4 h, resolved ≤ 3 business days</td>
+<td>SOC2, owner team</td>
+<td>Daily</td>
+</tr>
+<tr>
+<td><span class="ph s4"> SEV-4 Low </span></td>
+<td>Attempted or blocked attack; suspicious activity with no confirmed
+impact</td>
+<td>Acknowledge ≤ 1 business day</td>
+<td>SOC1</td>
+<td>At closure</td>
+</tr>
+</tbody>
+</table>
+<h2 id="raci-for-the-core-incident-decisions">RACI for the core incident
+decisions</h2>
+<p>R = Responsible (does it) · A = Accountable (decides) · C = Consulted
+· I = Informed</p>
+<table>
+<thead>
+<tr>
+<th>Decision / activity</th>
+<th>IC</th>
+<th>IR/SOC</th>
+<th>FOR</th>
+<th>IT/IAM/CLD</th>
+<th>LEG</th>
+<th>PRV</th>
+<th>COM</th>
+<th>EXE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Declare incident &amp; set severity</td>
+<td><strong>A</strong></td>
+<td>R</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+<td>–</td>
+<td>–</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Isolate a business-critical system</td>
+<td><strong>A</strong></td>
+<td>R</td>
+<td>C</td>
+<td>R</td>
+<td>I</td>
+<td>–</td>
+<td>–</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Disable an executive or privileged account</td>
+<td><strong>A</strong></td>
+<td>R</td>
+<td>–</td>
+<td>R</td>
+<td>C</td>
+<td>–</td>
+<td>–</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Engage external IR / forensics firm</td>
+<td>R</td>
+<td>C</td>
+<td>C</td>
+<td>–</td>
+<td><strong>A</strong></td>
+<td>–</td>
+<td>–</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Contact law enforcement</td>
+<td>C</td>
+<td>C</td>
+<td>C</td>
+<td>–</td>
+<td><strong>A</strong></td>
+<td>–</td>
+<td>C</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Regulatory / privacy notification</td>
+<td>C</td>
+<td>C</td>
+<td>–</td>
+<td>–</td>
+<td>R</td>
+<td><strong>A</strong></td>
+<td>C</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Customer / public statement</td>
+<td>C</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>C</td>
+<td>C</td>
+<td>R</td>
+<td><strong>A</strong></td>
+</tr>
+<tr>
+<td>Ransom payment consideration</td>
+<td>C</td>
+<td>C</td>
+<td>–</td>
+<td>–</td>
+<td>R</td>
+<td>–</td>
+<td>–</td>
+<td><strong>A</strong></td>
+</tr>
+<tr>
+<td>Restore to production</td>
+<td><strong>A</strong></td>
+<td>C</td>
+<td>C</td>
+<td>R</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Close incident</td>
+<td><strong>A</strong></td>
+<td>R</td>
+<td>C</td>
+<td>C</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+<td>I</td>
+</tr>
+</tbody>
+</table>
+<h2 id="escalation-triggers-apply-to-every-playbook">Escalation triggers
+(apply to every playbook)</h2>
+<p></p>
+<ul>
+<li>IF a privileged account (Domain Admin, Global Admin, cloud root) is
+involved → <strong>raise to SEV-2 at minimum</strong> and engage
+IAM.</li>
+<li>IF personal data, payment card data or health data may have been
+accessed → <strong>engage LEG and PRV immediately</strong>, because
+notification deadlines may already be running.</li>
+<li>IF more than one host is showing the same indicator → <strong>treat
+it as an outbreak</strong> and start containment at network level.</li>
+<li>IF encryption, deletion or wiping is happening now → <strong>contain
+first, investigate second</strong> (skip full scoping).</li>
+<li>IF an OT, safety or physical process is affected → <strong>the OT
+operations lead decides every action that touches the
+process.</strong></li>
+<li>IF the attacker appears to be aware of the response (activity
+changes, logs cleared) → <strong>move communications off the compromised
+channels</strong> and speed up containment. </li>
+</ul>
+<h2 id="evidence-handling-and-order-of-volatility">Evidence handling and
+order of volatility</h2>
+<p>Collect the most volatile evidence first, because it disappears
+soonest (RFC 3227 order of volatility):</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Evidence</th>
+<th>Why first / notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Memory (RAM), running processes, network connections</td>
+<td>Lost on reboot or isolation-induced crash, and holds injected code,
+keys and C2 sessions</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Temporary state: ARP/DNS cache, logged-on sessions, routing</td>
+<td>Changes within minutes</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Disk image or triage collection (e.g. KAPE-style artefacts)</td>
+<td>Persistence, execution evidence, timelines</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Logs: EDR, SIEM, identity, cloud, firewall, proxy</td>
+<td>May roll over, so export and extend retention now</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Backups, archives, physical media</td>
+<td>Most stable</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Chain of custody:</strong> every piece of evidence
+gets an ID, a hash (SHA-256), and a record of who collected it, when,
+how, and every hand-off after that. Use the Chain of Custody form in the
+Templates chapter. Work on copies, never on originals. If the case might
+go to court or to insurers, involve LEG before you collect evidence.
+</p>
+<h2
+id="notification-clocks-to-know-verify-for-your-jurisdiction">Notification
+clocks to know (verify for your jurisdiction)</h2>
+<table>
+<thead>
+<tr>
+<th>Regime</th>
+<th>Who / what</th>
+<th>Typical deadline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GDPR (EU/UK)</strong></td>
+<td>Personal-data breach to supervisory authority</td>
+<td>72 hours from awareness (verify)</td>
+</tr>
+<tr>
+<td><strong>NIS2 (EU)</strong></td>
+<td>Significant incident, essential/important entities</td>
+<td>Early warning 24 h, notification 72 h, final report 1 month
+(verify)</td>
+</tr>
+<tr>
+<td><strong>CERT-In (India)</strong></td>
+<td>Specified cyber incidents</td>
+<td>6 hours from noticing (verify)</td>
+</tr>
+<tr>
+<td><strong>DPDP Act (India)</strong></td>
+<td>Personal-data breach to the Data Protection Board and affected
+people</td>
+<td>Per the DPDP Rules (verify)</td>
+</tr>
+<tr>
+<td><strong>US SEC (public cos.)</strong></td>
+<td>Material cybersecurity incident, Form 8-K</td>
+<td>4 business days after materiality is determined (verify)</td>
+</tr>
+<tr>
+<td><strong>HIPAA (US)</strong></td>
+<td>Breach of unsecured PHI</td>
+<td>Without unreasonable delay, ≤ 60 days (verify)</td>
+</tr>
+<tr>
+<td><strong>PCI DSS</strong></td>
+<td>Suspected cardholder-data compromise</td>
+<td>Immediately, to acquirer/brands (verify)</td>
+</tr>
+<tr>
+<td><strong>Cyber insurance</strong></td>
+<td>Policy notice clause</td>
+<td>Often "as soon as practicable". Read your policy (verify)</td>
+</tr>
+</tbody>
+</table>

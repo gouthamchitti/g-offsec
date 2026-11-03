@@ -1,0 +1,454 @@
+<h1 id="part-2--telemetry-where-the-truth-lives-part">Part 2 —
+Telemetry: Where the Truth Lives </h1>
+<p><span class="pn">You cannot detect what you cannot see</span></p>
+<h1 id="chapter-5--logs-events-and-the-data-source-map">Chapter 5 —
+Logs, Events and the Data-Source Map</h1>
+<p> <strong>Day 5.</strong> An alert is stuck in the queue:
+"suspicious logon." Maya doesn't know where to look. Ravi smiles. "This
+is the day it clicks. Every action on every system can leave a record —
+a log line, an event, a packet. The difference between a guesser and an
+analyst is that the analyst knows <em>exactly which record answers which
+question</em>. Learn the map of evidence, and you'll never stare at a
+blank screen again." </p>
+<h2
+id="51-the-subject-evidence-is-everywhere-if-you-know-where-to-look">5.1
+The subject: evidence is everywhere, if you know where to look</h2>
+<p>Detection and investigation are only possible because systems keep
+records. An attacker's every step — log on, run a program, open a
+connection, change a setting, delete a file — can be recorded somewhere.
+The analyst's core skill is the <strong>data-source map</strong>: given
+a question, know which record answers it. This chapter builds that map.
+Everything in the scenario library (Part 3) points back to here.</p>
+<p>Three qualities make telemetry useful, and all three are things you
+must arrange <em>before</em> an incident:</p>
+<ul>
+<li><strong>Coverage</strong> — is the source turned on and collecting?
+(Command-line logging and PowerShell logging are off by default — you
+must enable them.)</li>
+<li><strong>Retention</strong> — is it kept long enough? (Attackers
+dwell for weeks or months; 7 days of logs won't catch them.)</li>
+<li><strong>Centralisation and integrity</strong> — is it shipped
+somewhere the attacker can't delete, and time-synchronised? (Logs only
+on the compromised host get cleared; see Event ID 1102.)</li>
+</ul>
+<p> Before any investigation, ask "what would this activity have
+touched, and does each of those keep a record I can reach?" Then go to
+the <em>most authoritative</em> source first. To answer "did this
+account really log on there?", the domain controller's security log
+beats a rumour. To answer "what did this process do?", endpoint process
+telemetry (Sysmon/EDR) beats guesswork. Match the question to the
+authoritative source — don't scroll hoping to stumble on the answer.
+</p>
+<h2 id="52-windows-logs-and-the-event-ids-you-must-know">5.2 Windows
+logs and the Event IDs you must know</h2>
+<p>Windows records events in <strong>channels</strong> viewable in Event
+Viewer or, better, shipped to a SIEM. The key channels:
+<strong>Security</strong> (auth, privilege, object access),
+<strong>System</strong> (services, drivers),
+<strong>Application</strong>, <strong>PowerShell/Operational</strong>,
+<strong>Sysmon/Operational</strong> (if installed), and <strong>Windows
+Defender/Operational</strong>.</p>
+<h3 id="the-essential-windows-security-event-ids">The essential Windows
+Security Event IDs</h3>
+<table>
+<thead>
+<tr>
+<th>Event ID</th>
+<th>Meaning</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>4624</strong></td>
+<td>Successful logon (with <strong>Logon Type</strong>)</td>
+<td>Who logged on where; type 3=network, 10=RDP, 2=interactive</td>
+</tr>
+<tr>
+<td><strong>4625</strong></td>
+<td>Failed logon</td>
+<td>Brute force, password spraying (many 4625 then a 4624)</td>
+</tr>
+<tr>
+<td><strong>4634 / 4647</strong></td>
+<td>Logoff</td>
+<td>Session tracking</td>
+</tr>
+<tr>
+<td><strong>4648</strong></td>
+<td>Logon with explicit credentials</td>
+<td>"Run as" / credential use — lateral movement tell</td>
+</tr>
+<tr>
+<td><strong>4672</strong></td>
+<td>Special privileges assigned (admin logon)</td>
+<td>Privileged access happening</td>
+</tr>
+<tr>
+<td><strong>4688</strong></td>
+<td><strong>Process created</strong> (with command line if enabled)</td>
+<td>The backbone of endpoint detection</td>
+</tr>
+<tr>
+<td><strong>4697 / 7045</strong></td>
+<td>Service installed</td>
+<td>Persistence / lateral movement (PsExec-style)</td>
+</tr>
+<tr>
+<td><strong>4698 / 4699 / 4702</strong></td>
+<td>Scheduled task created/deleted/updated</td>
+<td>Persistence</td>
+</tr>
+<tr>
+<td><strong>4720 / 4726</strong></td>
+<td>User account created / deleted</td>
+<td>Rogue accounts</td>
+</tr>
+<tr>
+<td><strong>4728 / 4732 / 4756</strong></td>
+<td>Member added to a (global/local/universal) group</td>
+<td>Privilege escalation (e.g. added to Domain Admins)</td>
+</tr>
+<tr>
+<td><strong>4738</strong></td>
+<td>User account changed</td>
+<td>Account manipulation</td>
+</tr>
+<tr>
+<td><strong>4768 / 4769 / 4771</strong></td>
+<td>Kerberos TGT / service ticket / pre-auth failed</td>
+<td>Kerberoasting (4769 + RC4), AS-REP roasting, brute force</td>
+</tr>
+<tr>
+<td><strong>4776</strong></td>
+<td>NTLM authentication</td>
+<td>NTLM use / pass-the-hash context</td>
+</tr>
+<tr>
+<td><strong>5140 / 5145</strong></td>
+<td>Network share accessed / detailed file share</td>
+<td>SMB access, lateral movement</td>
+</tr>
+<tr>
+<td><strong>4662</strong></td>
+<td>Operation on an AD object</td>
+<td><strong>DCSync</strong> (replication) detection</td>
+</tr>
+<tr>
+<td><strong>1102</strong></td>
+<td><strong>Security log cleared</strong></td>
+<td>Anti-forensics — almost always malicious</td>
+</tr>
+<tr>
+<td><strong>4104</strong></td>
+<td><strong>PowerShell script block logged</strong></td>
+<td>Decoded script content (must enable)</td>
+</tr>
+<tr>
+<td><strong>4103</strong></td>
+<td>PowerShell module/pipeline logging</td>
+<td>Command detail</td>
+</tr>
+<tr>
+<td><strong>4657</strong></td>
+<td>Registry value modified (with auditing)</td>
+<td>Persistence via registry</td>
+</tr>
+</tbody>
+</table>
+<h3 id="logon-types-memorise-these-five">Logon Types (memorise these
+five)</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Meaning</th>
+<th>Attack relevance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>Interactive (at the keyboard)</td>
+<td>Physical or console</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Network (SMB, shares)</td>
+<td><strong>Lateral movement</strong></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Batch</td>
+<td>Scheduled tasks</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Service</td>
+<td>Service accounts</td>
+</tr>
+<tr>
+<td>10</td>
+<td>RemoteInteractive (<strong>RDP</strong>)</td>
+<td>Remote access, ransomware entry</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sysmon--the-free-superpower">Sysmon — the free superpower</h3>
+<p>Windows' built-in logging is good but incomplete;
+<strong>Sysmon</strong> (System Monitor, a free Microsoft Sysinternals
+tool) adds rich endpoint telemetry that most detection depends on.
+Install it in your lab immediately. Its key event IDs:</p>
+<table>
+<thead>
+<tr>
+<th>Sysmon ID</th>
+<th>Records</th>
+<th>Detection use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>Process creation (hashes, command line,
+<strong>parent</strong>)</td>
+<td>The triage triad; process trees</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Network connection (per process)</td>
+<td>Which process talked to which IP</td>
+</tr>
+<tr>
+<td><strong>7</strong></td>
+<td>Image (DLL) loaded</td>
+<td>DLL side-loading, suspicious loads</td>
+</tr>
+<tr>
+<td><strong>8</strong></td>
+<td>CreateRemoteThread</td>
+<td>Process injection</td>
+</tr>
+<tr>
+<td><strong>10</strong></td>
+<td>Process access</td>
+<td><strong>LSASS access</strong> (credential theft)</td>
+</tr>
+<tr>
+<td><strong>11</strong></td>
+<td>File created</td>
+<td>Dropped payloads, ransom notes</td>
+</tr>
+<tr>
+<td><strong>13</strong></td>
+<td>Registry value set</td>
+<td>Persistence</td>
+</tr>
+<tr>
+<td><strong>15</strong></td>
+<td>File stream created (Mark of the Web)</td>
+<td>Downloaded files</td>
+</tr>
+<tr>
+<td><strong>22</strong></td>
+<td>DNS query (per process)</td>
+<td>C2 domains, which process asked</td>
+</tr>
+<tr>
+<td><strong>19–21</strong></td>
+<td>WMI event subscription</td>
+<td>Stealthy persistence</td>
+</tr>
+</tbody>
+</table>
+<p> The most powerful everyday Windows detections combine a
+<strong>Security</strong> event with a <strong>Sysmon</strong> event: a
+4625 storm then a 4624 (brute-force success); a Sysmon 1 showing
+<code>winword.exe → powershell.exe</code> (malicious macro); a Sysmon 10
+where a non-security process reads <code>lsass.exe</code> (credential
+theft); a Sysmon 3/22 showing a process beaconing to a rare domain (C2);
+a 4698 or 7045 creating a task/service pointing at a user-writable path
+(persistence). Learn these pairings — they recur throughout Part 3.
+</p>
+<h2 id="53-linux-logs-and-evidence">5.3 Linux logs and evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Command / path</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auth (logon, sudo, SSH)</td>
+<td><code>/var/log/auth.log</code> | <code>/var/log/secure</code>;
+<code>journalctl -u ssh</code></td>
+<td>Who authenticated, sudo use, SSH brute force (many failures then a
+success)</td>
+</tr>
+<tr>
+<td>System / kernel</td>
+<td><code>/var/log/syslog</code> | <code>/var/log/messages</code>;
+<code>journalctl -k</code></td>
+<td>Services, drivers, kernel events</td>
+</tr>
+<tr>
+<td>Current/past logins</td>
+<td><code>who</code>, <code>w</code>, <code>last</code>,
+<code>lastb</code></td>
+<td>Sessions, failed logins</td>
+</tr>
+<tr>
+<td>Processes</td>
+<td><code>ps aux</code>, <code>top</code>,
+<code>/proc/&lt;pid&gt;</code></td>
+<td>What's running, from where</td>
+</tr>
+<tr>
+<td>Network</td>
+<td><code>ss -tulpen</code>, <code>netstat -antup</code>,
+<code>lsof -i</code></td>
+<td>Listeners and outbound connections</td>
+</tr>
+<tr>
+<td>Command history</td>
+<td><code>~/.bash_history</code> (per user)</td>
+<td>What was typed (often cleared)</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>crontabs, <code>systemctl list-units --type=service</code>,
+<code>~/.ssh/authorized_keys</code></td>
+<td>Scheduled/started/backdoor persistence</td>
+</tr>
+<tr>
+<td>Audit (if enabled)</td>
+<td><strong>auditd</strong> → <code>/var/log/audit/audit.log</code></td>
+<td>Detailed syscall-level auditing (the Linux "Sysmon")</td>
+</tr>
+</tbody>
+</table>
+<p>For serious Linux detection, enable <strong>auditd</strong> (or its
+modern cousins) and ship the logs off-host — like command-line logging
+on Windows, the good stuff is off by default.</p>
+<h2 id="54-network-and-application-telemetry">5.4 Network and
+application telemetry</h2>
+<ul>
+<li><strong>Firewall logs</strong> — allowed/denied connections (the
+five-tuple). Great for "who talked to what," east-west movement, and
+blocked exfiltration.</li>
+<li><strong>Proxy / web gateway logs</strong> — outbound web requests
+with URLs and categories. Where you catch C2 over HTTP(S), downloads,
+and exfil to cloud storage.</li>
+<li><strong>DNS logs</strong> — queries and responses.
+Rare/newly-registered domains, long subdomains (tunnelling), high-volume
+single-domain lookups (beaconing/DGA).</li>
+<li><strong>NetFlow / Zeek</strong> — connection metadata at scale (who,
+what, when, how much) even when payloads are encrypted. Zeek also parses
+protocols and extracts files.</li>
+<li><strong>Full packet capture (PCAP)</strong> — the complete record;
+expensive to store, priceless for deep analysis (Chapter 20,
+Wireshark).</li>
+<li><strong>Application &amp; database logs</strong> — web server access
+logs (attack patterns, web shells), authentication logs of apps,
+database query logs (injection, mass export).</li>
+<li><strong>Identity provider logs</strong> — cloud sign-in logs
+(impossible-travel, MFA fatigue), invaluable as identity becomes the new
+perimeter.</li>
+<li><strong>Email security logs</strong> — the number-one initial-access
+vector; who received/opened/clicked what.</li>
+</ul>
+<h2 id="55-the-data-source-map-question--source">5.5 The data-source map
+(question → source)</h2>
+<p>
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9.5">
+<rect width="720" height="300" fill="#fff"/>
+<rect x="250" y="10" width="220" height="34" rx="6" fill="#0d1b2e"/><text x="360" y="32" text-anchor="middle" fill="#fff" font-weight="900">The
+question you're asking</text> <g font-weight="700">
+<rect x="10" y="70" width="165" height="66" rx="6" fill="#eaf3fb" stroke="#7fb0d8"/><text x="92" y="90" text-anchor="middle" fill="#143a5a">"Who
+logged on
+where?"</text><text x="92" y="108" text-anchor="middle" fill="#2b3a52" font-weight="400">Win
+4624/4625/4648;</text><text x="92" y="122" text-anchor="middle" fill="#2b3a52" font-weight="400">Linux
+auth.log; IdP logs</text>
+<rect x="185" y="70" width="165" height="66" rx="6" fill="#eefaf0" stroke="#7fc9a0"/><text x="267" y="90" text-anchor="middle" fill="#1d7a43">"What
+ran on the
+host?"</text><text x="267" y="108" text-anchor="middle" fill="#2b3a52" font-weight="400">Sysmon
+1 / Win
+4688;</text><text x="267" y="122" text-anchor="middle" fill="#2b3a52" font-weight="400">EDR;
+auditd</text>
+<rect x="360" y="70" width="165" height="66" rx="6" fill="#fff4dc" stroke="#e0b44a"/><text x="442" y="90" text-anchor="middle" fill="#7a5200">"Where
+did it
+talk?"</text><text x="442" y="108" text-anchor="middle" fill="#2b3a52" font-weight="400">Sysmon
+3/22;
+firewall;</text><text x="442" y="122" text-anchor="middle" fill="#2b3a52" font-weight="400">proxy;
+DNS; Zeek/flow</text>
+<rect x="535" y="70" width="175" height="66" rx="6" fill="#f4f0fa" stroke="#b3a0e0"/><text x="622" y="90" text-anchor="middle" fill="#5a3fa8">"How
+did it
+persist?"</text><text x="622" y="108" text-anchor="middle" fill="#2b3a52" font-weight="400">Win
+7045/4698/4657;</text><text x="622" y="122" text-anchor="middle" fill="#2b3a52" font-weight="400">Sysmon
+13/19-21; cron</text>
+<rect x="10" y="156" width="165" height="66" rx="6" fill="#eaf3fb" stroke="#7fb0d8"/><text x="92" y="176" text-anchor="middle" fill="#143a5a">"Credentials
+stolen?"</text><text x="92" y="194" text-anchor="middle" fill="#2b3a52" font-weight="400">Sysmon
+10
+(LSASS);</text><text x="92" y="208" text-anchor="middle" fill="#2b3a52" font-weight="400">4768/4769;
+4662 DCSync</text>
+<rect x="185" y="156" width="165" height="66" rx="6" fill="#eefaf0" stroke="#7fc9a0"/><text x="267" y="176" text-anchor="middle" fill="#1d7a43">"Data
+leaving?"</text><text x="267" y="194" text-anchor="middle" fill="#2b3a52" font-weight="400">proxy
+bytes;
+firewall;</text><text x="267" y="208" text-anchor="middle" fill="#2b3a52" font-weight="400">DNS
+volume; DLP</text>
+<rect x="360" y="156" width="165" height="66" rx="6" fill="#fff4dc" stroke="#e0b44a"/><text x="442" y="176" text-anchor="middle" fill="#7a5200">"Lateral
+movement?"</text><text x="442" y="194" text-anchor="middle" fill="#2b3a52" font-weight="400">4624
+type 3;
+5140/5145;</text><text x="442" y="208" text-anchor="middle" fill="#2b3a52" font-weight="400">7045;
+SMB flows</text>
+<rect x="535" y="156" width="175" height="66" rx="6" fill="#f4f0fa" stroke="#b3a0e0"/><text x="622" y="176" text-anchor="middle" fill="#5a3fa8">"Covered
+up?"</text><text x="622" y="194" text-anchor="middle" fill="#2b3a52" font-weight="400">1102
+log cleared;
+missing</text><text x="622" y="208" text-anchor="middle" fill="#2b3a52" font-weight="400">history;
+gaps in logs</text> </g>
+<rect x="180" y="245" width="360" height="42" rx="6" fill="#17806b"/><text x="360" y="264" text-anchor="middle" fill="#fff" font-weight="900">Go
+to the most authoritative source first — don't scroll and
+hope</text><text x="360" y="279" text-anchor="middle" fill="#d7f2ea" font-size="8.5">and
+centralise it all in the SIEM so it survives and correlates</text>
+</svg></p>
+<div class="cap">Figure 5.1 — The data-source map: match the question to the record that answers it.</div>
+<p></p>
+<ul>
+<li>Telemetry needs <strong>coverage</strong> (turned on),
+<strong>retention</strong> (kept long enough), <strong>centralisation +
+integrity</strong> (shipped off-host, time-synced).</li>
+<li>Windows must-knows: <strong>4624/4625 (logon/fail), 4688 (process),
+4672 (admin), 4720 (new user), 4728/4732 (group add), 4698/7045
+(task/service), 4769 (Kerberos), 4662 (DCSync), 1102 (log cleared), 4104
+(PowerShell)</strong>. <strong>Logon types: 2 interactive, 3 network, 10
+RDP.</strong></li>
+<li><strong>Sysmon</strong> adds: <strong>1 process, 3 network, 7 image,
+8 remote thread, 10 LSASS access, 11 file, 13 registry, 22 DNS</strong>.
+Install it.</li>
+<li>Linux: <strong>auth.log/secure</strong>,
+<code>last</code>/<code>lastb</code>, <code>ps</code>, <code>ss</code>,
+<code>.bash_history</code>, cron/systemd, <strong>auditd</strong>.</li>
+<li>Network/identity: <strong>firewall, proxy, DNS, Zeek/flow, PCAP, IdP
+sign-in, email</strong> logs.</li>
+<li><strong>Command-line/PowerShell logging (Windows) and auditd (Linux)
+are OFF by default — enable them.</strong> </li>
+</ul>
+<p> A recurring finding in breach reports (for example the
+annual Verizon Data Breach Investigations Report) is that the evidence
+to catch an intrusion often <strong>existed in the logs</strong> but was
+not collected centrally, retained, or reviewed. Dwell time — how long
+attackers stay undetected — is frequently measured in weeks. The lesson:
+detection fails not because the trace is missing but because coverage,
+retention or attention is missing. Fix those before buying anything.
+</p>
+<p></p>
+<p class="q">Q1. You must confirm whether "svc-backup" really logged on to the domain controller last night. Which single source is most authoritative, and what do you look for?</p>
+<p class="a">The domain controller's Security log (or the SIEM copy): event 4624 for that account with the logon type and source host, cross-checked against 4625 failures. The DC is authoritative for domain authentication; don't infer it from a workstation.</p>
+<p class="q">Q2. Why is Event ID 1102 almost always worth a high-priority investigation?</p>
+<p class="a">It records that the Security audit log was cleared — a deliberate anti-forensic act. Legitimate operations rarely clear the security log; it usually means someone is covering tracks, so it warrants immediate investigation and reliance on centralised copies the attacker couldn't delete.</p>
+<p class="q">Q3. Command-line logging and PowerShell script-block logging are off by default. Why does that matter and what do you do?</p>
+<p class="a">Without them, 4688 lacks command lines and malicious PowerShell is invisible, so many attacks can't be detected or investigated. You enable them (via Group Policy) plus Sysmon, and ship the events to the SIEM, before you need them.</p>
+<p class="q">Q4. Which Sysmon event would you rely on to spot credential theft from memory, and why?</p>
+<p class="a">Sysmon Event ID 10 (Process Access): it records one process opening another's memory. A non-security process opening lsass.exe with read access is the signature of credential dumping, which few legitimate programs do.</p>

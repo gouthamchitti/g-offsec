@@ -1,0 +1,283 @@
+<h1
+id="chapter-4--information-security-principles-cryptography-and-your-lab">Chapter
+4 — Information Security Principles, Cryptography and Your Lab</h1>
+<p> <strong>Day 4.</strong> Dr. Fields stops by Maya's desk.
+"Technology is only half of it. The other half is <em>rules</em> — who
+is allowed to do what, how we prove identity, how we keep secrets
+secret. Attackers don't break mathematics; they break the way we set the
+rules. Learn the principles, and set up a lab where you can safely break
+things yourself. You only truly understand an attack once you've watched
+it happen on a machine you own." </p>
+<h2 id="41-identity-authentication-authorisation-accounting-aaa">4.1
+Identity: authentication, authorisation, accounting (AAA)</h2>
+<p>Three words that underpin all access control:</p>
+<ul>
+<li><strong>Authentication (AuthN)</strong> — proving <em>who you
+are</em>. Factors: something you <strong>know</strong> (password),
+<strong>have</strong> (phone, token, smartcard), <strong>are</strong>
+(fingerprint, face). Using two or more different factors is
+<strong>Multi-Factor Authentication (MFA)</strong> — the single most
+effective control against stolen passwords.</li>
+<li><strong>Authorisation (AuthZ)</strong> — deciding <em>what you may
+do</em> once authenticated. This is where <strong>least
+privilege</strong> lives.</li>
+<li><strong>Accounting / Auditing</strong> — <em>recording what you
+did</em>, so actions are traceable (non-repudiation) and reviewable.
+This is why logging is a security control, not just an IT
+convenience.</li>
+</ul>
+<p> When you read about a breach, mentally sort each failure
+into AAA. "They phished a password" is authentication. "That account
+could reach everything" is authorisation (no least privilege). "Nobody
+noticed for months" is accounting (no monitoring). This sorting
+instantly tells you which control would have helped — and it is how you
+propose fixes in a war room: strengthen the weakest A. </p>
+<h3 id="access-control-models">Access-control models</h3>
+<ul>
+<li><strong>Least privilege</strong> — give every account only what it
+needs, nothing more. The most important principle in the book after CIA.
+It shrinks the blast radius of every compromise.</li>
+<li><strong>Separation of duties</strong> — no single person can
+complete a sensitive action alone (the one who requests a payment cannot
+also approve it). Stops fraud and single points of abuse.</li>
+<li><strong>Need to know</strong> — access to information limited to
+those who require it.</li>
+<li><strong>Role-Based Access Control (RBAC)</strong> — permissions
+attached to roles, users assigned to roles. Scales cleanly. Most
+enterprises use it.</li>
+<li><strong>Attribute-Based Access Control (ABAC)</strong> — decisions
+from attributes (department, location, device health, time). More
+granular; the basis of Zero Trust conditional access.</li>
+<li><strong>Zero Trust</strong> — "never trust, always verify." No
+implicit trust from network location; every access is verified by
+identity, device health and context, with least privilege and
+micro-segmentation. Assume breach. We return to Zero Trust as a program
+in Part 9.</li>
+</ul>
+<h3 id="passwords-mfa-and-why-passwords-fail">Passwords, MFA and why
+passwords fail</h3>
+<p>Passwords are <em>shared secrets</em>, and secrets leak: reuse across
+sites, phishing, guessing, cracking of stolen hashes. Defences:
+<strong>length over complexity</strong> (a long passphrase beats
+<code>P@ss1!</code>), <strong>no reuse</strong> (password managers),
+<strong>block known-breached passwords</strong>,
+<strong>lockout/rate-limiting</strong> against guessing, and above all
+<strong>MFA</strong> so a stolen password alone is not enough. The
+industry is moving to <strong>passkeys / FIDO2</strong>
+(phishing-resistant, hardware-backed) — worth knowing as the direction
+of travel.</p>
+<h2 id="42-cryptography-for-defenders-concepts-not-equations">4.2
+Cryptography for defenders (concepts, not equations)</h2>
+<p>You do not need the mathematics; you need to know <strong>what each
+tool provides and where it is used</strong>, because attackers target
+the <em>implementation and the keys</em>, not the maths.</p>
+<h3 id="the-three-jobs-of-cryptography">The three jobs of
+cryptography</h3>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Provides</th>
+<th>Primitive</th>
+<th>Everyday example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Encryption</strong></td>
+<td>Confidentiality</td>
+<td>Symmetric &amp; asymmetric ciphers</td>
+<td>HTTPS, disk encryption</td>
+</tr>
+<tr>
+<td><strong>Hashing</strong></td>
+<td>Integrity (a fingerprint)</td>
+<td>One-way hash functions</td>
+<td>Password storage, file checksums</td>
+</tr>
+<tr>
+<td><strong>Signing</strong></td>
+<td>Authenticity + non-repudiation</td>
+<td>Digital signatures</td>
+<td>Code signing, TLS certificates</td>
+</tr>
+</tbody>
+</table>
+<h3 id="symmetric-vs-asymmetric-encryption">Symmetric vs asymmetric
+encryption</h3>
+<ul>
+<li><strong>Symmetric</strong> — one shared key encrypts and decrypts
+(e.g. <strong>AES</strong>). Fast; good for bulk data. Problem: how do
+both sides get the key safely?</li>
+<li><strong>Asymmetric / public-key</strong> — a <strong>key
+pair</strong>: a <strong>public key</strong> (shareable) and a
+<strong>private key</strong> (secret). Encrypt with the public key, only
+the private key decrypts (e.g. <strong>RSA</strong>,
+<strong>elliptic-curve</strong>). Solves key exchange but is slow.</li>
+<li><strong>In practice they combine:</strong> asymmetric crypto sets up
+a session and exchanges a symmetric key; symmetric crypto then does the
+bulk. This is exactly how <strong>TLS</strong> (the "S" in HTTPS)
+works.</li>
+</ul>
+<h3 id="hashing--the-integrity-fingerprint">Hashing — the integrity
+fingerprint</h3>
+<p>A <strong>hash function</strong> (e.g. <strong>SHA-256</strong>)
+turns any input into a fixed-length fingerprint. It is
+<strong>one-way</strong> (you cannot reverse it) and
+<strong>collision-resistant</strong> (two inputs shouldn't share a
+hash). Uses: verify a file hasn't changed (checksums), store passwords
+(never store the password, store its <strong>salted hash</strong>), and
+identify malware (a file's SHA-256 is its IOC). <strong>Salting</strong>
+adds random data per password so identical passwords hash differently,
+defeating precomputed <strong>rainbow tables</strong>. Old hashes
+(<strong>MD5, SHA-1</strong>) are broken for security use — recognising
+them is a finding in itself.</p>
+<h3 id="signing-and-certificates-pki">Signing and certificates
+(PKI)</h3>
+<p>A <strong>digital signature</strong> uses a private key to sign and
+the matching public key to verify — proving <em>who</em> created
+something and that it <em>wasn't altered</em>.
+<strong>Certificates</strong> bind a public key to an identity, vouched
+for by a <strong>Certificate Authority (CA)</strong>. The whole system
+is <strong>Public Key Infrastructure (PKI)</strong>. It's why your
+browser trusts a bank's website (valid certificate from a trusted CA)
+and why <strong>code signing</strong> lets you trust software — and why
+attackers steal signing keys (supply-chain attacks) or use stolen/abused
+certificates.</p>
+<p> Attackers rarely "break" AES or SHA-256. They steal the
+<strong>keys</strong>, exploit <strong>bad implementation</strong> (weak
+random numbers, downgraded protocols), abuse <strong>trust</strong>
+(stolen certificates, rogue CAs), or simply grab the data <strong>before
+it's encrypted or after it's decrypted</strong> (on the endpoint, in
+memory). So a defender protects <strong>keys and endpoints</strong>,
+enforces <strong>strong protocols</strong> (TLS 1.2+/1.3, no SSLv3/old
+ciphers), and watches for <strong>downgrade</strong> and
+<strong>certificate anomalies</strong>. "Encrypted" is not "safe" if the
+key is stolen or the data is read at the ends. </p>
+<p></p>
+<ul>
+<li><strong>AAA:</strong> Authentication (who) · Authorisation (what) ·
+Accounting (what you did). Sort every breach into which A failed.</li>
+<li><strong>Least privilege</strong> and <strong>separation of
+duties</strong> are the workhorse access principles;
+<strong>RBAC</strong> scales; <strong>ABAC/Zero Trust</strong> add
+context.</li>
+<li><strong>MFA</strong> defeats stolen passwords; passwords:
+<strong>long, unique, breached-blocked, rate-limited</strong>; direction
+of travel = <strong>passkeys/FIDO2</strong>.</li>
+<li>Crypto's three jobs: <strong>encryption (confidentiality), hashing
+(integrity), signing (authenticity)</strong>.</li>
+<li><strong>Symmetric (AES)</strong> fast/shared key; <strong>asymmetric
+(RSA/ECC)</strong> key pair; <strong>TLS</strong> combines both.</li>
+<li><strong>SHA-256</strong> = fingerprint/IOC; <strong>salt</strong>
+passwords; <strong>MD5/SHA-1</strong> are broken.</li>
+<li><strong>PKI/certificates/CAs</strong> underpin web and code trust;
+attackers steal <strong>keys</strong> and abuse <strong>trust</strong>,
+they don't break the maths. </li>
+</ul>
+<h2 id="43-build-your-lab-do-this--it-changes-everything">4.3 Build your
+lab (do this — it changes everything)</h2>
+<p>You learn security by <em>watching it happen safely</em>. A lab is a
+set of virtual machines on your own computer, isolated from the internet
+and from your real network, where you can run attacks and watch the
+telemetry. This is legal and safe because you own it.</p>
+<p> Keep the lab <strong>isolated</strong> (host-only or
+internal virtual network). Never point attack tools at anything outside
+the lab. Do not put real personal or company data in it. This isolation
+is what keeps your learning legal and safe. </p>
+<h3 id="a-starter-lab">A starter lab</h3>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hypervisor</strong></td>
+<td>VirtualBox (free) or VMware Workstation Player</td>
+<td>Runs the virtual machines</td>
+</tr>
+<tr>
+<td><strong>Victim: Windows</strong></td>
+<td>A Windows evaluation VM, with <strong>Sysmon</strong> installed</td>
+<td>See endpoint telemetry (process trees, network)</td>
+</tr>
+<tr>
+<td><strong>Victim: Linux</strong></td>
+<td>Ubuntu/CentOS VM</td>
+<td>Linux logs and services</td>
+</tr>
+<tr>
+<td><strong>Analyst box</strong></td>
+<td>A security Linux distribution (e.g. <strong>Kali</strong> or
+<strong>Parrot</strong>)</td>
+<td>Bundled analysis/testing tools</td>
+</tr>
+<tr>
+<td><strong>Monitoring</strong></td>
+<td>A free SIEM (Splunk Free, Elastic, or Wazuh) + Sysmon + Zeek</td>
+<td>Collect and search the evidence</td>
+</tr>
+<tr>
+<td><strong>Isolation</strong></td>
+<td>Host-only / internal network</td>
+<td>Contain everything</td>
+</tr>
+<tr>
+<td><strong>Safe test content</strong></td>
+<td><strong>EICAR</strong> test file; <strong>Atomic Red Team</strong>
+benign tests</td>
+<td>Trigger detections without real malware</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-learning-cycle-in-the-lab">The learning cycle in the
+lab</h3>
+<ol type="1">
+<li><strong>Baseline</strong> — run the systems normally; see what
+"quiet" looks like in the logs.</li>
+<li><strong>Simulate</strong> — run a benign, documented test (an Atomic
+Red Team test maps to a MITRE technique) or observe a tool's
+behaviour.</li>
+<li><strong>Observe</strong> — find the trace in Sysmon, Windows Event
+Log, Linux logs, the SIEM, the packet capture.</li>
+<li><strong>Detect</strong> — write a rule or search that catches
+it.</li>
+<li><strong>Defend</strong> — apply a control and prove it now blocks or
+flags the behaviour.</li>
+</ol>
+<p>That cycle — baseline, simulate, observe, detect, defend — is this
+entire book in miniature, and it is how you turn reading into skill.
+Every scenario in Part 3 is something you can walk through in this
+lab.</p>
+<p> Never use real malware to learn unless you have a properly
+isolated malware lab and know exactly what you are doing — it can escape
+and cause real harm. Use <strong>benign simulations</strong> (EICAR,
+Atomic Red Team) that produce the same <em>telemetry</em> as the real
+thing without the danger. You are learning to read the fingerprints, and
+the safe tests leave the same fingerprints. </p>
+<p></p>
+<ul>
+<li>Build an <strong>isolated</strong> lab: hypervisor + Windows (with
+<strong>Sysmon</strong>) + Linux + analyst distro + a free
+<strong>SIEM</strong> + Zeek.</li>
+<li>Learning cycle: <strong>baseline → simulate (benign) → observe →
+detect → defend</strong>.</li>
+<li>Use <strong>EICAR</strong> and <strong>Atomic Red Team</strong> for
+safe simulations; never real malware without a proper isolated malware
+lab.</li>
+<li>The lab is legal because you <strong>own it and isolate it</strong>.
+That isolation is non-negotiable. </li>
+</ul>
+<p></p>
+<p class="q">Q1. A company enforced strong passwords but was still breached by a phished password. Which control was missing, and why would it have helped?</p>
+<p class="a">Multi-Factor Authentication. A phished password is a single factor; MFA requires a second, different factor (a device or biometric) the attacker doesn't have, so the stolen password alone fails. In AAA terms, authentication needed a second factor.</p>
+<p class="q">Q2. Why do we store salted hashes of passwords instead of the passwords themselves?</p>
+<p class="a">So that a stolen database doesn't reveal the passwords: hashes are one-way, and per-user salts make identical passwords hash differently, defeating rainbow tables and slowing cracking. It protects confidentiality even after the store is stolen.</p>
+<p class="q">Q3. "The traffic is encrypted, so we're safe." Why is that wrong?</p>
+<p class="a">Encryption protects data in transit, but the data is readable at the endpoints (before encryption/after decryption) and in memory, and attackers steal keys or abuse trust rather than breaking the cipher. Endpoint compromise, stolen keys, or protocol downgrade all bypass "encrypted."</p>
+<p class="q">Q4. What is least privilege and why does it matter more after a breach than before?</p>
+<p class="a">Giving each account only the access it needs. After a breach, the attacker inherits whatever the compromised account could do; least privilege limits that blast radius, turning a total compromise into a contained one. Over-privileged accounts turn a small foothold into a disaster.</p>

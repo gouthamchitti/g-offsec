@@ -1,0 +1,284 @@
+<h1 id="threat-hunting-playbooks-hh-31--hh-55">Threat-Hunting Playbooks
+(HH-31 … HH-55)</h1>
+<p></p>
+<h3
+id="hh-31--hypothesis-as-rep-roasting-against-pre-auth-disabled-accounts">HH-31
+— Hypothesis: AS-REP roasting against pre-auth-disabled accounts</h3>
+<p><strong>ATT&amp;CK.</strong> T1558.004. <strong>Data.</strong> DC
+logs (4768); AD account attributes. <strong>Hunt.</strong> TGT requests
+for accounts flagged "do not require pre-auth"; and simply <em>audit
+which accounts have pre-auth disabled</em> (a finding in itself).
+<strong>Triage.</strong> These accounts shouldn't exist — treat any as
+risk. <strong>If found.</strong> IR-24; require pre-auth.
+<strong>Detection.</strong> Alert on pre-auth-disabled accounts and
+their TGT requests. </p>
+<p></p>
+<h3 id="hh-32--hypothesis-kerberos-delegation-is-being-abused">HH-32 —
+Hypothesis: Kerberos delegation is being abused</h3>
+<p><strong>ATT&amp;CK.</strong> T1558/T1134. <strong>Data.</strong> AD
+config (delegation settings), ticket events. <strong>Hunt.</strong>
+Audit accounts/computers with unconstrained or risky constrained/RBCD
+delegation; watch for impersonation to sensitive services.
+<strong>Triage.</strong> Delegation should be minimal and documented.
+<strong>If found.</strong> IR-09; remove/limit delegation.
+<strong>Detection.</strong> Delegation-config drift alerting; protect
+sensitive accounts. </p>
+<p></p>
+<h3
+id="hh-33--hypothesis-dangerous-ad-acls-create-hidden-escalation-paths">HH-33
+— Hypothesis: dangerous AD ACLs create hidden escalation paths</h3>
+<p><strong>ATT&amp;CK.</strong> T1098. <strong>Data.</strong> AD ACLs
+(BloodHound run defensively). <strong>Hunt.</strong> Non-admins holding
+rights like reset-password, write-member, or GenericAll over privileged
+objects. <strong>Triage.</strong> Every such edge is a path to review.
+<strong>If found.</strong> Remove the excess right; document.
+<strong>Detection.</strong> Periodic BloodHound path review to Tier-0.
+</p>
+<p></p>
+<h3
+id="hh-34--hypothesis-logshistory-are-being-cleared-anti-forensics">HH-34
+— Hypothesis: logs/history are being cleared (anti-forensics)</h3>
+<p><strong>ATT&amp;CK.</strong> T1070. <strong>Data.</strong> 1102,
+log-service events, Linux history. <strong>Hunt.</strong> Security log
+cleared (1102), audit policy disabled, empty/missing
+<code>~/.bash_history</code>, gaps in log continuity.
+<strong>Triage.</strong> Rare legit reasons — verify. <strong>If
+found.</strong> Treat as active intrusion; rely on off-host copies.
+<strong>Detection.</strong> 1102 + log-gap + missing-history alerts.
+</p>
+<p></p>
+<h3
+id="hh-35--hypothesis-system-binaries-are-masqueraded-or-injected">HH-35
+— Hypothesis: system binaries are masqueraded or injected</h3>
+<p><strong>ATT&amp;CK.</strong> T1036/T1055. <strong>Data.</strong>
+process events, Sysmon 8/10, image loads (7). <strong>Hunt.</strong>
+"System" process names in wrong paths or with wrong parents;
+remote-thread creation into <code>explorer/svchost</code>; unsigned DLLs
+loaded by signed apps from odd paths. <strong>Triage.</strong>
+Path/parent/signature triad. <strong>If found.</strong> IR-06.
+<strong>Detection.</strong> Masquerade + injection analytics. </p>
+<p></p>
+<h3
+id="hh-36--hypothesis-linux-persistence-via-cronsystemdssh-keys">HH-36 —
+Hypothesis: Linux persistence via cron/systemd/SSH keys</h3>
+<p><strong>ATT&amp;CK.</strong> T1053.003/T1543.002/T1098.004.
+<strong>Data.</strong> auditd/FIM on cron dirs, systemd units,
+<code>authorized_keys</code>, shell profiles. <strong>Hunt.</strong> New
+cron jobs/systemd units launching network shells; new lines in
+<code>authorized_keys</code> (a silent backdoor); base64/curl in
+profiles. <strong>Triage.</strong> Compare to baseline; a new SSH key is
+high-signal. <strong>If found.</strong> IR-17; rotate keys.
+<strong>Detection.</strong> FIM alerts on these paths. </p>
+<p></p>
+<h3
+id="hh-37--hypothesis-a-linux-host-has-an-outbound-reverse-shell">HH-37
+— Hypothesis: a Linux host has an outbound reverse shell</h3>
+<p><strong>ATT&amp;CK.</strong> T1059.004. <strong>Data.</strong>
+process + network telemetry, auditd. <strong>Hunt.</strong>
+<code>bash -i</code>/<code>sh -i</code> redirected to a socket, or
+interpreters (<code>python/perl/nc</code>) spawning shells with outbound
+connections. <strong>Triage.</strong> Rare in production — investigate
+any. <strong>If found.</strong> Isolate, IR-06.
+<strong>Detection.</strong> Interactive-shell-to-socket rule. </p>
+<p></p>
+<h3 id="hh-38--hypothesis-linux-privilege-escalation-via-suidsudo">HH-38
+— Hypothesis: Linux privilege escalation via SUID/sudo</h3>
+<p><strong>ATT&amp;CK.</strong> T1548. <strong>Data.</strong> auditd
+(execve of SUID), filesystem scans. <strong>Hunt.</strong> Execution of
+unusual SUID binaries; <code>sudo</code> to shells/editors; <strong>scan
+for unexpected SUID/SGID files</strong> proactively.
+<strong>Triage.</strong> Compare to a known-good SUID inventory.
+<strong>If found.</strong> Fix the misconfig; investigate.
+<strong>Detection.</strong> SUID-exec + new-SUID alerts. </p>
+<p></p>
+<h3
+id="hh-39--hypothesis-cloud-metadata-credentials-were-stolen-via-ssrf">HH-39
+— Hypothesis: cloud metadata credentials were stolen via SSRF</h3>
+<p><strong>ATT&amp;CK.</strong> T1552.005. <strong>Data.</strong> app
+logs, cloud audit, VM telemetry. <strong>Hunt.</strong> App process
+requesting <code>169.254.169.254</code>; instance-role credentials used
+from an <strong>external</strong> IP (cloud audit).
+<strong>Triage.</strong> Legit apps rarely call metadata unexpectedly.
+<strong>If found.</strong> IR-12; enforce IMDSv2.
+<strong>Detection.</strong> Metadata-access +
+off-instance-credential-use rules. </p>
+<p></p>
+<h3
+id="hh-40--hypothesis-cloud-keys-were-leaked-and-are-being-used">HH-40 —
+Hypothesis: cloud keys were leaked and are being used</h3>
+<p><strong>ATT&amp;CK.</strong> T1552. <strong>Data.</strong> repo
+secret scans, cloud audit. <strong>Hunt.</strong> Access keys in
+code/CI/config; then those keys used from new IPs/locations.
+<strong>Triage.</strong> Rotate on any exposure. <strong>If
+found.</strong> IR-12; revoke keys. <strong>Detection.</strong> Repo
+secret scanning + new-IP key-use alerts. </p>
+<p></p>
+<h3
+id="hh-41--hypothesis-a-public-storage-bucket-is-exposing-data">HH-41 —
+Hypothesis: a public storage bucket is exposing data</h3>
+<p><strong>ATT&amp;CK.</strong> T1530. <strong>Data.</strong> cloud
+posture (ScoutSuite/Prowler/native), access logs. <strong>Hunt.</strong>
+World-readable buckets/blobs; anonymous access in logs.
+<strong>Triage.</strong> Some are intentionally public (static sites) —
+verify content sensitivity. <strong>If found.</strong> IR-42; make
+private. <strong>Detection.</strong> Posture rule blocking/alerting
+public storage. </p>
+<p></p>
+<h3
+id="hh-42--hypothesis-malicious-mailbox-rules-were-created-bec">HH-42 —
+Hypothesis: malicious mailbox rules were created (BEC)</h3>
+<p><strong>ATT&amp;CK.</strong> T1114/T1564. <strong>Data.</strong>
+mailbox-audit / IdP logs. <strong>Hunt.</strong> New inbox rules
+auto-forwarding externally, deleting, or moving finance mail to obscure
+folders. <strong>Triage.</strong> Users create rules — external-forward
++ finance-keyword is the signal. <strong>If found.</strong> IR-04.
+<strong>Detection.</strong> New-external-forward-rule alert. </p>
+<p></p>
+<h3
+id="hh-43--hypothesis-on-path-attack-on-a-local-segment-arpdhcpllmnr">HH-43
+— Hypothesis: on-path attack on a local segment (ARP/DHCP/LLMNR)</h3>
+<p><strong>ATT&amp;CK.</strong> T1557. <strong>Data.</strong>
+switch/NDR, DHCP, name-service events. <strong>Hunt.</strong> Multiple
+IPs mapping to one MAC (ARP spoofing), rogue DHCP offers, or
+LLMNR/NBT-NS poisoning responses. <strong>Triage.</strong>
+Duplicate-IP/gateway-MAC change is high-signal. <strong>If
+found.</strong> Locate &amp; isolate the port.
+<strong>Detection.</strong> DAI/DHCP-snooping alerts; disable legacy
+name resolution. </p>
+<p></p>
+<h3
+id="hh-44--hypothesis-newly-registered--look-alike-domains-target-us">HH-44
+— Hypothesis: newly-registered / look-alike domains target us</h3>
+<p><strong>ATT&amp;CK.</strong> T1583/T1566. <strong>Data.</strong>
+DNS/proxy logs, domain/CT monitoring. <strong>Hunt.</strong> Users
+resolving/visiting typosquats of the brand; newly-registered domains
+contacted by users. <strong>Triage.</strong> New + look-alike + low
+reputation. <strong>If found.</strong> Block; warn users; consider
+takedown (IR-05). <strong>Detection.</strong> Newly-registered-domain +
+typosquat monitoring. </p>
+<p></p>
+<h3 id="hh-45--hypothesis-persistence-via-gpo-or-logon-scripts">HH-45 —
+Hypothesis: persistence via GPO or logon scripts</h3>
+<p><strong>ATT&amp;CK.</strong> T1484/T1037. <strong>Data.</strong> GPO
+change auditing, SYSVOL file changes. <strong>Hunt.</strong> Unexpected
+GPO modifications or new logon/startup scripts in SYSVOL.
+<strong>Triage.</strong> GPO changes should map to change records.
+<strong>If found.</strong> IR-09/IR-17. <strong>Detection.</strong>
+GPO/SYSVOL change alerting. </p>
+<p></p>
+<h3 id="hh-46--hypothesis-a-container-escaped-to-the-node">HH-46 —
+Hypothesis: a container escaped to the node</h3>
+<p><strong>ATT&amp;CK.</strong> T1611. <strong>Data.</strong> container
+runtime/audit, node telemetry. <strong>Hunt.</strong> Privileged pods,
+host-path mounts, or node-level processes spawned from a container.
+<strong>Triage.</strong> Some workloads are legitimately privileged —
+minimise and baseline. <strong>If found.</strong> IR-29.
+<strong>Detection.</strong> Privileged-pod + container-to-node alerts.
+</p>
+<p></p>
+<h3
+id="hh-47--hypothesis-data-is-being-manipulated-integrity-attack">HH-47
+— Hypothesis: data is being manipulated (integrity attack)</h3>
+<p><strong>ATT&amp;CK.</strong> T1565. <strong>Data.</strong> DB/app
+audit trails, file-integrity monitoring. <strong>Hunt.</strong> Direct
+database changes bypassing the application; audit-trail gaps; values
+that don't reconcile. <strong>Triage.</strong> Especially critical in
+finance/OT/regulated data. <strong>If found.</strong> IR-32/IR-42;
+involve owners. <strong>Detection.</strong> Out-of-app DB change +
+audit-gap alerting. </p>
+<p></p>
+<h3
+id="hh-48--hypothesis-same-usb-serial-is-spreading-across-hosts-otit">HH-48
+— Hypothesis: same USB serial is spreading across hosts (OT/IT)</h3>
+<p><strong>ATT&amp;CK (ICS).</strong> T0847. <strong>Data.</strong>
+device-control events. <strong>Hunt.</strong> One removable-media serial
+seen on multiple hosts, especially HMIs. <strong>Triage.</strong>
+Approved maintenance drives exist — allow-list serials. <strong>If
+found.</strong> IR-20. <strong>Detection.</strong>
+Serial-across-multiple-hosts rule. </p>
+<p></p>
+<h3
+id="hh-49--hypothesis-an-ot-agent-went-offline-outside-a-maintenance-window">HH-49
+— Hypothesis: an OT agent went offline outside a maintenance window</h3>
+<p><strong>ATT&amp;CK.</strong> T1562.001. <strong>Data.</strong>
+endpoint console last-check-in, OT monitor, maintenance calendar.
+<strong>Hunt.</strong> An OT host silent when it shouldn't be, yet still
+active on the network (possible tampering). <strong>Triage.</strong>
+Confirm with site — some offline is expected. <strong>If found.</strong>
+Local investigation with site staff (IR-36). <strong>Detection.</strong>
+Heartbeat vs maintenance-schedule alert. </p>
+<p></p>
+<h3
+id="hh-50--hypothesis-a-specific-threat-actors-ttps-are-present-intel-driven-hunt">HH-50
+— Hypothesis: a specific threat actor's TTPs are present (intel-driven
+hunt)</h3>
+<p><strong>ATT&amp;CK.</strong> varies by actor. <strong>Data.</strong>
+all relevant sources for the actor's techniques. <strong>Hunt.</strong>
+Take a real actor relevant to your sector (from the intel process, Part
+4), list their techniques, and hunt each in your telemetry.
+<strong>Triage.</strong> Per technique. <strong>If found.</strong> The
+matching IR playbook. <strong>Detection.</strong> Build coverage for the
+actor's whole technique set; measure as an ATT&amp;CK heat map. </p>
+<p></p>
+<h3 id="hh-51--hypothesis-service-accounts-are-being-misused">HH-51 —
+Hypothesis: service accounts are being misused</h3>
+<p><strong>ATT&amp;CK.</strong> T1078. <strong>Data.</strong> logons,
+source hosts. <strong>Hunt.</strong> Service accounts logging on
+interactively or via RDP, from new hosts, or outside their normal
+pattern. <strong>Triage.</strong> Service accounts should be predictable
+— deviation is high-signal. <strong>If found.</strong> Disable/rotate;
+investigate. <strong>Detection.</strong> Service-account-anomaly rule.
+</p>
+<p></p>
+<h3
+id="hh-52--hypothesis-remote-access-tools-were-installed-on-endpoints">HH-52
+— Hypothesis: remote-access tools were installed on endpoints</h3>
+<p><strong>ATT&amp;CK.</strong> T1219. <strong>Data.</strong> software
+inventory, process events. <strong>Hunt.</strong>
+AnyDesk/TeamViewer/ScreenConnect/VNC not on the approved list,
+especially on servers or after a support call (tech-scam) or on OT L2.
+<strong>Triage.</strong> Sanctioned tools exist — allow-list. <strong>If
+found.</strong> IR-28/IR-39. <strong>Detection.</strong> Unapproved-RAT
+execution rule. </p>
+<p></p>
+<h3
+id="hh-53--hypothesis-scheduled-data-collection-from-shares-staging-over-time">HH-53
+— Hypothesis: scheduled data collection from shares (staging over
+time)</h3>
+<p><strong>ATT&amp;CK.</strong> T1074/T1039. <strong>Data.</strong>
+share access (5145), file events. <strong>Hunt.</strong> An account
+slowly reading/copying across many shares over days (low-and-slow
+collection). <strong>Triage.</strong> Baseline normal access per role.
+<strong>If found.</strong> IR-11. <strong>Detection.</strong> Cumulative
+cross-share access anomaly. </p>
+<p></p>
+<h3
+id="hh-54--hypothesis-an-attacker-is-testing-our-detections-defence-probing">HH-54
+— Hypothesis: an attacker is testing our detections (defence
+probing)</h3>
+<p><strong>ATT&amp;CK.</strong> T1211/T1562. <strong>Data.</strong>
+EDR/SIEM alert patterns, honey artefacts. <strong>Hunt.</strong>
+Repeated near-miss triggers, touches on honeytokens/honey-accounts, or
+exclusion changes suggesting someone is mapping what fires.
+<strong>Triage.</strong> Honey-artefact touches are unambiguous.
+<strong>If found.</strong> Escalate — a capable adversary is present.
+<strong>Detection.</strong> Honeytokens/honey-accounts (any interaction
+alerts). </p>
+<p></p>
+<h3
+id="hh-55--hypothesis-coverage-gaps--a-technique-we-cannot-see">HH-55 —
+Hypothesis: coverage gaps — a technique we cannot see</h3>
+<p><strong>ATT&amp;CK.</strong> any. <strong>Data.</strong> your
+detection inventory vs ATT&amp;CK. <strong>Hunt.</strong> Not a data
+hunt but a <strong>coverage hunt</strong>: map your detections to
+ATT&amp;CK, pick a technique you can't currently detect, and either
+build the data source or the rule. <strong>If found (a gap).</strong>
+Prioritise closing it. <strong>Detection.</strong> New coverage; track
+the ATT&amp;CK heat map improving. </p>
+<p> That's 55 hunts across execution, credentials, AD, evasion,
+Linux, cloud, email, network, OT and intel-driven hunting — plus a
+coverage hunt. <strong>Run them on a cadence</strong> (a few each week),
+<strong>document every hunt</strong> (hypothesis, data, result), and
+<strong>convert every finding into a detection</strong> so the manual
+hunt becomes automatic. A hunt program is measured by the detections and
+coverage it produces, not only by catches. </p>

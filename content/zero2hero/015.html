@@ -1,0 +1,222 @@
+<h1
+id="chapter-15--nmap-cracking-tools-and-the-kali-toolkit-know-them-to-catch-them">Chapter
+15 — Nmap, Cracking Tools and the Kali Toolkit (Know Them to Catch
+Them)</h1>
+<p> <strong>Learning the adversary's kit.</strong> Sam lays his
+laptop on the table. "You'll defend better if you know my tools by
+sight. I'll show you what they do and what they leave behind. Your job
+isn't to become me — it's to recognise me instantly in your logs." Maya
+opens her notebook. </p>
+<p>This chapter surveys the tools attackers and authorised testers use,
+<strong>so you can recognise their behaviour and artefacts</strong> and
+fold them into detection. Each tool gets: what it is, what it's for,
+what it looks like on the wire/host, and how you detect its use.</p>
+<p> These tools are legitimate for <strong>authorised</strong>
+penetration testing and for learning in your own lab. Using them against
+systems you don't own or have written permission to test is illegal
+(Chapter 4). We describe them at the level a defender needs —
+capabilities and fingerprints — not as attack playbooks. </p>
+<h2 id="151-nmap--the-scanner">15.1 Nmap — the scanner</h2>
+<p><strong>Nmap</strong> (Network Mapper) is the standard tool for
+<strong>discovering hosts, open ports, services and versions</strong>,
+and (via the Nmap Scripting Engine, NSE) for lightweight vulnerability
+checks. Defenders use it too — to inventory their own attack surface.
+You will see it (or its patterns) constantly.</p>
+<p><strong>What it does:</strong> host discovery (ping sweeps), port
+scanning (TCP/UDP), service/version detection (<code>-sV</code>),
+operating-system fingerprinting (<code>-O</code>), and scripted checks
+(<code>-sC</code>, NSE). Common scan types you should recognise by name:
+<strong>SYN scan</strong> (<code>-sS</code>, "half-open" — sends SYN,
+doesn't complete), <strong>connect scan</strong> (<code>-sT</code>, full
+handshake), <strong>UDP scan</strong> (<code>-sU</code>, slow), and
+stealth/<code>-sN</code>/<code>-sF</code>/<code>-sX</code> variants.</p>
+<p> <strong>Nmap's fingerprints on your network:</strong> one
+source touching <strong>many ports on one host</strong> or <strong>one
+port across many hosts</strong> in a short time; <strong>SYN
+scan</strong> = lots of SYNs with no completing ACK
+(<code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0</code> and RSTs
+back); version detection = probes that send odd payloads to open ports;
+NSE = many scripted requests. In logs: firewall "many denied/allowed to
+sequential ports" and IDS scan signatures. Build a SIEM rule for
+<strong>N distinct destination ports from one source within T
+seconds</strong> (internal = lateral recon, S038; external = perimeter
+recon, S002). </p>
+<p> Minimise exposed services and segment (so scans hit
+walls); IDS/IPS scan detection; rate-limit; <strong>run your own
+authorised Nmap scans</strong> to find exposure before attackers do
+(defensive use). Deception (honeypots) turns a scanner's curiosity into
+a high-fidelity alert. </p>
+<h2 id="152-password-attack-tools--hashcat-and-john-the-ripper">15.2
+Password-attack tools — Hashcat and John the Ripper</h2>
+<p>These crack password <strong>hashes offline</strong> — that is, after
+an attacker has already <strong>stolen</strong> hashes (from LSASS,
+<code>/etc/shadow</code>, a database dump, or captured Kerberos
+tickets). Understanding them tells you why certain defences work.</p>
+<ul>
+<li><strong>Hashcat</strong> — a very fast, GPU-accelerated hash cracker
+supporting hundreds of hash types (NTLM, Kerberos AS-REP/TGS, bcrypt,
+MD5, SHA, WPA, etc.). Uses dictionary, rule-based, mask (brute-force by
+pattern), and hybrid attacks.</li>
+<li><strong>John the Ripper (JtR)</strong> — the classic cross-platform
+cracker; strong at auto-detecting hash types and at Unix formats;
+"jumbo" build adds many more.</li>
+</ul>
+<p><strong>Why a defender must understand them:</strong> the cracking
+happens <strong>offline and invisibly</strong> — you won't see it. So
+your defence is upstream: <strong>make the hashes useless to
+crack</strong>. That is why we insist on <strong>long, random
+passwords</strong> (a 20+ character random password is infeasible to
+crack), <strong>strong/slow hashing with salts</strong> (bcrypt/argon2
+for app passwords; <strong>gMSA/AES</strong> for service accounts
+against Kerberoasting, S030), <strong>MFA</strong> (a cracked password
+alone still fails), and <strong>preventing the theft</strong> in the
+first place (S029/S033).</p>
+<p> You rarely detect the cracking; you detect the
+<strong>theft</strong> that feeds it (LSASS access S029, DCSync S032,
+<code>/etc/shadow</code> reads, Kerberoasting 4769 bursts S030) and the
+<strong>reuse</strong> of cracked credentials afterward (anomalous
+logons S006, lateral movement S039–S042). The cracking is the invisible
+middle; guard the ends. </p>
+<p> Long passphrases; ban breached passwords; slow salted
+hashing (argon2/bcrypt) for stored app credentials; gMSA + AES for
+service accounts; MFA everywhere; protect credential stores (Credential
+Guard, file permissions on <code>/etc/shadow</code>). Assume any stolen
+hash <strong>will</strong> be cracked and rotate exposed credentials
+immediately. </p>
+<h2 id="153-other-tools-in-the-kit-recognise-the-names-and-traces">15.3
+Other tools in the kit (recognise the names and traces)</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it is / does</th>
+<th>What it leaves (detect)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Metasploit</strong></td>
+<td>Exploitation framework; delivers payloads (Meterpreter)</td>
+<td>Known payload behaviour, default certs/patterns; exploit signatures;
+Meterpreter in-memory behaviour (EDR)</td>
+</tr>
+<tr>
+<td><strong>Cobalt Strike / Sliver</strong></td>
+<td>Commercial/open C2 frameworks (also abused by criminals)</td>
+<td>Beaconing (Ch12/14), default profiles/JA3, named pipes,
+injection</td>
+</tr>
+<tr>
+<td><strong>Mimikatz</strong></td>
+<td>Credential dumping/ticket forging (Ch10)</td>
+<td>Sysmon 10 on LSASS; ticket anomalies</td>
+</tr>
+<tr>
+<td><strong>BloodHound/SharpHound</strong></td>
+<td>AD attack-path mapping (Ch11)</td>
+<td>Heavy LDAP, collection files</td>
+</tr>
+<tr>
+<td><strong>Impacket</strong> (psexec.py, wmiexec.py,
+secretsdump.py)</td>
+<td>Python toolkit for remote exec &amp; credential extraction</td>
+<td>Type-3 logons, 7045, service names; DCSync (4662) via
+secretsdump</td>
+</tr>
+<tr>
+<td><strong>Responder</strong></td>
+<td>LLMNR/NBT-NS poisoning to capture hashes on a LAN</td>
+<td>Rogue name-service responses; unexpected auth to attacker host</td>
+</tr>
+<tr>
+<td><strong>Hydra / Medusa</strong></td>
+<td>Online brute-force (SSH/RDP/HTTP/etc.)</td>
+<td>Auth failure floods (S007)</td>
+</tr>
+<tr>
+<td><strong>Burp Suite / OWASP ZAP</strong></td>
+<td>Web app testing proxies (Part 5)</td>
+<td>Web-app fuzzing patterns in access logs</td>
+</tr>
+<tr>
+<td><strong>sqlmap</strong></td>
+<td>Automated SQL-injection tool</td>
+<td>Injection patterns in web/DB logs (Part 5)</td>
+</tr>
+<tr>
+<td><strong>Nikto / dirb / gobuster</strong></td>
+<td>Web content/vuln scanners</td>
+<td>Many 404s, directory-brute patterns, scanner user-agents</td>
+</tr>
+<tr>
+<td><strong>CrackMapExec / NetExec</strong></td>
+<td>Swiss-army AD attack tool</td>
+<td>Mass SMB auth, credential spraying, remote exec traces</td>
+</tr>
+<tr>
+<td><strong>Aircrack-ng</strong></td>
+<td>Wi-Fi attacks</td>
+<td>Deauth floods, rogue APs (S056)</td>
+</tr>
+<tr>
+<td><strong>Wireshark/tcpdump/Zeek</strong></td>
+<td>Traffic analysis (defensive too, Ch14)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p> Notice the pattern: <strong>the tool changes, the behaviour
+doesn't.</strong> psexec.py, CrackMapExec and manual PsExec all produce
+the same type-3-logon-plus-service-creation on the target. So you build
+detections on the <strong>behaviour</strong> (high on the Pyramid of
+Pain), and the tool names above are just a catalogue of <em>who</em>
+produces those behaviours. Don't chase tool signatures; recognise the
+acts. </p>
+<h2 id="154-kali-linux-and-the-analyst-distributions">15.4 Kali Linux
+and the analyst distributions</h2>
+<p><strong>Kali Linux</strong> is a Debian-based distribution that
+bundles hundreds of these security tools, aimed at penetration testers.
+<strong>Parrot Security</strong> is a similar alternative. For a
+defender/beginner they're useful two ways: (1) an <strong>analysis
+workstation</strong> in your lab (Wireshark, forensic tools, scripting),
+and (2) to <strong>safely observe the adversary's tools</strong> so you
+learn their fingerprints. Related defensive distributions:
+<strong>REMnux</strong> (malware analysis), <strong>SIFT</strong>
+(forensics), <strong>Security Onion</strong> (a ready-made monitoring
+stack: Zeek + Suricata + the Elastic SIEM — excellent for your lab to
+<em>practise detection</em>).</p>
+<p> Installing Kali does not make you a hacker any more than
+owning a stethoscope makes you a doctor — the skill is the knowledge,
+not the toolbox. For learning detection, <strong>Security Onion</strong>
+in your lab is arguably more valuable than Kali, because it lets you
+<em>watch</em> attacks and build the detections this book is about.
+</p>
+<p></p>
+<ul>
+<li><strong>Nmap</strong> = discovery/port/service/OS scanning;
+recognise <strong>many-ports-one-host / one-port-many-hosts</strong> and
+<strong>SYN scans</strong> (lone SYNs); detect with a
+<strong>N-ports-in-T-seconds</strong> rule; defend by minimising
+exposure and scanning yourself.</li>
+<li><strong>Hashcat/John</strong> crack stolen hashes <strong>offline
+and invisibly</strong> → defend upstream: <strong>long random passwords,
+slow salted hashing (argon2/bcrypt), gMSA+AES, MFA</strong>, and detect
+the <strong>theft</strong> and <strong>reuse</strong>, not the
+cracking.</li>
+<li>Recognise the kit: <strong>Metasploit, Cobalt Strike/Sliver,
+Mimikatz, BloodHound, Impacket, Responder, Hydra, CrackMapExec, sqlmap,
+Nikto/gobuster, Aircrack-ng.</strong> Detect the
+<strong>behaviour</strong>, not the tool name.</li>
+<li><strong>Kali/Parrot</strong> = attacker/analyst toolboxes;
+<strong>Security Onion/REMnux/SIFT</strong> = defensive distributions
+for your lab. </li>
+</ul>
+<p></p>
+<p class="q">Q1. You can't see the attacker cracking stolen hashes with Hashcat. So how do you defend against it?</p>
+<p class="a">Guard both ends: prevent and detect the theft that feeds cracking (LSASS access, DCSync, /etc/shadow reads, Kerberoasting), make the hashes uncrackable (long random passwords, slow salted hashing, gMSA+AES for service accounts), require MFA so a cracked password alone fails, and detect reuse of credentials afterward. The cracking is the invisible middle; you control the ends.</p>
+<p class="q">Q2. What network pattern reveals an Nmap SYN scan, and how do you turn it into a detection?</p>
+<p class="a">Many SYN packets from one source to many ports with no completed handshake (RSTs or no reply). Turn it into a SIEM/IDS rule: N distinct destination ports (or hosts) from one source within a short time window — internal indicates lateral recon, external indicates perimeter recon.</p>
+<p class="q">Q3. Why do defenders build detections on behaviour rather than on specific tools like Impacket or CrackMapExec?</p>
+<p class="a">Because many tools produce the same underlying behaviour (e.g. remote service creation = type-3 logon + Event 7045), and attackers swap tools easily. Behavioural detection sits high on the Pyramid of Pain, so it catches every tool that performs the act, now and in future.</p>
+<p class="q">Q4. For learning detection in a home lab, why might Security Onion be more useful than Kali?</p>
+<p class="a">Kali is an offensive toolbox; Security Onion is a ready-made defensive monitoring stack (Zeek, Suricata, Elastic SIEM) that lets you capture, detect and investigate attacks — which is the skill this book teaches. You watch the fingerprints and build detections, which is the defender's craft.</p>

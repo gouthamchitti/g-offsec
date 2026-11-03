@@ -1,0 +1,510 @@
+<h2 id="tm-r05--risk-rating-and-prioritisation-pb">TM-R05 · Risk Rating
+and Prioritisation </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | DREAD / likelihood×impact |
+Security / product | TM-R03, TM-R06 | </p>
+<p> Score and order the enumerated threats so that scarce
+engineering effort goes to the threats that matter most, and every
+threat gets an explicit decision. </p>
+<p> Rate every threat from the register (TM-R03/R04) on
+likelihood and impact, using a consistent scheme, then order them and
+assign a response decision (mitigate / eliminate / transfer / accept).
+</p>
+<p> [Threat register (from TM-R03/R04)]</p>
+<p>[Score each threat: likelihood × impact (consistent scheme)]</p>
+<p>[Order threats by risk]</p>
+<p>[For each, decide: mitigate / eliminate / transfer / accept]
+[Accept: require documented sign-off]</p>
+<p>[Produce a prioritised list with decisions]</p>
+<p>[Feed the top risks to mitigation (TM-R06)] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p4">Rate</span></td>
+<td>Score each threat's likelihood (ease/attractiveness of the
+attack)</td>
+<td>Rating scheme</td>
+<td>Likelihood scores</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p4">Rate</span></td>
+<td>Score each threat's impact (business consequence: data, money,
+safety, reputation)</td>
+<td>Rating scheme</td>
+<td>Impact scores</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Rate</span></td>
+<td>Combine into a risk level (e.g. High/Medium/Low) and order the
+register</td>
+<td>Risk matrix</td>
+<td>Prioritised list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Mitigate</span></td>
+<td>Decide a response per threat: mitigate, eliminate, transfer, or
+accept</td>
+<td>Decision</td>
+<td>Response decisions</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Require documented sign-off for any accepted risk</td>
+<td>Sign-off</td>
+<td>Risk acceptance record</td>
+</tr>
+</tbody>
+</table>
+<p> Rate on <strong>likelihood × impact</strong>, and keep the
+scheme consistent across models so ratings are comparable. DREAD
+(Damage, Reproducibility, Exploitability, Affected users,
+Discoverability) is one structured option; a simple High/Medium/Low on
+each axis is often enough. The critical output is not the number but the
+<strong>decision</strong> attached to each threat. </p>
+<p> Rating is subjective; use a consistent scheme and multiple
+perspectives to reduce bias. Beware rating everything "medium". Re-rate
+when assumptions or the design change, since a low-likelihood threat can
+become high after a new exposure. </p>
+<p> <strong>Example scale.</strong> Likelihood: High (easy,
+attractive, no barrier) / Medium / Low (hard or unattractive). Impact:
+High (card data, safety, or major outage) / Medium / Low. Risk = the
+higher-weighted combination; High-risk threats get mitigated before
+release, Medium into the backlog with a date, Low accepted with
+sign-off. </p>
+<p> <strong>Output → next step:</strong> a prioritised threat
+list with a response decision per threat, feeding mitigation mapping
+(TM-R06) for everything to be mitigated. </p>
+<p> <strong>Situation.</strong> Rating the 18 payment-app
+threats from TM-R03.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–2</td>
+<td>Score likelihood and impact for each</td>
+<td>Scores</td>
+</tr>
+<tr>
+<td>3</td>
+<td>4 High, 9 Medium, 5 Low</td>
+<td>Prioritised</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Highs → mitigate before release; Lows → accept with sign-off</td>
+<td>Decisions</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Two accepted risks signed off by the product owner</td>
+<td>Recorded</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> 18 threats reduced to a ranked action list,
+with four must-fix-before-release items. </p>
+<h2 id="tm-r06--mitigation-mapping-to-controls-pb">TM-R06 · Mitigation
+Mapping to Controls </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | Control mapping | Security /
+engineers | TM-R05, TM-R08 | </p>
+<p> Turn each threat to be mitigated into a concrete, assigned,
+trackable control — so the threat model changes what gets built, rather
+than being a list of worries. </p>
+<p> For each threat marked "mitigate" (TM-R05), select a
+specific control, map it to a standard where useful (ASVS, NIST, CIS,
+ATT&amp;CK mitigations), and create a tracked backlog item with an
+owner. </p>
+<p> [Prioritised threats to mitigate (from TM-R05)]</p>
+<p>[For each, select a specific control that addresses the root
+cause]</p>
+<p>[Map to a control standard (ASVS/NIST/CIS/ATT&amp;CK
+mitigation)]</p>
+<p>[Is the control feasible and proportionate?] [Not feasible:
+choose alternative or re-decide (TM-R05)]</p>
+<p>[Create a tracked backlog item with an owner and target]</p>
+<p>[Hand to engineering · verify at implementation (TM-R08)]
+</p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p5">Mitigate</span></td>
+<td>For each threat, choose a control that addresses the root cause
+(prefer eliminating the weakness over detecting it)</td>
+<td>Control selection</td>
+<td>Control per threat</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p5">Mitigate</span></td>
+<td>Map the control to a standard/reference (OWASP ASVS, NIST 800-53,
+CIS, ATT&amp;CK mitigation)</td>
+<td>Framework mapping</td>
+<td>Mapped control</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Rate</span></td>
+<td>Check feasibility and proportionality; if not feasible, pick an
+alternative or re-decide the response</td>
+<td>Review</td>
+<td>Feasible control</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Mitigate</span></td>
+<td>Create a tracked backlog item with an owner and target release</td>
+<td>Backlog</td>
+<td>Tracked item</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Confirm the control will be verified at implementation (TM-R08)</td>
+<td>Hand-off</td>
+<td>Verification plan</td>
+</tr>
+</tbody>
+</table>
+<p> Prefer <strong>preventive, root-cause controls</strong>
+(parameterised queries beat a WAF; per-request authorization beats
+logging) and layer detective/responsive controls behind them. Map to a
+standard so controls are consistent and auditable, and so you can reuse
+proven patterns rather than inventing per project. </p>
+<p> A control on paper is not a control in production — this
+runbook only closes the loop when the backlog item is built and verified
+(TM-R08). Avoid over-engineering: match the control strength to the risk
+rating from TM-R05. </p>
+<p> <strong>Output → next step:</strong> tracked, owned,
+standard-mapped backlog items per mitigated threat, verified at
+implementation (TM-R08). This is where the threat model becomes real
+work. </p>
+<p> <strong>Situation.</strong> Mapping controls for the four
+High threats in the payment app.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SQLi → parameterised queries; token theft → HttpOnly+SameSite;
+amount tampering → server-side validation; priv-esc → per-object
+authZ</td>
+<td>Controls chosen</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Mapped to OWASP ASVS requirements</td>
+<td>Mapped</td>
+</tr>
+<tr>
+<td>3</td>
+<td>All feasible for the release</td>
+<td>Confirmed</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Four backlog items created with owners</td>
+<td>Tracked</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Verification added to the test plan</td>
+<td>Verification set</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Four high-risk threats became four owned,
+standard-mapped, verifiable engineering tasks. </p>
+<h2 id="tm-r07--abuse--and-misuse-case-development-pb">TM-R07 · Abuse-
+and Misuse-Case Development </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any (esp. logic-heavy) | Abuse cases |
+Product / security / QA | TM-R03, TM-R05 | </p>
+<p> Complement element-by-element STRIDE with
+attacker-perspective abuse cases — "how could someone misuse this
+feature?" — to catch business-logic and workflow threats that structural
+analysis misses. </p>
+<p> For each key feature or user story, write the corresponding
+abuse/misuse cases: how a malicious or careless actor could subvert the
+intended behaviour. Especially valuable for logic, workflow, payments,
+and trust-based features. </p>
+<p> [Key features / user stories]</p>
+<p>[For each, ask: how could this be abused or misused?]</p>
+<p>[Write abuse cases (actor, goal, misuse steps)]</p>
+<p>[Cross-check against STRIDE threats (dedupe/augment)]</p>
+<p>[Are new logic threats found?] [None new: note
+assurance]</p>
+<p>[Add to the threat register · rate (TM-R05) · test (QA)] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>For each feature/user story, flip the perspective: what would a
+malicious actor try to achieve here?</td>
+<td>Abuse-case thinking</td>
+<td>Abuse goals</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>Write each as an abuse case: actor, goal, the misuse steps, and the
+assumption it violates</td>
+<td>Abuse cases</td>
+<td>Abuse-case set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>Focus on logic: value tampering, workflow bypass, replay, race
+conditions, limit abuse, trust abuse</td>
+<td>Logic prompts</td>
+<td>Logic threats</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Cross-check against the STRIDE register; add genuinely new
+threats</td>
+<td>Register</td>
+<td>Augmented register</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Mitigate</span></td>
+<td>Feed new threats to rating (TM-R05) and to QA as abuse-case
+tests</td>
+<td>Hand-off</td>
+<td>Test cases</td>
+</tr>
+</tbody>
+</table>
+<p> STRIDE is structural (per element); abuse cases are
+behavioural (per feature). They are complementary — logic flaws like
+"apply the discount twice" or "skip the payment step" rarely surface
+from a DFD but jump out when you ask "how would I cheat this feature?"
+Turn abuse cases into automated tests so they stay covered. </p>
+<p> Abuse-case generation depends on imagination; involve
+people who think adversarially and use ATT&amp;CK/real fraud patterns as
+prompts. Don't let abuse cases replace STRIDE — use both, since each
+catches what the other misses. </p>
+<p> <strong>Output → next step:</strong> logic/workflow threats
+added to the register, rated (TM-R05), and turned into abuse-case tests
+for QA — closing a gap that structural analysis leaves open. </p>
+<p> <strong>Situation.</strong> Abuse cases for the payment
+feature.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Flip perspective on checkout</td>
+<td>Abuse goals</td>
+</tr>
+<tr>
+<td>2</td>
+<td>"Set quantity negative to get a credit"; "replay the confirmation to
+get goods free"</td>
+<td>Abuse cases</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Logic threats: value tampering, replay</td>
+<td>Logic threats</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Two are new vs. STRIDE</td>
+<td>Augmented</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Rated and added as QA tests</td>
+<td>Test cases</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Two business-logic threats caught that the
+structural model missed, now covered by tests. </p>
+<h2 id="tm-r08--threat-model-review-and-validation-pb">TM-R08 ·
+Threat-Model Review and Validation </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | Shostack Q4 | Security /
+architects / eng leads | All runbooks | </p>
+<p> Answer the fourth question — "did we do a good job?" — by
+reviewing the model for coverage and quality, confirming mitigations are
+implemented, and keeping the model alive as the system changes. </p>
+<p> Review a completed threat model: check DFD accuracy, STRIDE
+coverage, rating consistency, and mitigation status; then set the
+cadence for re-modeling as the design evolves. </p>
+<p> [Completed threat model]</p>
+<p>[Review the DFD: does it still match the real system?] [Drifted:
+update (TM-R02) and re-enumerate]</p>
+<p>[Check coverage: every element/boundary, STRIDE + abuse
+cases]</p>
+<p>[Check mitigations: are the backlog items built and verified?]
+[Open items: track to completion]</p>
+<p>[Record residual/accepted risk with sign-off]</p>
+<p>[Set re-model triggers (design change, new threat) · close
+cycle] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Confirm the DFD still matches the built/planned system; update if it
+has drifted</td>
+<td>DFD review</td>
+<td>Current DFD</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Check coverage: every element and boundary considered, STRIDE plus
+abuse cases applied</td>
+<td>Coverage review</td>
+<td>Coverage result</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Verify each mitigation is implemented and tested (not just
+planned)</td>
+<td>Implementation check</td>
+<td>Mitigation status</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Record residual and accepted risk with sign-off</td>
+<td>Risk record</td>
+<td>Residual-risk register</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Set re-model triggers: major design changes, new components, new
+threat intel</td>
+<td>Cadence</td>
+<td>Living-model plan</td>
+</tr>
+</tbody>
+</table>
+<p> The review is a peer activity — a second set of eyes
+catches missed elements and optimistic ratings. The key discipline is
+treating the threat model as <strong>living documentation</strong>: it
+is only valuable if it stays in sync with the system, so tie re-modeling
+to design changes and to the intelligence process (Volume 3) that
+surfaces new threats. </p>
+<p> A threat model completed and forgotten becomes misleading
+as the system evolves. The most common failure is not re-modeling after
+a significant change. Verify mitigations in production — a planned
+control that was never built is a false sense of security. </p>
+<p> <strong>Output → next step:</strong> a validated, current
+threat model with all mitigations verified, residual risk signed off,
+and clear triggers to re-model. This closes the four-question loop and
+starts the next one. </p>
+<p> <strong>Situation.</strong> Reviewing the payment-app model
+before release.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>DFD matches the built system</td>
+<td>Current</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Coverage complete (STRIDE + abuse cases)</td>
+<td>Confirmed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3 of 4 High mitigations built and tested; 1 in progress</td>
+<td>Status</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The in-progress item tracked; two Lows accepted with sign-off</td>
+<td>Recorded</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Re-model triggered on the next architecture change</td>
+<td>Living plan</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A verified model gating release, with
+residual risk owned and a plan to keep it current. </p>

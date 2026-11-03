@@ -1,0 +1,354 @@
+<h2 id="sc-03--healthcare-patient-portal-pb">SC-03 · Healthcare Patient
+Portal </h2>
+<p> <strong>CareConnect</strong> is a hospital's patient
+portal. Patients book appointments, view test results and medical
+records, message clinicians and pay bills; it integrates with the
+hospital's electronic health record (EHR) system. <strong>What's at
+stake:</strong> highly sensitive protected health information (PHI)
+under strict regulation (HIPAA/GDPR), patient safety if records are
+tampered with, and trust — a health-data breach is among the most
+damaging and heavily penalised. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(regulated) | 3-tier + DMZ + EHR integration | STRIDE + LINDDUN | PHI,
+medical records | SC-02, SC-25, SC-36 | </p>
+<p>
+<svg viewBox="0 0 710 220" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="220" fill="#fff"/>
+<defs><marker id="e3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="28" width="82" height="170" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="49" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="100" y="28" width="140" height="170" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="170" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="250" y="28" width="180" height="170" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="340" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="440" y="28" width="160" height="170" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="520" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Clinical/data
+zone</text>
+<rect x="610" y="28" width="92" height="170" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="656" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Staff/mgmt</text>
+<rect x="16" y="100" width="66" height="30" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="119" text-anchor="middle" fill="#992d2d">Patients</text>
+<rect x="110" y="72" width="120" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="170" y="88" text-anchor="middle" fill="#7a3d00">WAF
++ LB</text>
+<rect x="110" y="120" width="120" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="170" y="136" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="300" cy="86" r="20" fill="#fff" stroke="#1565a8"/><text x="300" y="89" text-anchor="middle" font-size="6.5">Portal</text>
+<circle cx="380" cy="86" r="20" fill="#fdefe0" stroke="#f97316"/><text x="380" y="89" text-anchor="middle" font-size="6.5" fill="#7a3d00">Auth</text>
+<circle cx="340" cy="155" r="20" fill="#fff" stroke="#1565a8"/><text x="340" y="158" text-anchor="middle" font-size="6.5">Messaging</text>
+<line x1="456" y1="78" x2="586" y2="78" stroke="#1f7a45" stroke-width="1.3"/><line x1="456" y1="98" x2="586" y2="98" stroke="#1f7a45" stroke-width="1.3"/><text x="521" y="93" text-anchor="middle" fill="#1d7a43">EHR
+/ records</text>
+<line x1="456" y1="150" x2="586" y2="150" stroke="#1f7a45" stroke-width="1.3"/><line x1="456" y1="168" x2="586" y2="168" stroke="#1f7a45" stroke-width="1.3"/><text x="521" y="163" text-anchor="middle" fill="#1d7a43">Audit
+log</text>
+<rect x="618" y="95" width="76" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="656" y="112" text-anchor="middle" font-size="7">Clinicians</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e3)">
+<line x1="82" y1="115" x2="108" y2="115"/><line x1="230" y1="108" x2="280" y2="90"/><line x1="320" y1="86" x2="360" y2="86"/><line x1="380" y1="106" x2="346" y2="136"/><line x1="360" y1="150" x2="454" y2="88"/></g>
+</svg></p>
+<div class="cap">Figure SC-03: Patient portal — PHI and the EHR integration live in a protected clinical/data zone.</div>
+<p> The <strong>clinical/data zone</strong> holding PHI and the
+EHR integration is the deepest, most restricted zone, reachable only
+through the application services over an authenticated, audited conduit
+— never from the DMZ or internet. Authentication is a separate trusted
+service. A dedicated <strong>audit log</strong> records every access to
+a record (required for regulatory accountability). Clinician/staff
+access comes through a separate managed path, not the public portal.
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: PHI, record
+integrity, patient safety. Run STRIDE <em>and</em> LINDDUN because
+personal/health data dominates.</li>
+<li><span class="ph p2">Model</span> Draw the zones; mark the app↔︎EHR
+conduit and every place PHI flows or rests.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element for
+security; LINDDUN for privacy (linkability, identifiability,
+disclosure); abuse cases for cross-patient access.</li>
+<li><span class="ph p4">Rate</span> Impact weighted for PHI sensitivity
+and safety; unauthorized record access and tampering rate highest.</li>
+<li><span class="ph p5">Mitigate</span> Per-patient authorization,
+encryption, full audit, minimisation; map to HIPAA/GDPR controls.</li>
+<li><span class="ph p6">Validate</span> Verify access controls and audit
+completeness; re-model on EHR or messaging changes. </li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cross-patient record access (IDOR/BOLA)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Per-patient server-side authorization on every record request</td>
+</tr>
+<tr>
+<td>2</td>
+<td>PHI disclosure (transit, logs, errors, exports)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>TLS, encryption at rest, minimal logging, controlled exports</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Record tampering (safety risk)</td>
+<td>T</td>
+<td>Low</td>
+<td>High</td>
+<td>Integrity controls; write authorization; audit; EHR as source of
+truth</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Account takeover of a patient/clinician</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>MFA; secure sessions; step-up for record access</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Privacy: re-identification / excessive data (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Data minimisation; purpose limitation; de-identify where
+possible</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Repudiation of access (who saw the record?)</td>
+<td>R</td>
+<td>Medium</td>
+<td>High</td>
+<td>Complete, tamper-evident access audit</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Insecure clinician messaging</td>
+<td>I/T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Encrypted messaging; authZ; no PHI in notifications</td>
+</tr>
+<tr>
+<td>8</td>
+<td>EHR conduit abuse</td>
+<td>E/T</td>
+<td>Low</td>
+<td>High</td>
+<td>Mutual auth, least privilege, allow-listed calls, monitoring</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Authorization:</em>
+strict per-patient/per-role access, deny-by-default. <em>Data
+protection:</em> encryption in transit and at rest, minimisation,
+controlled export. <em>Accountability:</em> complete tamper-evident
+audit of every PHI access (regulatory must-have). <em>Identity:</em> MFA
+and step-up for sensitive views. <em>Privacy (LINDDUN):</em> minimise,
+limit purpose, de-identify. <em>Integration:</em> hardened EHR conduit.
+Map to HIPAA Security Rule / GDPR. </p>
+<p> <strong>Before:</strong> design per-patient authorization,
+encryption and full audit into the architecture; involve
+privacy/compliance. <strong>During:</strong> re-model each new clinical
+feature or EHR integration; verify audit captures every access.
+<strong>After:</strong> monitor for anomalous record access (a classic
+insider/curiosity risk) and feed to the SOC; conduct regulatory reviews
+and re-model on system changes. </p>
+<p> Assumes the EHR enforces its own controls (model
+separately). Residual risk: insider "curiosity" access to records is a
+real, common threat that authorization alone doesn't stop — pair with
+audit and anomaly monitoring. Data exports and third-party health apps
+widen the boundary and need their own review. </p>
+<h2 id="sc-04--multi-tenant-saas-application-pb">SC-04 · Multi-Tenant
+SaaS Application </h2>
+<p> <strong>FlowDesk</strong> is a business SaaS used by
+thousands of companies, each a "tenant" with its own users, data and
+configuration, all served from shared infrastructure. Customers trust
+that their data is completely isolated from other tenants.
+<strong>What's at stake:</strong> a cross-tenant data leak is an
+existential event for a SaaS business, alongside the usual account,
+availability and data-integrity risks — tenant isolation is the defining
+security property. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(SaaS) | Multi-tenant shared app + data | STRIDE + attack tree (tenant
+isolation) | Per-tenant customer data, config | SC-01, SC-11, SC-20 |
+</p>
+<p>
+<svg viewBox="0 0 710 215" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="215" fill="#fff"/>
+<defs><marker id="e4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="28" width="82" height="165" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="49" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Tenants</text>
+<rect x="100" y="28" width="130" height="165" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="165" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="240" y="28" width="200" height="165" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="340" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Shared
+application zone</text>
+<rect x="450" y="28" width="170" height="165" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="535" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Shared
+data (tenant-partitioned)</text>
+<rect x="630" y="28" width="72" height="165" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="666" y="42" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="14" y="80" width="70" height="22" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="95" text-anchor="middle" font-size="7">Tenant
+A</text>
+<rect x="14" y="120" width="70" height="22" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="135" text-anchor="middle" font-size="7">Tenant
+B</text>
+<rect x="108" y="95" width="114" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="165" y="111" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="300" cy="90" r="20" fill="#fff" stroke="#1565a8"/><text x="300" y="93" text-anchor="middle" font-size="6.5">App
+svc</text>
+<circle cx="380" cy="90" r="20" fill="#fdefe0" stroke="#f97316"/><text x="380" y="88" text-anchor="middle" font-size="6" fill="#7a3d00">Tenant</text><text x="380" y="96" text-anchor="middle" font-size="6" fill="#7a3d00">ctx</text>
+<circle cx="340" cy="155" r="20" fill="#fff" stroke="#1565a8"/><text x="340" y="158" text-anchor="middle" font-size="6.5">Jobs</text>
+<line x1="466" y1="80" x2="606" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="466" y1="100" x2="606" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="536" y="95" text-anchor="middle" fill="#1d7a43">DB
+(tenant_id)</text>
+<line x1="466" y1="150" x2="606" y2="150" stroke="#1f7a45" stroke-width="1.3"/><line x1="466" y1="168" x2="606" y2="168" stroke="#1f7a45" stroke-width="1.3"/><text x="536" y="163" text-anchor="middle" fill="#1d7a43">Object
+store</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e4)">
+<line x1="84" y1="100" x2="106" y2="105"/><line x1="222" y1="106" x2="280" y2="92"/><line x1="320" y1="90" x2="360" y2="90"/><line x1="400" y1="90" x2="464" y2="88"/></g>
+<text x="500" y="205" text-anchor="middle" font-size="7" fill="#4a5a6e">Every
+query and object access is scoped by tenant_id derived from the
+authenticated context — never from client input.</text> </svg></p>
+<div class="cap">Figure SC-04: Multi-tenant SaaS — shared app and data, isolated logically by an enforced tenant context.</div>
+<p> The defining boundary is <strong>between tenants</strong>,
+even though they share infrastructure. Isolation is enforced logically:
+every request carries a <strong>tenant context</strong> derived from the
+authenticated session (never from a client-supplied parameter), and
+every data query and object access is scoped by <code>tenant_id</code>.
+Standard tiered zoning (DMZ → shared app → shared data) still applies;
+the management zone (provisioning, cross-tenant admin) is a special
+high-risk area because it legitimately spans tenants. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: per-tenant data and
+the isolation guarantee itself. In scope: every path where tenant
+context is set and enforced.</li>
+<li><span class="ph p2">Model</span> Draw shared tiers; mark the tenant
+boundary at the app and data layers and the cross-tenant management
+path.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element with special
+focus on tenant isolation; attack tree for "access another tenant's
+data"; abuse cases for tenant-switching and provisioning.</li>
+<li><span class="ph p4">Rate</span> Cross-tenant access is Critical
+regardless of likelihood; rate accordingly.</li>
+<li><span class="ph p5">Mitigate</span> Enforce tenant scoping
+centrally; test isolation continuously; harden the management
+plane.</li>
+<li><span class="ph p6">Validate</span> Automated cross-tenant tests in
+CI; re-model on any change to how tenant context is derived or enforced.
+</li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cross-tenant data access (broken isolation)</td>
+<td>E/I</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>Central tenant scoping from auth context; per-query enforcement;
+isolation tests</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Tenant context spoofing (client-supplied tenant_id)</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>Derive tenant only from the authenticated session, never from
+input</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Shared-cache/object leakage across tenants</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Tenant-keyed cache and object paths; no shared unscoped keys</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Management-plane abuse (cross-tenant admin)</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Strong authZ, MFA, audit on cross-tenant admin; least privilege</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Noisy-neighbour / tenant DoS</td>
+<td>D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Per-tenant rate limits and quotas</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Standard web threats (injection, XSS, ATO)</td>
+<td>T/S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>As SC-01 (ASVS controls)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Config/isolation drift in new features</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Central enforcement, not per-feature; isolation tests in CI</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Read another tenant's data (OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Spoof tenant context (OR): tamper a tenant_id parameter · forge a
+token claim · manipulate a subdomain/header</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>Exploit a missing scope check (OR): an endpoint that forgets tenant
+filtering · an unscoped background job · an unscoped cache/object
+key</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>Abuse the management plane (OR): over-broad admin role ·
+provisioning flaw </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls.</strong> <em>Isolation (the
+core):</em> derive tenant context only from the authenticated session;
+enforce <code>tenant_id</code> scoping centrally (framework/middleware),
+not in each query; tenant-key all caches and object storage.
+<em>Testing:</em> automated cross-tenant access tests in CI on every
+change. <em>Management plane:</em> least privilege, MFA, full audit for
+any cross-tenant operation. <em>Everything else:</em> standard web
+controls (SC-01). Map to OWASP ASVS plus a tenant-isolation test suite.
+</p>
+<p> <strong>Before:</strong> design tenant isolation as a
+central, enforced-by-default mechanism, not a per-developer
+responsibility. <strong>During:</strong> every new feature must inherit
+tenant scoping; add cross-tenant isolation tests to CI and run them on
+each change (this is the single highest-value practice for SaaS).
+<strong>After:</strong> monitor for cross-tenant access anomalies;
+re-model whenever the tenancy model changes (new isolation tier,
+dedicated-tenant option, data residency). </p>
+<p> Assumes a single, central place derives and enforces
+tenant context; the danger is a new endpoint or job that bypasses it.
+Residual risk: isolation drift over time as features are added —
+mitigate with continuous automated isolation testing, not one-time
+review. Premium "dedicated" tenants may need physical isolation, a
+separate model. </p>

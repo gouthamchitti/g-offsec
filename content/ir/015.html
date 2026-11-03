@@ -1,0 +1,608 @@
+<h2 id="ir-37--financial-fraud--unauthorised-transactions-pb">IR-37 ·
+Financial Fraud / Unauthorised Transactions </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Fraud | SEV-2 | T1078 · T1565 · T1114
+| FIN + IC + LEG | IR-11, IR-16, IR-34 | </p>
+<p> Stop and recover fraudulent transactions, determine whether
+they came from a compromised account, an insider or a process weakness,
+and close the control gap that allowed them. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finance / audit</td>
+<td>Payments to unknown beneficiaries; duplicate or altered invoices;
+reconciliation mismatches</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Banking</td>
+<td>The bank flags suspicious transactions</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Whistle-blower</td>
+<td>A report of manipulated approvals or vendor collusion</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transaction records and the approval workflow logs</td>
+<td>Fraudulent transactions stopped/recovered where possible</td>
+</tr>
+<tr>
+<td>ERP/finance-system audit logs</td>
+<td>Root cause: account compromise, insider, or process gap</td>
+</tr>
+<tr>
+<td>The list of accounts with payment authority</td>
+<td>Strengthened controls; legal/HR action supported</td>
+</tr>
+</tbody>
+</table>
+<p> [Suspected fraudulent transactions]</p>
+<p>[FIN engages the bank to stop/recall where possible]</p>
+<p>[Freeze the accounts/workflows involved · preserve records]</p>
+<p>[Is it account compromise, insider, or a process weakness?]
+[Process weakness: fix the control]</p>
+<p>[Compromise → IR-12/IR-16 · Insider → IR-34, engage HR]</p>
+<p>[Quantify the loss · support LEG/insurer/law-enforcement
+reporting]</p>
+<p>[Enforce segregation of duties &amp; approvals · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the transactions, amounts and beneficiaries. Engage FIN and
+LEG</td>
+<td>FIN / LEG</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Ask the bank to stop or recall pending/recent transactions. Freeze
+the affected approval workflows</td>
+<td>FIN</td>
+<td>Bank case</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review ERP/finance audit logs: who created, changed and approved the
+payments, and from where</td>
+<td>SOC2 / FIN</td>
+<td>Approval trail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Determine the cause: compromised account (IR-12/IR-16), insider
+(IR-34), or a broken control (e.g. no dual approval)</td>
+<td>SOC2</td>
+<td>Cause finding</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Quantify the total loss and identify all affected transactions and
+vendors</td>
+<td>FIN</td>
+<td>Loss report</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Support recovery, insurance claims, and reporting to law
+enforcement/fraud services</td>
+<td>LEG</td>
+<td>Reports</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce segregation of duties, dual approval, beneficiary
+verification (call-back), and anomaly alerts</td>
+<td>FIN</td>
+<td>Control change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a finance account was compromised → <strong>IR-12/IR-16</strong>
+and check for BEC (IR-11).</li>
+<li>IF an employee manipulated approvals → <strong>IR-34</strong>, HR
+and LEG.</li>
+<li>IF the loss is material → EXE and possibly regulatory disclosure
+(T-08). </li>
+</ul>
+<p> <strong>Preserve:</strong> transaction records, ERP audit
+logs, approval-workflow history, email evidence, and bank
+communications.<br />
+<strong>IOCs / IOAs:</strong> a new beneficiary added just before
+payment; approvals outside normal hours or by an unusual approver;
+changed bank details; split transactions just under approval thresholds.
+</p>
+<p> TO: CFO &amp; Legal · FROM: IC · TLP:AMBER<br />
+We have identified [n] potentially fraudulent transactions totalling
+[amount] to [beneficiaries] between [dates]. The bank has been asked to
+stop/recall them. Preliminary cause: [compromise/insider/process]. We
+recommend freezing [workflow] and enforcing dual approval. Next update:
+[time]. </p>
+<p> <strong>Situation.</strong> Reconciliation finds three
+payments to an unfamiliar vendor, each just below the single-approval
+threshold.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>The payments are confirmed unauthorised</td>
+<td>Bank recall requested; workflow frozen (steps 1–2)</td>
+</tr>
+<tr>
+<td>D0 +1d</td>
+<td>Audit trail shows a finance account approving from an odd IP</td>
+<td>Account compromise (IR-12) confirmed (steps 3–4)</td>
+</tr>
+<tr>
+<td>D0 +2d</td>
+<td>Loss quantified; partial recall succeeds</td>
+<td>LEG reports to the fraud service (steps 5–6)</td>
+</tr>
+<tr>
+<td>D+7</td>
+<td>Dual approval and beneficiary call-back enforced</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Fraud stopped/recovered where possible, root cause fixed, and
+payment controls strengthened.</li>
+<li><strong>Metrics:</strong> amount lost vs. recovered, time to stop
+payments, and control gaps closed. </li>
+</ul>
+<h2 id="ir-38--website-defacement--unauthorised-content-pb">IR-38 ·
+Website Defacement / Unauthorised Content </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Application / Integrity | SEV-3 (SEV-2
+if customer-facing/reputational) | T1491 · T1190 · T1505 | APP + COM |
+IR-21, IR-25, IR-40 | </p>
+<p> Restore the correct content quickly, remove the attacker's
+access to the site or its publishing path, and manage the reputational
+message, while checking that defacement is not hiding a deeper
+compromise. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Monitoring / users</td>
+<td>The site shows unauthorised content, a political message, or
+redirects elsewhere</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Uptime/integrity check</td>
+<td>Content-integrity monitoring flags changed pages</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Social media</td>
+<td>Public reports of the defacement</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CMS/hosting access; the last known-good content or backup</td>
+<td>Correct content restored; publishing path secured</td>
+</tr>
+<tr>
+<td>Web/CMS/WAF logs</td>
+<td>Root cause found (CMS, credentials, web shell)</td>
+</tr>
+<tr>
+<td>Comms/status-page access</td>
+<td>Reputational message managed; hardened site</td>
+</tr>
+</tbody>
+</table>
+<p> [Defacement / unauthorised content detected]</p>
+<p>[Capture evidence (screenshots, page copies) before
+restoring]</p>
+<p>[Take the site to maintenance or restore from clean backup]</p>
+<p>[Find the entry: CMS creds, plugin/CVE, web shell, or DNS/hosting
+change]</p>
+<p>[Is there a deeper compromise (web shell, data access)?]
+[Defacement only: fix root cause]</p>
+<p>[Run IR-25 (web shell) / IR-24 (data) as needed]</p>
+<p>[Restore content · rotate credentials · patch · COM message ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Capture the defaced content (screenshots, saved pages) as evidence
+before any change</td>
+<td>SOC2</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Put the site into maintenance mode or restore known-good content
+from backup</td>
+<td>APP</td>
+<td>Restore record</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine the entry: CMS credentials, a vulnerable plugin/CVE, a web
+shell, or a DNS/hosting-account change</td>
+<td>APP / SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check for a deeper compromise: web shells (IR-25), database access
+(IR-24), or other modified files</td>
+<td>SOC2</td>
+<td>Depth check</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove attacker access, patch the vulnerability, and rotate
+CMS/hosting/DNS credentials</td>
+<td>APP / IAM</td>
+<td>Remediation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Restore full content, verify integrity, and monitor for
+re-defacement</td>
+<td>APP</td>
+<td>Verification</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add content-integrity monitoring, WAF rules, MFA on the CMS and
+hosting, and a patching cadence</td>
+<td>APP / SOC2</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the change was at the DNS or hosting account (not the site
+itself) → treat as <strong>account takeover</strong> of that provider
+(IR-44 for third party).</li>
+<li>IF a web shell is present → <strong>IR-25</strong>.</li>
+<li>IF the defacement is high-profile → COM manages public messaging,
+and EXE is informed. </li>
+</ul>
+<p> <strong>Preserve:</strong> screenshots and copies of the
+defaced pages, web/CMS/WAF logs, the modified files, and DNS/hosting
+change records.<br />
+<strong>IOCs / IOAs:</strong> modified index pages; a new admin CMS
+user; a vulnerable plugin version; a DNS record changed; a web shell in
+the web root. </p>
+<p> TO: Customers (status page / social) · FROM: [Company]<br />
+We are aware that our website briefly displayed unauthorised content due
+to a security issue. We have restored the correct content and are
+investigating. No customer action is required, and [payment/account
+systems] are not affected. We apologise for any confusion. </p>
+<p> <strong>Situation.</strong> The public marketing site shows
+a defacement message. Monitoring caught it within minutes.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>21:05</td>
+<td>Defacement detected</td>
+<td>Evidence captured; site put into maintenance (steps 1–2)</td>
+</tr>
+<tr>
+<td>21:30</td>
+<td>A vulnerable CMS plugin was exploited; a web shell is present</td>
+<td>IR-25 opened (steps 3–4)</td>
+</tr>
+<tr>
+<td>22:15</td>
+<td>Shell removed, plugin patched, CMS credentials rotated</td>
+<td>Steps 5</td>
+</tr>
+<tr>
+<td>22:40</td>
+<td>Content restored and verified</td>
+<td>COM posts a brief statement</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Correct content restored, the entry path closed, deeper compromise
+ruled out or handled, and the CMS hardened.</li>
+<li><strong>Metrics:</strong> time to restore, dwell time, and whether a
+deeper compromise existed. </li>
+</ul>
+<h2 id="ir-39--personal-data-breach-notification-pb">IR-39 ·
+Personal-Data Breach Notification </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Privacy / Legal | SEV-1/2 (follows the
+source incident) | (Process playbook) | PRV + LEG + IC | IR-24, IR-26,
+IR-30 | </p>
+<p> Turn a confirmed data compromise into a correct, timely and
+defensible notification decision, meeting legal deadlines and treating
+affected people fairly. This playbook runs alongside whichever incident
+caused the exposure. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Any data incident</td>
+<td>IR-24, IR-26, IR-30, IR-12 or IR-36 confirms that personal data may
+have been accessed or lost</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Regulator/partner</td>
+<td>A third party informs you that your data subjects are affected</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The confirmed scope: data categories, number of people,
+jurisdictions</td>
+<td>A documented risk assessment and notification decision</td>
+</tr>
+<tr>
+<td>Applicable regimes (T-08) and legal advice</td>
+<td>Regulator, individual and partner notifications as required</td>
+</tr>
+<tr>
+<td>Contact/communications capability</td>
+<td>A record defensible to regulators; support for affected people</td>
+</tr>
+</tbody>
+</table>
+<p> [Confirmed personal-data exposure]</p>
+<p>[PRV/LEG assess: what data, how many people, which
+jurisdictions]</p>
+<p>[Determine applicable regimes and their clocks (T-08)]</p>
+<p>[Is notification required (risk threshold met)?] [Not required:
+document the reasoning and close]</p>
+<p>[Notify the regulator within the deadline (T-08)]</p>
+<p>[Is there a high risk to individuals?] [Lower risk: regulator
+only, per law]</p>
+<p>[Notify affected individuals · provide support (e.g. guidance,
+monitoring)]</p>
+<p>[Notify partners/processors as required · document everything ·
+close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm from the source incident exactly what data, how many people
+and which jurisdictions are involved</td>
+<td>PRV / SOC2</td>
+<td>Scope record</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify all applicable regimes and their deadlines (T-08). Note
+that the clock often starts at "awareness"</td>
+<td>LEG</td>
+<td>Regime matrix</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Run the risk assessment: sensitivity, volume, likelihood of harm,
+and any mitigations (e.g. data was encrypted)</td>
+<td>PRV</td>
+<td>Risk assessment</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If required, notify the regulator within the deadline using T-08.
+File an initial report even if details are incomplete</td>
+<td>LEG / PRV</td>
+<td>Regulator filing</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Recover</span></td>
+<td>If high risk, notify affected individuals clearly (T-07) and provide
+support (guidance, and monitoring where appropriate)</td>
+<td>COM / PRV</td>
+<td>Individual notice</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Notify partners, processors and controllers as contracts and law
+require</td>
+<td>LEG</td>
+<td>Partner notices</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Keep a full record of the decision and its reasoning. Track any
+regulator follow-up</td>
+<td>PRV</td>
+<td>Decision record</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the data was strongly encrypted and keys were not exposed → the
+risk (and duty to notify individuals) may be reduced; LEG/PRV
+decide.</li>
+<li>IF multiple jurisdictions apply → meet the
+<strong>strictest</strong> deadline and coordinate filings.</li>
+<li>IF facts are still emerging at the deadline → file an initial
+notification and supplement it later. </li>
+</ul>
+<p> <strong>Preserve:</strong> the scope evidence from the
+source incident, the risk assessment, all notifications sent, and
+regulator correspondence.<br />
+<strong>Note:</strong> the quality of scoping in IR-24/IR-26/IR-30
+directly determines the accuracy of this notification, so preserve that
+evidence well. </p>
+<p> See <strong>T-07</strong> (individual notification) and
+<strong>T-08</strong> (regulator notification) in the Templates chapter.
+Adapt them to the specific regime and always have LEG approve before
+sending. </p>
+<p> <strong>Situation.</strong> IR-26 confirmed that a database
+with personal data for ~90,000 people was accessed.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>Scope confirmed: names, emails, addresses; EU + UK data
+subjects</td>
+<td>PRV/LEG assess regimes and clocks (steps 1–2)</td>
+</tr>
+<tr>
+<td>D0 +12h</td>
+<td>Risk assessment: high risk to individuals</td>
+<td>Regulator notified within 72 h (verify) (step 4)</td>
+</tr>
+<tr>
+<td>D+3</td>
+<td>Individuals notified with guidance</td>
+<td>Support line opened (step 5)</td>
+</tr>
+<tr>
+<td>D+30</td>
+<td>Final report submitted</td>
+<td>Decision fully documented</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Notifications made correctly and on time, individuals supported, and
+the full decision documented and defensible.</li>
+<li><strong>Metrics:</strong> time from awareness to regulator
+notification vs. the deadline, individuals notified, and completeness of
+the record. </li>
+</ul>

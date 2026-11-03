@@ -1,0 +1,207 @@
+<h1 id="templates-and-drafts">Templates and Drafts</h1>
+<p>These are the ten documents every incident produces. The playbooks
+refer to them by number (for example "complete T-03 Sitrep"). Copy them
+into your ticketing system or wiki so that they are pre-filled and ready
+to use.</p>
+<h2 id="t-01--incident-declaration-record">T-01 · Incident declaration
+record</h2>
+<p> INCIDENT ID: IR-YYYY-NNNN PLAYBOOK: IR-__ DECLARED:
+YYYY-MM-DD hh:mm (UTC)<br />
+DECLARED BY: __________ INCIDENT COMMANDER: __________<br />
+SEVERITY: SEV-1 / SEV-2 / SEV-3 / SEV-4 REASON FOR RATING:
+__________<br />
+DETECTION SOURCE: EDR / SIEM / user report / third party / law
+enforcement / other<br />
+FIRST MALICIOUS ACTIVITY (est.): __________ DETECTED: __________ (dwell
+time: ___)<br />
+AFFECTED ASSETS: hosts ___ · accounts ___ · apps ___ · cloud resources
+___ · OT ___<br />
+DATA POTENTIALLY INVOLVED: none / internal / confidential / PII / PCI /
+PHI / unknown<br />
+WAR ROOM: bridge link ________ channel ________ (out-of-band? Y/N)<br />
+NEXT UPDATE DUE: hh:mm </p>
+<h2 id="t-02--triage-record-soc-tier-1">T-02 · Triage record (SOC Tier
+1)</h2>
+<p> ALERT / TICKET: ______ RULE / SOURCE: ______
+RECEIVED: hh:mm ACKNOWLEDGED: hh:mm<br />
+WHO: user ______ (role, VIP? Y/N) WHAT: host/app ______ (criticality:
+Tier 0/1/2/3)<br />
+WHAT HAPPENED (one sentence): ________________________________<br />
+CHECKS DONE: [ ] reputation of IOC [ ] related alerts ±24h [ ]
+user/owner contacted<br />
+[ ] known change/maintenance? [ ] same IOC on other assets?<br />
+VERDICT: True positive / Benign true positive / False positive / Needs
+Tier 2<br />
+IF FALSE POSITIVE → tuning request raised: Y/N ref: ____<strong><br />
+HAND-OFF TO: ______ at hh:mm PLAYBOOK STARTED: IR-</strong> </p>
+<h2
+id="t-03--situation-report-sitrep-issued-at-every-update-interval">T-03
+· Situation report (sitrep), issued at every update interval</h2>
+<p> SITREP #__ INCIDENT IR-YYYY-NNNN TIME: hh:mm
+SEVERITY: SEV-_ (changed? why)\</p>
+<ol type="1">
+<li>CURRENT STATUS (2 lines): __________________________________\</li>
+<li>SINCE LAST UPDATE: found ____ · contained ____ · restored ____\</li>
+<li>SCOPE: hosts ___ (+/-) · accounts ___ · data ___ · business services
+affected ___\</li>
+<li>DECISIONS NEEDED (owner, deadline): __________________________\</li>
+<li>RISKS / BLOCKERS: ____________________________________________\</li>
+<li>NEXT ACTIONS (owner, ETA):
+____________________________________<br />
+NEXT SITREP: hh:mm DISTRIBUTION: war room, EXE, LEG (TLP:AMBER) </li>
+</ol>
+<h2 id="t-04--executive-briefing-one-page-no-jargon">T-04 · Executive
+briefing (one page, no jargon)</h2>
+<p> WHAT HAPPENED: In plain words, what the attacker
+did or tried to do.<br />
+BUSINESS IMPACT NOW: Which services, customers or sites are affected,
+and since when.<br />
+WHAT WE HAVE DONE: The containment in place, in one line.<br />
+WHAT WE DON'T KNOW YET: The open questions, and when we expect
+answers.<br />
+DECISIONS WE NEED FROM YOU: e.g. approve shutdown of X, engage external
+IR, notify regulator.<br />
+OBLIGATIONS &amp; CLOCKS: legal/regulatory deadlines that are running
+(per LEG).<br />
+NEXT BRIEFING: hh:mm </p>
+<h2 id="t-05--containment-action-approval">T-05 · Containment action
+approval</h2>
+<p> REQUESTED ACTION: isolate / disable / block / shut
+down / revoke — target: ______<br />
+REASON: evidence reference ______ RISK IF WE DO NOTHING: ______<br />
+BUSINESS IMPACT OF THE ACTION: ______ AFFECTED OWNER CONSULTED:
+______<br />
+ROLLBACK PLAN: ______ EVIDENCE PRESERVED FIRST? Y/N (ref ______)<br />
+APPROVED BY (IC / system owner / OT ops lead): ______ TIME: hh:mm<br />
+EXECUTED BY: ______ at hh:mm VERIFIED EFFECTIVE BY: ______ at hh:mm
+</p>
+<h2 id="t-06--internal-staff-notice">T-06 · Internal staff notice</h2>
+<p> Subject: IT security notice: action needed / please
+read<br />
+We are dealing with a security issue affecting [system/service]. Our
+security team is working on it.<br />
+What you need to do: [e.g. do not open emails from X / reboot when
+prompted / reset password via link on intranet only].<br />
+What you should NOT do: forward suspicious emails, discuss the incident
+outside the company or on social media, or try to investigate
+yourself.<br />
+Report anything unusual to [SOC phone / email]. We will update you by
+[time]. </p>
+<h2
+id="t-07--customer--partner-notification-leg-and-com-must-approve">T-07
+· Customer / partner notification (LEG and COM must approve)</h2>
+<p> Subject: Important information about a security
+incident<br />
+On [date] we identified [brief, factual description]. We acted
+immediately to [contain], and we engaged [independent experts /
+authorities].<br />
+What information was involved: [categories, with no speculation].<br />
+What we are doing: [actions]. What you can do: [practical steps, e.g.
+watch for phishing, reset password].<br />
+We are sorry this happened. For questions, contact [dedicated line /
+email]. We will provide updates at [URL]. </p>
+<h2 id="t-08--regulator--authority-notification-skeleton">T-08 ·
+Regulator / authority notification skeleton</h2>
+<p> REPORTING ENTITY &amp; CONTACT: ______ REGIME /
+FORM: ______ DEADLINE: ______ (verify)<br />
+DATE/TIME OF AWARENESS: ______ DATE/TIME OF INCIDENT (est.):
+______<br />
+NATURE OF INCIDENT: ______ SYSTEMS / SERVICES AFFECTED: ______<br />
+DATA CATEGORIES &amp; APPROX. NUMBER OF PEOPLE / RECORDS: ______<br />
+LIKELY CONSEQUENCES: ______ MEASURES TAKEN / PROPOSED: ______<br />
+CROSS-BORDER IMPACT: Y/N INITIAL / INTERMEDIATE / FINAL REPORT: ______
+</p>
+<h2 id="t-09--chain-of-custody-form">T-09 · Chain of custody form</h2>
+<table>
+<thead>
+<tr>
+<th>Evidence ID</th>
+<th>Description (host, type, source)</th>
+<th>Collected by / date-time</th>
+<th>Method / tool</th>
+<th>SHA-256</th>
+<th>Storage location</th>
+<th>Transfers (from → to, date, signature)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E-001</td>
+<td>WS-FIN-022 memory image</td>
+<td>FOR · 2026-03-04 03:12Z</td>
+<td>Memory acquisition via EDR</td>
+<td><code>9f2c…</code></td>
+<td>Evidence vault #2</td>
+<td>FOR → external IR, 2026-03-05</td>
+</tr>
+<tr>
+<td>E-002</td>
+<td>Firewall logs 03-01→03-04</td>
+<td>NET · 03:40Z</td>
+<td>SIEM export</td>
+<td><code>11ab…</code></td>
+<td>Case share (read-only)</td>
+<td>–</td>
+</tr>
+<tr>
+<td>E-0__</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="t-10--incident-timeline-log-and-post-incident-report">T-10 ·
+Incident timeline log and post-incident report</h2>
+<p>Keep the timeline as you go. Do not try to rebuild it from memory
+afterwards.</p>
+<table>
+<thead>
+<tr>
+<th>Time (UTC)</th>
+<th>Source</th>
+<th>Event / observation</th>
+<th>Actor (attacker / defender)</th>
+<th>Evidence ref</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03-01 22:14</td>
+<td>Proxy</td>
+<td>User clicked link to credential-harvest page</td>
+<td>Attacker</td>
+<td>E-004</td>
+</tr>
+<tr>
+<td>03-02 09:02</td>
+<td>Entra ID</td>
+<td>Sign-in from new country, MFA satisfied by token</td>
+<td>Attacker</td>
+<td>E-005</td>
+</tr>
+<tr>
+<td>03-04 02:05</td>
+<td>SIEM</td>
+<td>Alert: mass inbox-rule creation</td>
+<td>Defender</td>
+<td>ALRT-8812</td>
+</tr>
+</tbody>
+</table>
+<p> POST-INCIDENT REVIEW (hold within 5–10 business
+days · blameless)\</p>
+<ol type="1">
+<li>Summary and final severity · 2. Timeline (attach T-10) · 3. Root
+cause (technical + process)\</li>
+<li>What went well · 5. What did not go well · 6. Detection gap: how
+could we have caught it earlier?\</li>
+<li>Metrics: time to detect ___ · acknowledge ___ · contain ___ ·
+recover ___ · cost ___\</li>
+<li>Actions: [owner · due date · tracked in ticket] — detections,
+hardening, playbook updates, training\</li>
+<li>Playbook changes: which steps were wrong, missing or slow? </li>
+</ol>

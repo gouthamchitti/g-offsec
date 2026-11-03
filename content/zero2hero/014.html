@@ -1,0 +1,259 @@
+<h1 id="part-4--tools-through-the-defenders-lens-part">Part 4 — Tools
+Through the Defender's Lens </h1>
+<p><span class="pn">Know the toolkit — to read it, and to catch its
+abuse</span></p>
+<h1 id="chapter-14--wireshark-and-packet-analysis">Chapter 14 —
+Wireshark and Packet Analysis</h1>
+<p> <strong>After the exercise.</strong> Ravi replays a capture
+from Sam's beacon. "The network never lies, Maya. Every packet Sam sent
+is here, frozen. Wireshark lets you open the envelopes one by one and
+read the truth. Learn to drive it and you can prove exactly what
+happened — or catch it live." </p>
+<h2 id="141-what-wireshark-is-and-why-it-matters">14.1 What Wireshark is
+and why it matters</h2>
+<p><strong>Wireshark</strong> is the world's most popular
+<strong>network protocol analyser</strong>: it captures packets off a
+network interface (or opens a saved capture file, a
+<strong>PCAP</strong>) and lets you inspect every layer of every packet
+— the envelopes from Chapter 2, fully unwrapped. For a defender it
+answers questions no log can: <em>exactly</em> what two machines said to
+each other, byte for byte. Its companion
+<strong><code>tshark</code></strong> is the command-line version (great
+for scripting and big files), and
+<strong><code>dumpcap</code></strong>/<strong><code>tcpdump</code></strong>
+capture raw traffic.</p>
+<p> Wireshark <strong>reads</strong> traffic; it does not
+attack anything. Capturing packets on a network you don't own or
+administer can be illegal and unethical (it may expose others' data).
+Capture only on your own lab, your own host, or where you are authorised
+(and mind privacy even then). This is a read-only, analysis tool —
+that's exactly why it's a defender's staple. </p>
+<h3 id="what-you-can-do-with-it">What you can do with it</h3>
+<ul>
+<li><strong>See every layer</strong> of a packet: Ethernet (MAC), IP,
+TCP/UDP (ports, flags), and the application protocol (HTTP, DNS, TLS,
+SMB…), fully decoded.</li>
+<li><strong>Follow a conversation</strong> — reassemble a whole TCP
+stream to read an exchange end to end ("Follow TCP/HTTP/TLS
+Stream").</li>
+<li><strong>Filter</strong> to the needle in the haystack with powerful
+display filters.</li>
+<li><strong>Extract files</strong> transferred over HTTP/SMB (export
+objects) — e.g. pull out a downloaded payload for analysis.</li>
+<li><strong>Spot patterns</strong> with Statistics: top talkers
+(Conversations), Protocol Hierarchy, I/O graphs, and expert
+warnings.</li>
+<li><strong>Analyse TLS</strong> metadata (versions, SNI, certificates)
+even without decrypting; decrypt if you have the keys (in your
+lab).</li>
+</ul>
+<h2
+id="142-capture-filters-vs-display-filters-get-this-straight-early">14.2
+Capture filters vs display filters (get this straight early)</h2>
+<ul>
+<li><strong>Capture filters</strong> (BPF syntax) limit what is
+<em>recorded</em> — set before capture, e.g. <code>host 10.0.0.5</code>,
+<code>port 53</code>, <code>tcp port 445</code>. Use these on busy
+networks to keep captures manageable.</li>
+<li><strong>Display filters</strong> (Wireshark syntax) limit what is
+<em>shown</em> from an already-captured set — far richer, applied while
+analysing. This is where you spend your time.</li>
+</ul>
+<p>The two syntaxes differ; beginners confuse them. Capture = what to
+grab; display = what to look at.</p>
+<h2 id="143-display-filters-every-analyst-should-know">14.3 Display
+filters every analyst should know</h2>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Display filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Only DNS</td>
+<td><code>dns</code></td>
+</tr>
+<tr>
+<td>Only HTTP</td>
+<td><code>http</code></td>
+</tr>
+<tr>
+<td>Only TLS handshakes</td>
+<td><code>tls.handshake</code></td>
+</tr>
+<tr>
+<td>A specific host</td>
+<td><code>ip.addr == 10.0.0.5</code></td>
+</tr>
+<tr>
+<td>A specific conversation</td>
+<td><code>ip.addr==10.0.0.5 &amp;&amp; ip.addr==93.1.2.3</code></td>
+</tr>
+<tr>
+<td>A port</td>
+<td><code>tcp.port == 445</code></td>
+</tr>
+<tr>
+<td>Only SYN packets (scan hunting)</td>
+<td><code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0</code></td>
+</tr>
+<tr>
+<td>HTTP requests only</td>
+<td><code>http.request</code></td>
+</tr>
+<tr>
+<td>DNS queries for a domain</td>
+<td><code>dns.qry.name contains "novaforge"</code></td>
+</tr>
+<tr>
+<td>Long DNS names (tunnelling)</td>
+<td><code>frame.len &gt; 200 &amp;&amp; dns</code></td>
+</tr>
+<tr>
+<td>TLS server name (SNI)</td>
+<td><code>tls.handshake.extensions_server_name contains "example"</code></td>
+</tr>
+<tr>
+<td>HTTP user-agent</td>
+<td><code>http.user_agent contains "curl"</code></td>
+</tr>
+<tr>
+<td>SMB access</td>
+<td><code>smb2</code></td>
+</tr>
+<tr>
+<td>Beacon hunting to one host</td>
+<td><code>ip.dst==93.1.2.3 &amp;&amp; tls</code></td>
+</tr>
+<tr>
+<td>Follow-up: right-click → Follow → TCP/HTTP/TLS Stream</td>
+<td>(reassembles the conversation)</td>
+</tr>
+</tbody>
+</table>
+<p> Analysts work <strong>top-down</strong>: start with
+<strong>Statistics → Protocol Hierarchy</strong> (what protocols are
+here?) and <strong>Statistics → Conversations</strong> (who talked to
+whom, how much, how long?) to find the interesting flow, <em>then</em>
+apply a display filter to zoom in, <em>then</em> Follow the Stream to
+read it. You don't scroll through a million packets; you triage with
+statistics, filter to the suspect, and read the conversation. Same
+analysis loop from Chapter 1, applied to packets. </p>
+<h2
+id="144-hunting-command-and-control-with-wireshark-the-marquee-skill">14.4
+Hunting command-and-control with Wireshark (the marquee skill)</h2>
+<p>The user's question — "how do you identify a command-and-control
+channel in Wireshark?" — is a rite of passage. C2 must <strong>call home
+repeatedly</strong>, so it betrays itself through <strong>rhythm,
+destination and shape</strong> even when encrypted. Here is the
+method:</p>
+<p> <strong>Step 1 — Find the odd conversation.</strong>
+Statistics → Conversations, sort by packets/bytes and by duration. Look
+for an internal host holding a long, low-volume conversation with one
+external IP — the opposite of normal bursty browsing. <strong>Step 2 —
+Test for beaconing (rhythm).</strong> Filter to that pair and look at
+the time deltas between the client's outbound packets. <strong>Regular
+intervals</strong> (e.g. every 60s, ±jitter) = automation, not a human.
+An I/O graph of that conversation shows evenly-spaced spikes — the
+beacon's heartbeat. <strong>Step 3 — Judge the destination.</strong> Is
+the IP/domain newly-registered, rare, in an unexpected country, or
+unrelated to business? Check the TLS <strong>SNI</strong>/certificate
+(<code>tls.handshake</code>) — self-signed, mismatched, or
+random-looking certs are suspicious. A distinctive TLS fingerprint
+(JA3/JA3S) can match known C2 frameworks. <strong>Step 4 — Read the
+shape.</strong> Small, consistent outbound "check-ins" with occasional
+larger inbound responses (tasking) is the classic beacon profile. If
+it's HTTP, look at the URIs and user-agents (odd/hardcoded user-agents,
+unusual paths). <strong>Step 5 — For DNS C2/tunnelling.</strong> Filter
+<code>dns</code> to that host: <strong>many queries to one
+domain</strong>, <strong>long/high-entropy subdomains</strong>, unusual
+record types (TXT/NULL) = tunnelling. <strong>Step 6 — Corroborate with
+the endpoint.</strong> The capture tells you <em>that</em> a host is
+beaconing and <em>where</em>; pivot to the endpoint (Sysmon 3/22, EDR)
+to learn <em>which process</em> owns it. Network + endpoint = proof.
+</p>
+<p>Illustrative I/O picture of a beacon (what "regular" looks like):</p>
+<pre><code>Client outbound packets over time (each | = a check-in):
+09:00 |        09:01 |        09:02 |        09:03 |        09:04 |
+      ^ evenly spaced ~60s apart, small, to one external IP  -&gt; BEACON
+Normal browsing by contrast:
+09:00 ||||  09:00:30 (nothing)  09:02 |||||||  09:05 || (bursty, irregular, many hosts)</code></pre>
+<p> The single most powerful C2 tell in a capture is
+<strong>regularity to a single destination</strong>. Humans are chaotic;
+malware is punctual. When you see one internal host talking to one
+external IP on a metronome, you have almost certainly found the beacon —
+even if you can't read a byte of the encrypted payload. The rhythm is
+the evidence. </p>
+<h2 id="145-other-things-youll-read-in-a-capture">14.5 Other things
+you'll read in a capture</h2>
+<ul>
+<li><strong>A port scan</strong> — one source sending SYNs to many
+ports, RST/nothing back
+(<code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0</code>, many
+destination ports). Chapter 15 details Nmap's fingerprints.</li>
+<li><strong>ARP spoofing</strong> — duplicate-IP/MAC anomalies;
+Wireshark's expert info flags "duplicate use of IP" (ties to S054).</li>
+<li><strong>Cleartext credentials</strong> — FTP/Telnet/HTTP basic-auth
+passwords visible in the stream (why those protocols must die).</li>
+<li><strong>Exfiltration</strong> — a large outbound TCP stream, or DNS
+with huge cumulative volume to one domain.</li>
+<li><strong>Malware download</strong> — an HTTP object you can
+<strong>export</strong> and hash (then check reputation).</li>
+<li><strong>Protocol misuse</strong> — e.g. non-HTTP traffic on port 80,
+or TLS on an odd port (evasion).</li>
+</ul>
+<h2 id="146-reading-a-packet-the-layers-on-screen">14.6 Reading a
+packet: the layers on screen</h2>
+<p>
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<rect width="720" height="250" fill="#fff"/>
+<rect x="20" y="20" width="680" height="30" rx="4" fill="#0d1b2e"/><text x="30" y="40" fill="#fff" font-weight="700">Frame
+42: 517 bytes on wire — the whole packet</text>
+<rect x="40" y="56" width="660" height="30" rx="4" fill="#143a5a"/><text x="50" y="76" fill="#fff">Ethernet
+II — Src MAC / Dst MAC (Layer 2: who on this segment)</text>
+<rect x="60" y="92" width="640" height="30" rx="4" fill="#1a5276"/><text x="70" y="112" fill="#fff">Internet
+Protocol — Src IP 10.0.0.5 / Dst IP 93.1.2.3 (Layer 3: which
+hosts)</text>
+<rect x="80" y="128" width="620" height="30" rx="4" fill="#0e6655"/><text x="90" y="148" fill="#fff">TCP
+— Src port 51343 / Dst port 443 / Flags (Layer 4: which service,
+state)</text>
+<rect x="100" y="164" width="600" height="30" rx="4" fill="#8a5a1e"/><text x="110" y="184" fill="#fff">TLS
+— Handshake / SNI / Certificate (Layer 5-6: the app + encryption
+metadata)</text>
+<rect x="120" y="200" width="580" height="30" rx="4" fill="#7d2f2f"/><text x="130" y="220" fill="#fff">Application
+data — encrypted here (readable if cleartext, e.g. HTTP/DNS)</text>
+</svg></p>
+<div class="cap">Figure 14.1 — Wireshark's packet-detail pane: each row peels one envelope. Evidence lives at every layer.</div>
+<p></p>
+<ul>
+<li><strong>Wireshark</strong> = read-only protocol analyser;
+<strong>tshark</strong> = CLI; <strong>tcpdump/dumpcap</strong> =
+capture. <strong>PCAP</strong> = saved capture.</li>
+<li><strong>Capture filter</strong> (BPF) = what to record;
+<strong>display filter</strong> (Wireshark syntax) = what to show. Don't
+confuse them.</li>
+<li>Triage top-down: <strong>Protocol Hierarchy → Conversations → filter
+→ Follow Stream.</strong></li>
+<li><strong>C2 in a capture = regular beaconing to one rare
+destination</strong>; check TLS SNI/cert, I/O rhythm, DNS subdomain
+length; then <strong>pivot to the endpoint</strong> for the
+process.</li>
+<li>Also read: <strong>port scans (lone SYNs), ARP anomalies, cleartext
+creds, exfil (big outbound), downloaded objects (export +
+hash).</strong></li>
+<li>Filters to know: <code>dns</code>, <code>http.request</code>,
+<code>tls.handshake</code>,
+<code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0</code>,
+<code>ip.addr==</code>, <code>tcp.port==</code>. </li>
+</ul>
+<p></p>
+<p class="q">Q1. In Wireshark, how would you find a command-and-control beacon in a large capture?</p>
+<p class="a">Start with Statistics → Conversations to spot an internal host in a long, low-volume conversation with one external IP; filter to that pair and check the time deltas/I-O graph for regular intervals (beaconing); judge the destination's reputation and inspect the TLS SNI/certificate; then pivot to the endpoint to identify the owning process. Regularity to one rare destination is the key tell, even when encrypted.</p>
+<p class="q">Q2. What's the difference between a capture filter and a display filter?</p>
+<p class="a">A capture filter (BPF syntax) limits what packets are recorded, set before capture to keep the file manageable; a display filter (Wireshark syntax, much richer) limits what's shown from an already-captured set during analysis. Capture = what to grab; display = what to look at.</p>
+<p class="q">Q3. You suspect DNS tunnelling. What do you filter for and what confirms it?</p>
+<p class="a">Filter dns for the suspect host; confirmation is many queries to a single domain, abnormally long/high-entropy subdomains (encoded data), and unusual record types like TXT/NULL — far more volume and length than normal name lookups.</p>
+<p class="q">Q4. Why must you corroborate a Wireshark finding with endpoint telemetry?</p>
+<p class="a">The capture proves that a host is communicating and to where, but not which process is responsible or why. Endpoint telemetry (Sysmon network/DNS events, EDR) attributes the traffic to a specific process, turning a network suspicion into proof and enabling response.</p>

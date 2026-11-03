@@ -1,0 +1,824 @@
+<h2 id="ir-13--mfa-fatigue--push-bombing-pb">IR-13 · MFA Fatigue /
+Push-Bombing </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity | SEV-3 (SEV-2 if a push was
+approved) | T1621 · T1078 · T1110 | SOC2 + IAM | IR-10, IR-12, IR-15 |
+</p>
+<p> Treat repeated MFA prompts as proof that the password is
+already stolen. Reset it, block the source, and if the user approved a
+prompt, handle it as a full account compromise. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP logs</td>
+<td>Many MFA push requests denied or timed out for one user within
+minutes</td>
+<td>High</td>
+</tr>
+<tr>
+<td>User</td>
+<td>"I keep getting login approval requests I didn't ask for"</td>
+<td>High</td>
+</tr>
+<tr>
+<td>IdP / helpdesk</td>
+<td>A user approved a push after many denials; a caller pretending to be
+IT asks the user to approve</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP MFA logs (requests, results, source IP, app)</td>
+<td>Password reset; source IP/ASN blocked</td>
+</tr>
+<tr>
+<td>User statement: did they approve any prompt?</td>
+<td>If approved: compromise handling (IR-12)</td>
+</tr>
+<tr>
+<td>MFA configuration (number matching enabled?)</td>
+<td>Number matching or phishing-resistant MFA enforced</td>
+</tr>
+</tbody>
+</table>
+<p> [Burst of MFA prompts / user reports unwanted
+prompts]</p>
+<p>[Reset the password immediately (the password is known to the
+attacker)]</p>
+<p>[Did the user approve any prompt?] [No approval: block the
+source · enforce number matching · close]</p>
+<p>[Revoke sessions · remove new MFA methods/devices]</p>
+<p>[Run IR-12: audit everything done in the attacker session]</p>
+<p>[Find where the password leaked: phishing, stealer, reuse
+(IR-04/IR-10)]</p>
+<p>[Phishing-resistant MFA for the user · awareness · close]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Pull MFA logs: number of prompts, times, source IP/location, target
+app, result</td>
+<td>SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Reset the password straight away. Explain to the user that the
+prompts mean their password is known</td>
+<td>IAM</td>
+<td>Reset log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Ask the user directly whether they approved a prompt, even by
+accident, and whether someone called them</td>
+<td>SOC2</td>
+<td>Statement</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If approved: revoke sessions, remove attacker-registered
+methods/devices, and run IR-12</td>
+<td>IAM</td>
+<td>Revocation log</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the source IPs/ASN in Conditional Access if it is not
+legitimate</td>
+<td>IAM</td>
+<td>Policy change</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine the password source: recent phishing clicks, stealer logs,
+breach data</td>
+<td>SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce number matching and additional context on all pushes. Move
+admins to FIDO2</td>
+<td>IAM</td>
+<td>Config change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the user approved → <strong>SEV-2</strong> and a full IR-12.</li>
+<li>IF someone phoned the user pretending to be IT → social engineering:
+alert all staff and the helpdesk, and tighten helpdesk identity
+verification.</li>
+<li>IF several users are being bombed at once →
+<strong>campaign</strong>: check for password spray (IR-15). </li>
+</ul>
+<p> <strong>Preserve:</strong> IdP MFA and sign-in logs, the
+helpdesk call record if a caller was involved, and the user
+statement.<br />
+<strong>IOCs / IOAs:</strong> 10+ push prompts in under 15 minutes; an
+approved push following a series of denials; sign-in from a VPS
+provider; a new MFA method registered within minutes of approval.
+</p>
+<p> TO: [User] · FROM: Security<br />
+You received many login approval requests because someone has your
+password. We have reset it. <strong>Never approve a request you did not
+start</strong>, and IT will never call you to ask for approval. If this
+happens again, deny the request and call [phone]. </p>
+<p> <strong>Situation.</strong> An engineer receives 27 push
+prompts at 23:10 and approves one "to make it stop".</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>23:25</td>
+<td>User calls the SOC</td>
+<td>Password reset. User confirms approving one prompt (steps 2–3)</td>
+</tr>
+<tr>
+<td>23:30</td>
+<td>Attacker session revoked. A new device registration removed</td>
+<td>Step 4</td>
+</tr>
+<tr>
+<td>00:20</td>
+<td>The attacker had accessed the engineering wiki for 12 min</td>
+<td>IR-12 scope: design documents viewed, LEG informed</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Password found in an older infostealer log</td>
+<td>Number matching enforced tenant-wide</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Password reset, attacker session removed if approved, root cause
+found, number matching enforced.</li>
+<li><strong>Metrics:</strong> prompts before report, time from report to
+reset, users targeted in the same campaign. </li>
+</ul>
+<h2 id="ir-14--malicious-oauth-app--consent-phishing-pb">IR-14 ·
+Malicious OAuth App / Consent Phishing </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity / SaaS | SEV-2 | T1528 ·
+T1550.001 · T1098.003 | IAM + SOC2 | IR-12, IR-32, IR-33 | </p>
+<p> Remove the malicious application's access. Consent tokens
+survive password resets, so revoking the app is the only fix. Then find
+out what data the app read, and stop users from granting risky consents
+again. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP / cloud app security</td>
+<td>A new app granted <code>Mail.Read</code>,
+<code>Files.ReadWrite.All</code> or <code>offline_access</code> by
+users</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Audit log</td>
+<td>"Consent to application" events for an unverified publisher, in
+bulk</td>
+<td>High</td>
+</tr>
+<tr>
+<td>User</td>
+<td>"I clicked 'Accept' on a PDF-viewer permission screen"</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App ID, publisher, permissions granted, users who consented</td>
+<td>App disabled and consents revoked tenant-wide</td>
+</tr>
+<tr>
+<td>Service-principal sign-in and API activity logs</td>
+<td>List of data read or exported by the app</td>
+</tr>
+<tr>
+<td>Tenant consent policy</td>
+<td>Admin-consent workflow enforced; publisher verification
+required</td>
+</tr>
+</tbody>
+</table>
+<p> [Suspicious OAuth consent / new high-privilege app]</p>
+<p>[Review the app: publisher, verified?, permissions, reply URLs,
+creation date]</p>
+<p>[Is the app legitimate and approved?] [Legitimate: document it ·
+add to the approved list]</p>
+<p>[Disable the service principal · revoke all grants and
+tokens]</p>
+<p>[Pull the app's API activity: mail read, files downloaded, messages
+sent]</p>
+<p>[Was sensitive data accessed?] [No data access: notify users ·
+close]</p>
+<p>[LEG/PRV assessment (IR-39) · restrict user consent · close]
+</p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Collect the app details: name, app ID, publisher, verification
+status, permissions (delegated vs. application), consenting users</td>
+<td>IAM</td>
+<td>App record</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable the enterprise app / service principal, and revoke its OAuth
+grants and refresh tokens</td>
+<td>IAM</td>
+<td>Change log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review service-principal sign-ins and API calls (e.g. Graph activity
+logs) to see what was read or exported</td>
+<td>SOC2</td>
+<td>Activity report</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Find the lure: the email or site that asked users to consent. Purge
+it (IR-09)</td>
+<td>SOC2</td>
+<td>Lure IOCs</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Check whether the attacker also added credentials to legitimate apps
+(a common persistence method), and remove unknown secrets or
+certificates</td>
+<td>IAM</td>
+<td>App credential audit</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Post</span></td>
+<td>Restrict user consent to verified publishers and low-risk
+permissions. Enable an admin-consent request workflow</td>
+<td>IAM</td>
+<td>Policy change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the app has <em>application</em> permissions (not delegated) → it
+can read <strong>all</strong> mailboxes. <strong>Raise to SEV-1</strong>
+if it has been used.</li>
+<li>IF new secrets were added to an existing legitimate app → treat it
+as tenant compromise (IR-32).</li>
+<li>IF data was exported → LEG/PRV assessment and possible notification.
+</li>
+</ul>
+<p> <strong>Preserve:</strong> the app registration details, the
+consent audit events, service-principal sign-in logs, API activity logs,
+and the lure email.<br />
+<strong>IOCs / IOAs:</strong> an app named like "Doc Viewer" or
+"Security Update" from an unverified publisher; a reply URL on a newly
+registered domain; <code>Mail.Read</code> with
+<code>offline_access</code> consented by many users within hours.
+</p>
+<p> TO: Users who consented · FROM: Security<br />
+On [date] you gave an application called "[name]" permission to access
+your account. This app was malicious, and we have removed its access.
+Your password did not need to change, but please report any unusual
+emails sent from your account. In future, do not accept permission
+requests from apps you do not recognise. </p>
+<p> <strong>Situation.</strong> Cloud app security alerts that
+"SecureFile Viewer" received <code>Mail.Read</code> and
+<code>offline_access</code> from 14 users in 2 hours.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15:10</td>
+<td>The app is unverified and its reply URL domain is 3 days old</td>
+<td>Service principal disabled, grants revoked (steps 1–2)</td>
+</tr>
+<tr>
+<td>15:40</td>
+<td>Graph logs show 11,000 messages read across 14 mailboxes</td>
+<td>Data access confirmed. LEG/PRV engaged (step 3)</td>
+</tr>
+<tr>
+<td>16:30</td>
+<td>The lure was an email "shared document requires permission"</td>
+<td>Purged (step 4)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>User consent restricted to verified publishers</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>App disabled, all grants revoked, data access assessed, consent
+policy tightened.</li>
+<li><strong>Metrics:</strong> time from consent to revocation, number of
+users consenting, number of mailboxes read. </li>
+</ul>
+<h2
+id="ir-15--password-spray--credential-stuffing-against-corporate-sso-pb">IR-15
+· Password Spray / Credential Stuffing Against Corporate SSO </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity | SEV-4 (SEV-2 if a sign-in
+succeeded) | T1110.003 · T1110.004 · T1078 | SOC2 + IAM | IR-12, IR-13,
+IR-46 | </p>
+<p> Identify every account where the spray <em>succeeded</em>,
+cut off those sessions, and reduce the attack surface: block legacy
+authentication, rate-limit, and enforce MFA and banned passwords.
+</p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP / SIEM</td>
+<td>Many failed sign-ins across <em>many</em> users from a few IPs, with
+1–2 attempts per user</td>
+<td>High</td>
+</tr>
+<tr>
+<td>IdP</td>
+<td>"Password spray" risk detection; failures on the legacy-auth
+protocols (IMAP, POP, SMTP AUTH)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>VPN / web portal</td>
+<td>Failed-login spikes from residential proxy networks</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sign-in logs (failures and successes) for the spray window</td>
+<td>Source IPs/ASNs; the list of targeted accounts</td>
+</tr>
+<tr>
+<td>Legacy-auth usage report</td>
+<td>The list of accounts with a <em>successful</em> sign-in, each
+handled</td>
+</tr>
+<tr>
+<td>Password policy and banned-password list</td>
+<td>Legacy auth blocked; banned-password list updated</td>
+</tr>
+</tbody>
+</table>
+<p> [Spray pattern detected: many users, few attempts
+each]</p>
+<p>[Block the source IPs/ASNs · check which protocols were
+targeted]</p>
+<p>[Did any sign-in succeed for a targeted account?] [All failed:
+harden and close as SEV-4]</p>
+<p>[For each success: revoke, reset, and review activity
+(IR-12)]</p>
+<p>[Were successes via legacy auth (no MFA)?] [Modern auth + MFA
+held: review MFA prompts (IR-13)]</p>
+<p>[Block legacy authentication tenant-wide]</p>
+<p>[Banned passwords · smart lockout · close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the pattern: distinct users per source IP, failure codes
+(bad password vs. unknown user), protocols and apps targeted</td>
+<td>SOC2</td>
+<td>Spray summary</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the attacking IPs/ASNs at the IdP (Conditional Access /
+network zones) and the WAF for web portals</td>
+<td>IAM / NET</td>
+<td>Block IDs</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Join the failures to the successes: any targeted user with a success
+from the same sources or in the same window</td>
+<td>SOC2</td>
+<td>Success list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>For each success: revoke sessions, reset the password and run
+IR-12</td>
+<td>IAM</td>
+<td>Per-user tickets</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Block legacy authentication protocols. Require MFA for all external
+sign-ins</td>
+<td>IAM</td>
+<td>Policy change</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add a banned-password list (season + year, company name). Tune smart
+lockout. Add a detection for the spray pattern</td>
+<td>IAM / SOC2</td>
+<td>Config</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF any success was on an admin account → <strong>SEV-2</strong>, and
+review all admin changes.</li>
+<li>IF the successes came through legacy auth → assume the mailbox was
+accessed (IMAP) and audit the mailbox.</li>
+<li>IF the attack targets a customer portal instead of staff → use
+<strong>IR-46</strong>. </li>
+</ul>
+<p> <strong>Preserve:</strong> sign-in logs for the spray window
+plus 7 days, WAF/VPN logs, and the list of targeted accounts.<br />
+<strong>IOCs / IOAs:</strong> hundreds of users with one failure each
+from the same /24; "Spring2026!"-style guesses; user-agent strings of
+scripting libraries; IMAP/SMTP AUTH attempts. </p>
+<p> TO: IT Leadership · FROM: SOC · TLP:AMBER<br />
+Between [times] we saw a password-spraying attack against [n] staff
+accounts from [n] IP addresses. [n] attempts succeeded. Those accounts
+have been reset and investigated. We have blocked the sources and
+recommend blocking legacy email protocols by [date]. Impact so far:
+[none / summary]. </p>
+<p> <strong>Situation.</strong> SIEM shows 4,200 failed sign-ins
+over 3 hours against 3,900 users from 18 IPs.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04:10</td>
+<td>Spray confirmed against Exchange Online via IMAP</td>
+<td>Source IPs blocked (steps 1–2)</td>
+</tr>
+<tr>
+<td>04:40</td>
+<td>3 successes, all over legacy IMAP, so no MFA was involved</td>
+<td>Reset, revoked, mailboxes audited (steps 3–4)</td>
+</tr>
+<tr>
+<td>06:00</td>
+<td>One mailbox had been synchronised by the attacker</td>
+<td>PRV assessment. Legacy auth blocked tenant-wide (step 5)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>All successes handled, sources blocked, legacy auth disabled, banned
+passwords in place.</li>
+<li><strong>Metrics:</strong> accounts targeted, success rate, and time
+from spray start to block. </li>
+</ul>
+<h2 id="ir-16--privileged-account-misuse-or-compromise-pb">IR-16 ·
+Privileged Account Misuse or Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity / Privilege | SEV-2 |
+T1078.002 · T1098 · T1136 · T1484 | IC + IAM | IR-02, IR-18, IR-32,
+IR-37 | </p>
+<p> Stop a privileged identity (admin, service account or
+break-glass account) from being used by an attacker or misused by an
+insider, and verify that every change it made since the suspected
+compromise is legitimate. </p>
+<h3 id="triggers-3">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PAM / IdP</td>
+<td>An admin account used outside the PAM vault, or at unusual hours
+from an unusual host</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>AD / cloud audit</td>
+<td>A new member added to Domain Admins or Global Administrator;
+privileged-group change outside change control</td>
+<td>High</td>
+</tr>
+<tr>
+<td>SIEM</td>
+<td>A service account logging on interactively; break-glass account
+used</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-3">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Privileged-group membership baseline and PAM session records</td>
+<td>Validated or reverted list of every privileged change</td>
+</tr>
+<tr>
+<td>Change-management records for the window</td>
+<td>The compromised identity contained and credentials rotated</td>
+</tr>
+<tr>
+<td>Account owner and their manager</td>
+<td>Tighter controls: JIT access, PAWs, alerting on group changes</td>
+</tr>
+</tbody>
+</table>
+<p> [Unexpected privileged activity or group change]</p>
+<p>[Check the change ticket and owner: was this approved?]
+[Approved: document it and close]</p>
+<p>[Declare SEV-2 · IC assigned]</p>
+<p>[Is the account being used right now by the attacker?] [Not
+active: plan a coordinated reset]</p>
+<p>[Disable the account or rotate the credential · remove any added
+group members]</p>
+<p>[Review every action since the compromise time: accounts, GPOs,
+policies, keys]</p>
+<p>[Were there domain- or tenant-level changes?] [Limited to a few
+systems: revert and close]</p>
+<p>[Escalate to IR-18 (AD) or IR-32 (cloud tenant)] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Match the activity to change tickets and PAM sessions. Contact the
+account owner through a known channel</td>
+<td>SOC2</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-2. Limit knowledge to the need-to-know group in case an
+insider is involved</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable the account or rotate its credential through PAM. For
+service accounts, check the dependencies first so that production does
+not break</td>
+<td>IAM</td>
+<td>T-05</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Remove members added to privileged groups. Disable any new accounts
+that were created</td>
+<td>IAM</td>
+<td>Change log</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review all actions: account creation, password resets for others,
+GPO edits, conditional-access changes, key/secret creation</td>
+<td>SOC2</td>
+<td>Action inventory</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Find how the credential was obtained: phishing, a stealer, dumping
+on a workstation where the admin logged in</td>
+<td>SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Revert unauthorised changes. Rotate the credentials of every account
+the attacker reset or touched</td>
+<td>IAM</td>
+<td>Revert log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce just-in-time admin, PAWs, admin-tiering (no admin logons on
+workstations), and alerts on privileged-group changes</td>
+<td>IAM</td>
+<td>Hardening plan</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF there is evidence of DCSync, krbtgt access or new domain trusts →
+<strong>IR-18 domain compromise, SEV-1</strong>.</li>
+<li>IF the owner is a current employee acting outside their authority →
+<strong>insider</strong>: involve HR and LEG (IR-37).</li>
+<li>IF it is a break-glass account → treat any unplanned use as
+compromise until proven otherwise. </li>
+</ul>
+<p> <strong>Preserve:</strong> Windows events 4728/4732/4756
+(group adds), 4720 (account created) and 4624 type 10/2 (logons); cloud
+directory audit logs; PAM session recordings.<br />
+<strong>IOCs / IOAs:</strong> a privileged-group add at 02:00 with no
+ticket; an admin logging on to a normal user workstation; a service
+account interactive logon; a new app secret on a highly privileged app.
+</p>
+<p> TO: IAM lead, IT director · FROM: IC · TLP:RED<br />
+The privileged account [name] was used at [time] to [action] without an
+approved change. We have [disabled/rotated] it and are reviewing all
+changes since [time]. Please do not reset or modify privileged accounts
+without the IC's approval until we confirm scope. </p>
+<p> <strong>Situation.</strong> An alert at 01:47:
+<code>svc_sql02</code> was added to Domain Admins. No change ticket
+exists.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01:55</td>
+<td>The DBA confirms no maintenance was planned</td>
+<td>SEV-2 declared (steps 1–2)</td>
+</tr>
+<tr>
+<td>02:05</td>
+<td><code>svc_sql02</code> removed from DA, and its password rotated
+after checking the SQL dependencies</td>
+<td>Steps 3–4</td>
+</tr>
+<tr>
+<td>03:30</td>
+<td>The change came from the helpdesk admin <code>hd_admin4</code>,
+whose credential had been phished</td>
+<td><code>hd_admin4</code> disabled. IR-10 root cause recorded</td>
+</tr>
+<tr>
+<td>05:00</td>
+<td>No DCSync or GPO changes found</td>
+<td>Stayed at SEV-2. Alerts on group changes added</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Every privileged change validated or reverted, the compromised
+credential rotated, and the root cause fixed.</li>
+<li><strong>Metrics:</strong> time from privileged change to alert,
+number of unauthorised changes, and time to revert. </li>
+</ul>

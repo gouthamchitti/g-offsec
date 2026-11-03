@@ -1,0 +1,485 @@
+<h2 id="sc-32--vpn--remote-access-infrastructure-pb">SC-32 · VPN /
+Remote-Access Infrastructure </h2>
+<p> <strong>AccessGate</strong> is the remote-access
+infrastructure: staff and contractors connect from anywhere through a
+VPN/gateway to reach internal systems. It sits at the internet edge and
+grants inward network access. <strong>What's at stake:</strong>
+remote-access appliances are among the most-attacked systems in the
+world — a vulnerable or misconfigured gateway is a direct, remote path
+into the internal network. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Enterprise (remote
+access) | VPN/gateway + MFA + internal access | STRIDE + zero trust |
+Internal network access | SC-24, SC-29, SC-18 | </p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="e32" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="110" height="130" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="63" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Remote
+users</text>
+<rect x="138" y="26" width="160" height="130" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="218" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ
+(VPN/gateway)</text>
+<rect x="318" y="26" width="160" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="398" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Internal
+segments</text>
+<rect x="498" y="26" width="204" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="600" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Internal
+systems</text>
+<rect x="16" y="88" width="94" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="63" y="105" text-anchor="middle" font-size="7">Staff
+/ contractors</text>
+<rect x="146" y="86" width="144" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="218" y="103" text-anchor="middle" fill="#7a3d00">VPN
+concentrator + MFA</text>
+<rect x="330" y="80" width="136" height="26" rx="3" fill="#fff" stroke="#1565a8"/><text x="398" y="97" text-anchor="middle" font-size="7">Segmentation
+/ NAC</text>
+<rect x="510" y="66" width="88" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="554" y="81" text-anchor="middle" font-size="6.5">App
+servers</text>
+<rect x="606" y="66" width="88" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="650" y="81" text-anchor="middle" font-size="6.5">AD/DCs</text>
+<rect x="510" y="120" width="184" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="602" y="135" text-anchor="middle" font-size="6.5">File
+shares / databases</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e32)">
+<line x1="110" y1="101" x2="144" y2="99"/><line x1="290" y1="99" x2="328" y2="95"/><line x1="466" y1="90" x2="508" y2="82"/></g>
+<text x="360" y="170" text-anchor="middle" font-size="7" fill="#4a5a6e">The
+gateway grants inward access — patch it fast, MFA it, and segment what a
+session can reach (least access).</text> </svg></p>
+<div class="cap">Figure SC-32: Remote access — the gateway is a top-attacked edge device; segment what a connected session can reach.</div>
+<p> The <strong>gateway is a DMZ, internet-facing, high-value
+target</strong> — it must be patched fast, hardened, and have its
+management interface off the internet. Beyond authentication, apply
+<strong>zero trust to what a session can reach</strong>: a connected
+user should not land on a flat internal network but be segmented to only
+the systems they need (ideally per-app access rather than full network
+VPN). MFA is mandatory. This is the design-time counterpart to IR-21
+(edge exploitation) and IR-05/IR-10 (credential-based remote access).
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: inward network
+access. In scope: user↔︎gateway, the gateway itself, gateway↔︎internal
+segments.</li>
+<li><span class="ph p2">Model</span> Draw the gateway (DMZ) and what a
+session reaches internally; mark the edge and internal-access
+boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE: gateway exploitation,
+credential-based access, over-broad internal reach, split tunneling, MFA
+bypass.</li>
+<li><span class="ph p4">Rate</span> Gateway exploitation and over-broad
+internal access rate high.</li>
+<li><span class="ph p5">Mitigate</span> Rapid patching, MFA,
+least-access segmentation/per-app access, management isolation,
+monitoring.</li>
+<li><span class="ph p6">Validate</span> Verify patch cadence, MFA and
+post-connection segmentation; re-model on new access needs. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Gateway vulnerability exploited (RCE, auth bypass)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Rapid patching (Volume 5), harden, management off the internet,
+monitor</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Credential-based access (phish/stuffing)</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>Phishing-resistant MFA; device posture; anomaly detection</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Over-broad internal reach once connected</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Least-access segmentation; per-app (ZTNA) access, not flat VPN</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Contractor/third-party access abuse</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Scoped, time-limited access; monitoring (SC-28)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>MFA bypass / session theft</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Phishing-resistant MFA; short sessions; re-auth</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Split-tunnel / endpoint compromise bridging in</td>
+<td>E</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Posture checks; restrict split tunneling for sensitive access</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak logging of remote sessions</td>
+<td>R/D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Log and monitor connections and internal access</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Edge:</em> rapid
+patching, hardening, management-interface isolation, monitoring — the
+gateway is a prime target (IR-21). <em>Auth:</em> phishing-resistant
+MFA, device posture. <em>Access:</em> least-access segmentation, ideally
+per-app ZTNA instead of full-network VPN — a session should reach only
+what it needs. <em>Third parties:</em> scoped, time-limited (SC-28).
+<em>Visibility:</em> session and internal-access logging. Map to
+zero-trust network access. </p>
+<p> <strong>Before:</strong> design MFA and least-access/per-app
+segmentation, and a fast patch process for the appliance.
+<strong>During:</strong> re-model new access requirements; verify
+sessions can't reach beyond their need. <strong>After:</strong> patch
+the gateway urgently on advisories (IR-21/Volume 5), monitor remote
+sessions, and re-model as access needs change. </p>
+<p> Remote-access appliances are among the most actively
+exploited systems — treat patching them as an emergency capability, not
+routine. Residual risk: even with MFA, a connected session on a flat
+internal network is dangerous, so the biggest design win is
+least-access/per-app segmentation, not just strong login. </p>
+<h2 id="sc-33--backup-and-recovery-infrastructure-pb">SC-33 · Backup and
+Recovery Infrastructure </h2>
+<p> <strong>SafeVault</strong> is the backup and recovery
+infrastructure that protects the organisation's data — backup servers,
+storage, and the agents on production systems. <strong>What's at
+stake:</strong> backups are the last line of defence against ransomware
+and disaster, which is exactly why attackers target them first; if the
+backups are compromised or deleted, recovery is impossible and extortion
+succeeds. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Enterprise
+(resilience) | Backup servers + immutable/offline storage + agents |
+STRIDE + attack tree | Backups (the last line of defence) | SC-29,
+SC-20, IR-01 | </p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="e33" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="180" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="98" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Production
+(agents)</text>
+<rect x="208" y="26" width="170" height="130" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="293" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Backup
+control (isolated)</text>
+<rect x="398" y="26" width="150" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="473" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Immutable
+backup storage</text>
+<rect x="568" y="26" width="134" height="130" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="635" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Offline
+/ air-gapped copy</text>
+<rect x="16" y="88" width="164" height="26" rx="3" fill="#fff" stroke="#1565a8"/><text x="98" y="105" text-anchor="middle" font-size="7">Servers/DBs
++ backup agents</text>
+<circle cx="293" cy="90" r="22" fill="#fff" stroke="#6d28d9"/><text x="293" y="88" text-anchor="middle" font-size="6" fill="#5b21b6">Backup</text><text x="293" y="97" text-anchor="middle" font-size="6" fill="#5b21b6">server</text>
+<line x1="414" y1="86" x2="534" y2="86" stroke="#1f7a45" stroke-width="1.2"/><line x1="414" y1="106" x2="534" y2="106" stroke="#1f7a45" stroke-width="1.2"/><text x="473" y="100" text-anchor="middle" fill="#1d7a43">immutable
+(WORM)</text>
+<rect x="580" y="88" width="110" height="26" rx="3" fill="#fff" stroke="#f5a623"/><text x="635" y="105" text-anchor="middle" font-size="6.5">offline
+vault</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e33)">
+<line x1="180" y1="99" x2="270" y2="92"/><line x1="315" y1="90" x2="396" y2="90"/><line x1="548" y1="98" x2="578" y2="99" stroke-dasharray="3,2"/></g>
+<text x="360" y="170" text-anchor="middle" font-size="7" fill="#4a5a6e">Backup
+control is isolated from production identity; storage is immutable; a
+copy is offline/air-gapped (3-2-1).</text> </svg></p>
+<div class="cap">Figure SC-33: Backup infrastructure — isolated control, immutable storage and an offline copy so ransomware can't reach it.</div>
+<p> Backups must be <strong>isolated from the production identity
+and network</strong> — the classic failure is that the same Domain Admin
+that ransomware steals also administers the backups. So: separate backup
+credentials/identity (not the production AD admin), a <strong>management
+network</strong> for backup control, <strong>immutable (WORM)
+storage</strong> that cannot be altered/deleted for a retention period,
+and at least one <strong>offline/air-gapped copy</strong> (the "3-2-1"
+rule: three copies, two media, one offline). This is the design-time
+guarantee behind IR-01/IR-05 recovery. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: the backups
+themselves and the ability to restore. In scope: agents, backup control,
+storage, offline copy, credentials.</li>
+<li><span class="ph p2">Model</span> Draw production agents, isolated
+backup control, immutable storage and offline copy; mark the isolation
+boundary from production identity.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE; attack tree for
+"prevent recovery / destroy backups"; abuse cases for backup-admin
+compromise.</li>
+<li><span class="ph p4">Rate</span> Backup deletion/encryption and
+backup-admin compromise are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Isolated identity/network,
+immutability, offline copy, MFA, tested restores, monitoring.</li>
+<li><span class="ph p6">Validate</span> Test restores regularly; verify
+immutability and isolation; re-model on infra changes. </li>
+</ol>
+<h3 id="top-threats-stride-1">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Backup deletion/encryption (ransomware)</td>
+<td>T/D</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>Immutable (WORM) storage; offline copy; deny delete</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Backup-admin/credential compromise</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>Separate backup identity (not production AD); MFA; isolation</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Backup network reachable from production</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Isolated management network; least connectivity</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Restore failure (untested/incomplete backups)</td>
+<td>—</td>
+<td>Medium</td>
+<td>High</td>
+<td>Regular restore testing; monitor backup success</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Backup data exfiltration (contains everything)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt backups; access controls; monitor bulk reads</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Tampering with backup config/retention</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Change control, alerting on config/retention changes</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Repudiation / no audit of backup actions</td>
+<td>R</td>
+<td>Low</td>
+<td>Medium</td>
+<td>Audit backup operations</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Prevent the organisation from recovering
+(OR)</strong> — 1. Delete/encrypt online backups (AND): compromise
+backup admin AND reach backup storage. 2. Corrupt/alter retention
+config. 3. Exfiltrate then extort. Immutability + offline copy +
+isolated identity break these. </p>
+<p> <strong>Grouped controls.</strong> <em>Isolation:</em>
+separate backup identity (never the production AD admin) and an isolated
+management network. <em>Immutability:</em> WORM/immutable storage with
+enforced retention that cannot be deleted. <em>Offline:</em> at least
+one air-gapped copy (3-2-1). <em>Assurance:</em> regular tested
+restores, monitored backup success, encrypted backups, change control on
+retention. This is the design that makes IR-01/IR-05 recovery possible.
+</p>
+<p> <strong>Before:</strong> design backups isolated from
+production identity, immutable, with an offline copy — before you need
+them. <strong>During:</strong> re-model changes to backup
+infra/credentials; verify immutability and isolation hold.
+<strong>After:</strong> test restores on a schedule (an untested backup
+is not a backup), monitor for deletion/config changes, and rehearse
+recovery (IR-01). </p>
+<p> Attackers target backups first precisely because they
+enable recovery — the two decisive controls are <em>immutability</em>
+and an <em>offline copy</em>, plus separating backup identity from the
+production admin that ransomware steals. Residual risk: backups nobody
+has tested may not restore — test regularly, or you have false
+assurance. </p>
+<h2 id="sc-34--endpoint-management-and-patching-mdmconfig-pb">SC-34 ·
+Endpoint Management and Patching (MDM/Config) </h2>
+<p> <strong>FleetManager</strong> is the endpoint management
+platform — it deploys software, configuration and patches to thousands
+of workstations and servers, and enrolls mobile devices. It has
+powerful, privileged reach into every endpoint. <strong>What's at
+stake:</strong> the management platform can push code to the whole
+fleet, so its compromise is a direct route to mass deployment of malware
+— it is effectively a tier-0 system. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Enterprise
+(endpoint mgmt) | Management server + agents + software/patch repo |
+STRIDE + attack tree | Fleet-wide code execution | SC-29, SC-43, IR-05 |
+</p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="e34" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="180" height="130" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="98" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Management
+(tier 0)</text>
+<rect x="208" y="26" width="150" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="283" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Software/patch
+repo</text>
+<rect x="378" y="26" width="324" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="540" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Endpoints
+(fleet, agents)</text>
+<circle cx="98" cy="92" r="24" fill="#fff" stroke="#6d28d9"/><text x="98" y="90" text-anchor="middle" font-size="6" fill="#5b21b6">Mgmt</text><text x="98" y="99" text-anchor="middle" font-size="6" fill="#5b21b6">server</text>
+<line x1="224" y1="86" x2="344" y2="86" stroke="#1f7a45" stroke-width="1.2"/><line x1="224" y1="106" x2="344" y2="106" stroke="#1f7a45" stroke-width="1.2"/><text x="283" y="100" text-anchor="middle" fill="#1d7a43">signed
+packages</text>
+<rect x="392" y="60" width="70" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="427" y="75" text-anchor="middle" font-size="6.5">Workstations</text>
+<rect x="472" y="60" width="70" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="507" y="75" text-anchor="middle" font-size="6.5">Servers</text>
+<rect x="552" y="60" width="70" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="587" y="75" text-anchor="middle" font-size="6.5">Mobile</text>
+<rect x="632" y="60" width="62" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="663" y="75" text-anchor="middle" font-size="6.5">Kiosks</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e34)">
+<line x1="122" y1="90" x2="206" y2="90"/><line x1="358" y1="86" x2="390" y2="75"/></g>
+<text x="360" y="170" text-anchor="middle" font-size="7" fill="#4a5a6e">The
+management server can execute code on every endpoint — treat it as
+tier-0, sign packages, control who can deploy.</text> </svg></p>
+<div class="cap">Figure SC-34: Endpoint management — privileged, fleet-wide reach; a prime target for mass malware deployment (cf. IR-05/IR-40).</div>
+<p> The management platform is <strong>tier-0</strong> because it
+can run code on every endpoint — it must be isolated, hardened, and
+administered only from privileged workstations with MFA and least
+privilege, like AD (SC-29). The <strong>software/patch
+repository</strong> and deployment jobs are protected so an attacker
+can't inject a malicious package or job; packages are <strong>signed and
+verified</strong>. Who can create/approve deployments is tightly
+controlled and audited. This is the design-time defence against the
+RMM/deployment-tool abuse seen in IR-05 (wiper) and IR-40 (supply
+chain). </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: fleet-wide code
+execution capability. In scope: management server, repo, deployment
+jobs, agents.</li>
+<li><span class="ph p2">Model</span> Draw the tier-0 management plane,
+repo and fleet; mark the deployment path as the critical channel.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE; attack tree for "push
+malware to the fleet"; abuse cases for job creation and package
+injection.</li>
+<li><span class="ph p4">Rate</span> Management-plane compromise and
+malicious deployment are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Tier-0 isolation, MFA, package
+signing, deployment approval, least privilege, monitoring.</li>
+<li><span class="ph p6">Validate</span> Verify who can deploy and that
+packages are signed; re-model on platform changes. </li>
+</ol>
+<h3 id="top-threats-stride-2">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Management-plane compromise → mass malware</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Tier-0 isolation, MFA, least privilege, monitoring (SC-29)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Malicious deployment job / package injection</td>
+<td>T</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>Deployment approval workflow; signed, verified packages</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Repo/patch source tampering</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Protect and verify the repo; signed sources</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Over-broad deployment permissions</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least privilege; separate authoring and approval</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Agent abuse (agents run as SYSTEM)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden agents; authenticate server; restrict commands</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Stale/unpatched endpoints (the tool's own job)</td>
+<td>—</td>
+<td>High</td>
+<td>High</td>
+<td>Ensure patching actually works and covers the fleet (Volume 5)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak audit of deployments</td>
+<td>R</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Audit all jobs and approvals</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Execute code across the fleet (OR)</strong> —
+1. Compromise the management server (OR): admin phish · exposed console
+· vuln. 2. Inject a malicious job/package (AND): gain deploy rights AND
+bypass approval/signing. 3. Tamper the repo/patch source. Signing +
+approval + tier-0 isolation break these. </p>
+<p> <strong>Grouped controls.</strong> <em>Tier-0:</em> isolate
+and harden the management plane, MFA, least privilege, monitoring (as
+SC-29). <em>Deployment integrity:</em> approval workflow (separate
+author/approver), signed and verified packages, protected repo.
+<em>Agents:</em> hardened, server-authenticated, command-restricted.
+<em>Assurance:</em> audit every deployment; ensure patching actually
+reaches the fleet (Volume 5). Design-time defence against IR-05/IR-40.
+</p>
+<p> <strong>Before:</strong> design the management platform as
+tier-0 with signed packages and deployment approval.
+<strong>During:</strong> re-model changes to deployment workflows or the
+repo; verify signing and approval can't be bypassed.
+<strong>After:</strong> monitor deployments and management access; keep
+the platform itself patched; rehearse the "malicious deployment"
+scenario (IR-05/IR-40). </p>
+<p> This platform can push code everywhere — its compromise
+rivals AD's, so treat it as tier-0 and make malicious deployment require
+both deploy rights <em>and</em> bypassing signing/approval. Residual
+risk: RMM/management tools are a favoured attacker channel for mass
+malware and wipers (IR-05/IR-40) — the approval-plus-signing control is
+what prevents one compromised admin from owning the fleet. </p>

@@ -1,0 +1,317 @@
+<h1 id="chapter-10--defense-evasion-and-credential-access">Chapter 10 —
+Defense Evasion and Credential Access</h1>
+<p> <strong>Midway through the exercise.</strong> Sam has admin
+on one server. "Now the crown jewels," he says. "I want
+<em>credentials</em> — because credentials let me become anyone and go
+anywhere without ever 'hacking' again. And I want to stay invisible
+while I do it. This is the chapter that decides whether the defender
+wins, Maya. Watch the credential stores. Watch the logs for being
+switched off." </p>
+<h2 id="101-defense-evasion--staying-invisible">10.1 Defense Evasion —
+staying invisible</h2>
+<p>Attackers actively work to avoid your controls and erase their
+tracks. Detecting the <em>evasion itself</em> is often easier than
+detecting what it hides.</p>
+<p></p>
+<h3 id="s025--obfuscation--encoding-t1027">S025 — Obfuscation &amp;
+encoding (T1027)</h3>
+<p><strong>What it is.</strong> Hiding intent by encoding/obfuscating
+scripts and commands (Base64, string tricks, packing).
+<strong>Impact.</strong> Defeats naive keyword detection; slows
+analysis. <strong>How it appears.</strong> <em>Windows:</em>
+<code>powershell -enc &lt;base64&gt;</code>, heavily
+concatenated/obfuscated one-liners; packed binaries with high entropy.
+<em>Network:</em> encoded payloads. <strong>IOA/IOC.</strong> Encoded
+command lines; abnormally high-entropy files; long unreadable
+one-liners.  Alert on <strong>encoded PowerShell
+(<code>-enc</code>)</strong> and decode it via 4104 script-block logs;
+entropy analysis on files; behaviour over content (what the decoded
+script <em>does</em>). Obfuscation itself is a signal. 
+Script-block logging + AMSI (sees the deobfuscated content); application
+control; EDR behavioural detection. Response: decode, understand the
+action, hunt the behaviour. </p>
+<p></p>
+<h3 id="s026--clearing-logs--timestomping-t1070-t1070001-t1070006">S026
+— Clearing logs &amp; timestomping (T1070, T1070.001, T1070.006)</h3>
+<p><strong>What it is.</strong> Deleting or clearing logs (Windows
+Security log — <strong>1102</strong>), wiping
+<code>~/.bash_history</code>, or altering file timestamps to hide
+activity. <strong>Impact.</strong> Destroys evidence
+(integrity/accountability); often a sign the attacker is deep in.
+<strong>How it appears.</strong> <em>Windows:</em> <strong>1102</strong>
+(audit log cleared); gaps in log continuity. <em>Linux:</em>
+empty/missing <code>.bash_history</code>, gaps in <code>/var/log</code>,
+altered timestamps. <strong>IOA/IOC.</strong> 1102; sudden log gaps;
+missing history; files with impossible/mismatched timestamps.  Alert <strong>immediately</strong> on 1102; <strong>forward logs
+off-host</strong> so clearing the local copy doesn't erase evidence;
+monitor for log-service stops; flag missing/emptied history files.  Central, tamper-resistant logging (write-once); restrict who
+can clear logs; alert on the act. Response: rely on the central copies,
+treat as a serious active intrusion. </p>
+<p></p>
+<h3 id="s027--disabling-or-tampering-with-security-tools-t1562001">S027
+— Disabling or tampering with security tools (T1562.001)</h3>
+<p><strong>What it is.</strong> Stopping the antivirus/EDR, adding
+exclusions, disabling logging or Defender, killing the agent.
+<strong>Impact.</strong> Blinds the defender right before the main act
+(often ransomware). <strong>How it appears.</strong> <em>Windows:</em>
+<code>sc stop</code>, <code>net stop</code> against security services;
+Defender disabled via registry/PowerShell; EDR tamper events; new AV
+exclusions. <em>Linux:</em> auditd/agent stopped.
+<strong>IOA/IOC.</strong> Security service stop/kill; new/over-broad AV
+exclusions; tamper-protection events; logging disabled. 
+EDR <strong>tamper protection</strong> and self-protection alerts;
+monitor security-service state (a stop is an alert); alert on new AV
+exclusions and on audit policy/logging being disabled. "Our sensor went
+quiet" is itself a high-priority signal (heartbeat monitoring).  Tamper protection on; require a password to uninstall/stop the
+agent; least privilege (fewer accounts can disable tools); alert on
+silence. Response: treat as imminent major attack; contain, restore
+protection, hunt. </p>
+<p></p>
+<h3 id="s028--masquerading--process-injection-t1036-t1055">S028 —
+Masquerading &amp; process injection (T1036, T1055)</h3>
+<p><strong>What it is.</strong> Making malware look legitimate — naming
+it <code>svchost.exe</code>, placing it in system-looking paths, faking
+signatures — and <strong>injecting</strong> code into a trusted process
+so the malicious code runs under a good name. <strong>Impact.</strong>
+Evades name-based detection; hides in trusted processes. <strong>How it
+appears.</strong> <em>Windows:</em> a "system" binary in the wrong path
+or with the wrong parent (the triage triad again); Sysmon 8
+(CreateRemoteThread) / 10 (process access) showing injection into
+<code>explorer.exe</code>/<code>svchost.exe</code>; hollowed processes.
+<strong>IOA/IOC.</strong> System name + wrong path/parent; remote thread
+creation into another process; memory anomalies.  The
+<strong>path/parent checks</strong> catch masquerading; Sysmon 8/10 and
+EDR memory analytics catch injection; verify signatures and locations of
+"system" processes.  Application control (path/publisher
+rules); EDR with memory protection; least privilege. Response: capture
+memory, identify the injector and the payload, contain. </p>
+<h2 id="102-credential-access--the-master-key">10.2 Credential Access —
+the master key</h2>
+<p>Credentials are the attacker's true objective on the way to their
+goal: with valid credentials they authenticate legitimately, evade
+detection, and reach anything the account can. This is the most
+important section in Part 3 for a Windows/AD environment.</p>
+<p> <strong>A word on the famous tools.</strong> You will hear
+names like <strong>Mimikatz</strong> constantly. Mimikatz is a
+well-known, open-source credential-dumping tool that extracts passwords,
+hashes and Kerberos tickets from Windows memory (LSASS) and supports
+attacks like pass-the-hash and Golden Ticket. Red teams and attackers
+both use it. As a defender you must <strong>recognise its behaviour and
+artefacts</strong> — that is why its command names appear below. This
+book does not teach you to operate it; it teaches you to
+<strong>catch</strong> it. The behaviours it performs (reading LSASS,
+forging tickets) are detectable regardless of which tool is used, which
+is the point. </p>
+<p></p>
+<h3 id="s029--credential-dumping-from-lsass-memory-t1003001">S029 —
+Credential dumping from LSASS memory (T1003.001)</h3>
+<p><strong>What it is.</strong> Reading the memory of the Windows
+<strong>LSASS</strong> process, where credential material for logged-on
+users lives, to extract hashes/tickets/plaintext. Mimikatz's
+<code>sekurlsa::logonpasswords</code> is the classic;
+<code>comsvcs.dll MiniDump</code> via rundll32 and tools like
+<code>procdump</code> also dump LSASS. <strong>Impact.</strong> Harvests
+credentials of everyone logged on to that host — including admins if
+they logged on there. The #1 lateral-movement enabler. <strong>How it
+appears.</strong> <em>Windows:</em> <strong>Sysmon 10</strong> — a
+non-security process opening <code>lsass.exe</code> with read/VM access;
+creation of a <code>.dmp</code> file (Sysmon 11);
+<code>rundll32 comsvcs.dll ... MiniDump</code> or
+<code>procdump ... lsass</code> command lines (4688).
+<strong>IOA/IOC.</strong> Any unusual process accessing LSASS memory;
+LSASS dump files; the specific command-line patterns; Mimikatz
+strings/hashes (weak IOC — easily changed). 
+<strong>Sysmon Event ID 10 with target <code>lsass.exe</code></strong>
+from a non-security process is the gold-standard detection; alert on
+LSASS <code>.dmp</code> creation and on the known dump command lines;
+EDR credential-theft analytics. This is behaviour-based (high on the
+Pyramid), so it catches new tools too.  <strong>Credential
+Guard</strong> (isolates LSASS secrets), <strong>RunAsPPL</strong>
+(protects LSASS as a protected process), attack-surface-reduction rule
+for LSASS, EDR memory protection; <strong>tiered administration</strong>
+so admins never log on to low-trust hosts (limits what a dump yields);
+least privilege. Response: treat all credentials on that host as
+compromised — reset them (privileged first), hunt for reuse (S033/S035).
+</p>
+<p></p>
+<h3 id="s030--kerberoasting-t1558003">S030 — Kerberoasting
+(T1558.003)</h3>
+<p><strong>What it is.</strong> Requesting Kerberos <strong>service
+tickets</strong> for accounts that have Service Principal Names, then
+cracking them offline to recover the service account's password (because
+part of the ticket is encrypted with that password's hash). Any domain
+user can request tickets, so it needs no special privilege.
+<strong>Impact.</strong> Recovers service-account passwords (often
+high-privilege, rarely changed) — a quiet path to escalation.
+<strong>How it appears.</strong> <em>Windows (domain controller):</em> a
+burst of <strong>4769</strong> (service ticket requests) for many SPNs
+from one user, especially with <strong>RC4 encryption (0x17)</strong>
+which is easier to crack. The cracking happens offline (invisible to
+you). <strong>IOA/IOC.</strong> Many 4769 for many SPNs in a short time
+from one account; RC4 ticket requests; requests for sensitive service
+accounts.  DC rule: <strong>many 4769 events, many
+distinct SPNs, one requester, short window, RC4 encryption</strong>;
+flag ticket requests for high-value service accounts; "honey" SPN
+accounts that no legitimate service uses — any request is malicious.  <strong>Long, random passwords</strong> for service accounts
+(defeats offline cracking) — ideally <strong>group Managed Service
+Accounts (gMSA)</strong> with automatic 120-character rotation; enforce
+<strong>AES</strong> (no RC4); least privilege on service accounts.
+Response: reset the targeted service accounts' passwords, investigate
+the requester. </p>
+<p></p>
+<h3 id="s031--as-rep-roasting-t1558004">S031 — AS-REP roasting
+(T1558.004)</h3>
+<p><strong>What it is.</strong> For accounts with "Kerberos
+pre-authentication disabled," an attacker can request material crackable
+offline to recover the password — again, no privilege needed.
+<strong>Impact.</strong> Recovers passwords of misconfigured accounts.
+<strong>How it appears.</strong> <em>Windows (DC):</em>
+<strong>4768</strong> (TGT requests) for accounts without pre-auth;
+offline cracking is invisible. <strong>IOA/IOC.</strong> TGT requests
+for pre-auth-disabled accounts; those accounts existing at all is a
+misconfiguration finding.  Alert on 4768 for accounts
+flagged "do not require pre-auth"; <strong>audit for accounts with
+pre-auth disabled</strong> (a proactive finding). 
+<strong>Require Kerberos pre-authentication</strong> on all accounts
+(remove the exception); strong passwords; AES. Response: reset affected
+accounts, fix the flag. </p>
+<p></p>
+<h3 id="s032--dcsync-impersonating-a-domain-controller-t1003006">S032 —
+DCSync: impersonating a domain controller (T1003.006)</h3>
+<p><strong>What it is.</strong> An account with directory-replication
+rights (or one that stole them) asks a domain controller to
+<strong>replicate</strong> password data — effectively downloading
+hashes for any/all accounts, including <code>krbtgt</code>, without
+touching LSASS. Mimikatz <code>lsadump::dcsync</code>.
+<strong>Impact.</strong> Full domain credential compromise — including
+the keys to forge Golden Tickets (S034). Catastrophic. <strong>How it
+appears.</strong> <em>Windows (DC):</em> <strong>4662</strong> with the
+replication access rights (DS-Replication-Get-Changes / -All) requested
+by a <strong>non-DC account</strong> (a workstation or user). Normal DCs
+replicate with each other; a workstation asking to replicate is the
+tell. <strong>IOA/IOC.</strong> Replication request from a non-DC
+principal; <code>krbtgt</code>/all-accounts replication. 
+DC rule: <strong>4662 replication rights used by any account that is not
+a domain controller</strong> — a very high-fidelity detection.
+EDR/identity-protection DCSync analytics.  Tightly
+restrict who holds replication rights; tier-0 protection of DCs and
+privileged accounts; monitor group membership that grants replication.
+Response: <strong>assume full domain compromise</strong> — this triggers
+a domain-wide credential reset including <code>krbtgt</code> twice; plan
+carefully with leadership. </p>
+<p></p>
+<h3 id="s033--pass-the-hash-t1550002">S033 — Pass-the-Hash
+(T1550.002)</h3>
+<p><strong>What it is.</strong> Using a stolen NTLM password
+<strong>hash</strong> to authenticate without knowing the plaintext —
+because legacy NTLM accepts the hash as proof. Enables reuse of dumped
+credentials across hosts. <strong>Impact.</strong> Lateral movement and
+access as the victim without cracking anything. <strong>How it
+appears.</strong> <em>Windows:</em> <strong>4624 logon type 3 with
+NTLM</strong> (4776) using an account from an unusual source host; the
+same local admin hash used across many machines.
+<strong>IOA/IOC.</strong> NTLM network logons from workstations; one
+account/hash appearing on many hosts rapidly; PsExec/SMB patterns
+following.  Correlate the LSASS dump (S029) with
+subsequent NTLM logons; alert on <strong>the same (especially local
+admin) account authenticating to many hosts</strong>; watch NTLM use
+where Kerberos is expected.  <strong>Unique local admin
+passwords per host (LAPS)</strong> so one hash doesn't unlock the fleet;
+disable NTLM where possible; tiered admin; Credential Guard; network
+segmentation. Response: contain source, rotate the exposed credential
+everywhere, map the spread. </p>
+<p></p>
+<h3
+id="s034--pass-the-ticket--goldensilver-tickets-t1550003-t1558001002">S034
+— Pass-the-Ticket &amp; Golden/Silver Tickets (T1550.003,
+T1558.001/.002)</h3>
+<p><strong>What it is.</strong> Reusing stolen Kerberos
+<strong>tickets</strong> (pass-the-ticket), or <strong>forging</strong>
+them: a <strong>Golden Ticket</strong> (forged TGT using the stolen
+<code>krbtgt</code> hash — grants access as anyone, for a long time) or
+a <strong>Silver Ticket</strong> (forged service ticket for one
+service). <strong>Impact.</strong> Golden Ticket = near-total, durable
+domain access that survives password resets (until <code>krbtgt</code>
+is reset twice). Among the most serious outcomes. <strong>How it
+appears.</strong> <em>Windows:</em> tickets with anomalous
+lifetimes/encryption; TGS use without a preceding legitimate TGT
+(silver); accounts acting with privileges they shouldn't have;
+mismatches between ticket data and reality. <strong>IOA/IOC.</strong>
+Abnormal ticket lifetimes; RC4 tickets; access inconsistent with real
+group membership; use of <code>krbtgt</code>-derived material.  Identity-protection tooling for forged-ticket anomalies;
+correlate with a prior DCSync/LSASS compromise; baseline ticket
+behaviour. These are hard to detect directly — prevention and detecting
+the <em>precursors</em> (S029/S032) matter most.  Protect
+<code>krbtgt</code> and DCs fiercely (tier-0); <strong>reset
+<code>krbtgt</code> twice</strong> after any domain compromise; least
+privilege; AES. Response: full domain recovery plan with leadership.
+</p>
+<p></p>
+<h3
+id="s035--credentials-from-browsers-files-and-the-cloud-t1555-t1552">S035
+— Credentials from browsers, files, and the cloud (T1555, T1552)</h3>
+<p><strong>What it is.</strong> Stealing stored credentials outside
+LSASS: browser password/cookie stores (infostealers — cookies enable
+session hijacking), files with passwords (scripts, config,
+<code>.env</code>, <code>unattend.xml</code>), and <strong>cloud
+metadata credentials</strong> on cloud instances.
+<strong>Impact.</strong> Account and session takeover, including SaaS
+and cloud; cookie theft bypasses MFA (the session is already
+authenticated). <strong>How it appears.</strong> <em>Windows/Linux:</em>
+a non-browser process reading browser credential files; searches for
+password-bearing files; on cloud, an app process calling the metadata
+address (<code>169.254.169.254</code>). <em>Network:</em> exfil of the
+stolen data. <strong>IOA/IOC.</strong> Non-browser access to browser
+stores; mass file searches for "password"; metadata-service calls from
+an app user; stolen cookie used from a new IP.  EDR
+file-access analytics (who reads browser stores); DLP/searches for
+credential files; cloud audit for metadata-credential use from
+unexpected sources; <strong>impossible-travel/new-IP use of session
+cookies</strong> in IdP logs.  Don't store secrets in
+files (use vaults); browser policies; <strong>enforce IMDSv2/managed
+identities</strong> on cloud; short session lifetimes and token binding;
+MFA + conditional access. Response: reset passwords <strong>and revoke
+sessions/tokens/cookies</strong>, rotate any leaked keys. </p>
+<p></p>
+<ul>
+<li><strong>Evasion to detect directly:</strong> obfuscation/encoding
+(decode via 4104), <strong>log clearing (1102)</strong> and history
+wiping, <strong>disabling security tools</strong> (service stop / tamper
+/ new AV exclusions / "sensor went quiet"), masquerading (path/parent),
+injection (Sysmon 8/10).</li>
+<li><strong>LSASS memory dump = Sysmon 10 on lsass</strong> (the
+flagship credential detection). Mimikatz is one tool among many — detect
+the <strong>behaviour</strong>.</li>
+<li><strong>Kerberoasting = many 4769 / many SPNs / RC4 / one
+user</strong>; defend with <strong>gMSA + AES + long
+passwords</strong>.</li>
+<li><strong>AS-REP roasting = 4768 for pre-auth-disabled
+accounts</strong>; require pre-auth.</li>
+<li><strong>DCSync = 4662 replication rights used by a non-DC</strong>
+(very high fidelity) → assume domain compromise, <strong>reset krbtgt
+twice</strong>.</li>
+<li><strong>Pass-the-Hash</strong> (NTLM hash reuse) →
+<strong>LAPS</strong> unique local admin passwords; <strong>Golden
+Ticket</strong> (forged TGT via krbtgt) → protect tier-0, reset
+krbtgt.</li>
+<li>Also steal creds from <strong>browsers/cookies (bypass MFA), files,
+cloud metadata</strong> → vaults, IMDSv2, revoke sessions. </li>
+</ul>
+<p> Kerberoasting, pass-the-hash, LSASS dumping and DCSync
+appear together in the majority of Active Directory compromises and
+ransomware intrusions in public incident reports, because they are the
+reliable path from one foothold to domain-wide control. The defensive
+program that stops most of them is the same each time: <strong>MFA,
+LAPS, tier-0 protection of domain controllers and admins, gMSA for
+service accounts, Credential Guard/RunAsPPL, and detection on LSASS
+access, 4769 patterns and 4662 replication.</strong> Get those right and
+you defeat the standard playbook. </p>
+<p></p>
+<p class="q">Q1. What single Sysmon detection would you prioritise for credential theft, and why is it robust?</p>
+<p class="a">Sysmon Event ID 10 where the target is lsass.exe and the accessing process is not a legitimate security tool. It's robust because it detects the *behaviour* (reading credential memory) that any credential-dumping tool must perform, so it catches Mimikatz and its many alternatives alike — high on the Pyramid of Pain.</p>
+<p class="q">Q2. You see 4662 on a domain controller showing directory-replication rights used by a normal workstation account. What is it and how bad?</p>
+<p class="a">DCSync — the account is pulling password data by impersonating a DC. It's about as bad as it gets: it can retrieve every hash including krbtgt, so you assume full domain compromise and initiate domain-wide credential reset including resetting krbtgt twice, coordinated with leadership.</p>
+<p class="q">Q3. How do you make Kerberoasting fail even if an attacker requests the tickets?</p>
+<p class="a">Give service accounts long, random passwords — ideally group Managed Service Accounts with automatic rotation — and enforce AES instead of RC4. The attack relies on cracking the ticket offline; a 120-character random password is uncrackable, so the requested tickets are useless.</p>
+<p class="q">Q4. Why does stealing browser cookies let an attacker bypass MFA?</p>
+<p class="a">A session cookie represents an already-authenticated session, after MFA was completed. Replaying the cookie resumes that session without re-authenticating, so MFA is never challenged again. Defences: short session lifetimes, token binding/protection, and revoking sessions on suspicion, not just resetting passwords.</p>

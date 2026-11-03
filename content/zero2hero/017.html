@@ -1,0 +1,315 @@
+<h1 id="part-5--applications-web-cloud-mobile-and-ai-part">Part 5 —
+Applications: Web, Cloud, Mobile and AI </h1>
+<p><span class="pn">Where most of the world's data actually lives
+now</span></p>
+<h1
+id="chapter-17--web-application-security-and-the-owasp-top-10">Chapter
+17 — Web Application Security and the OWASP Top 10</h1>
+<p> <strong>A new front.</strong> NovaForge's customer portal
+gets a spike of odd requests — quotes with quote marks in the login box,
+URLs with <code>../../</code> in them. "The attacker changed target,"
+Ravi says. "Not our endpoints — our <em>web app</em>. Web apps are
+exposed to the whole internet by design, so they're attacked constantly.
+Different battlefield, same mindset: understand the attack, find it in
+the logs, defend the app." </p>
+<h2 id="171-how-web-applications-work-so-the-attacks-make-sense">17.1
+How web applications work (so the attacks make sense)</h2>
+<p>A web app is a conversation: your <strong>browser (client)</strong>
+sends an <strong>HTTP request</strong> to a <strong>web server</strong>,
+which runs <strong>application code</strong> that often talks to a
+<strong>database</strong>, and returns an <strong>HTTP response</strong>
+(HTML/JSON). Requests have a <strong>method</strong> (GET, POST…), a
+<strong>URL/path</strong>, <strong>headers</strong> (including
+<strong>cookies</strong> that carry your session), and sometimes a
+<strong>body</strong> (form data, JSON). Almost every web attack is
+<strong>malicious input</strong> in one of those places, exploiting an
+app that <strong>trusts input it shouldn't</strong>.</p>
+<p> <strong>HTTP request</strong> — client's message (method +
+path + headers + body). <strong>HTTP response</strong> — server's reply
+(status code + headers + body). <strong>Session cookie</strong> — a
+token proving you're logged in (steal it = be you). <strong>API</strong>
+— a machine-to-machine web interface (usually JSON). <strong>Same-origin
+policy / CORS</strong> — browser rules on which sites' scripts can talk
+to which. <strong>TLS/HTTPS</strong> — encrypts the conversation
+(Chapter 4). </p>
+<p>The one root cause behind most of the list below: <strong>the
+application trusts user input</strong> — it puts input into a database
+query, into a web page, into a file path, into a command — without
+properly validating or separating data from code.</p>
+<h2 id="172-the-owasp-top-10-the-webs-most-famous-list">17.2 The OWASP
+Top 10 (the web's most famous list)</h2>
+<p>The <strong>OWASP Top 10</strong> is the industry's reference for the
+most critical web-application risks, revised every few years by the Open
+Worldwide Application Security Project. The current list (2021 edition;
+a new revision appears periodically — verify the latest) with what each
+means and how you detect it:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Category</th>
+<th>Plain meaning</th>
+<th>Detect in logs by…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A01</td>
+<td><strong>Broken Access Control</strong></td>
+<td>Users reach data/actions they shouldn't (e.g. change
+<code>id=123</code> to <code>id=124</code>)</td>
+<td>Requests to objects/roles a user shouldn't access;
+horizontal/vertical privilege patterns; 403 spikes then a 200</td>
+</tr>
+<tr>
+<td>A02</td>
+<td><strong>Cryptographic Failures</strong></td>
+<td>Weak/missing encryption exposes data</td>
+<td>Cleartext sensitive data; weak TLS; exposed secrets</td>
+</tr>
+<tr>
+<td>A03</td>
+<td><strong>Injection</strong> (SQL, command, LDAP, etc.)</td>
+<td>Input treated as code</td>
+<td>Query syntax in inputs (<code>' OR 1=1</code>), command chars, DB
+errors, sqlmap patterns</td>
+</tr>
+<tr>
+<td>A04</td>
+<td><strong>Insecure Design</strong></td>
+<td>Missing security in the design itself</td>
+<td>Logic-abuse patterns; missing rate limits</td>
+</tr>
+<tr>
+<td>A05</td>
+<td><strong>Security Misconfiguration</strong></td>
+<td>Default creds, verbose errors, open buckets, unneeded features</td>
+<td>Access to admin/default paths; stack traces in responses</td>
+</tr>
+<tr>
+<td>A06</td>
+<td><strong>Vulnerable &amp; Outdated Components</strong></td>
+<td>Known-CVE libraries/frameworks</td>
+<td>Exploit attempts matching component CVEs (Log4Shell-style)</td>
+</tr>
+<tr>
+<td>A07</td>
+<td><strong>Identification &amp; Authentication Failures</strong></td>
+<td>Weak login, no MFA, session flaws</td>
+<td>Brute force (S007), credential stuffing, session anomalies</td>
+</tr>
+<tr>
+<td>A08</td>
+<td><strong>Software &amp; Data Integrity Failures</strong></td>
+<td>Untrusted updates/deserialisation, supply chain</td>
+<td>Deserialization payloads; unsigned update abuse</td>
+</tr>
+<tr>
+<td>A09</td>
+<td><strong>Security Logging &amp; Monitoring Failures</strong></td>
+<td>You can't see attacks</td>
+<td>The absence of logs is itself the risk — fix coverage</td>
+</tr>
+<tr>
+<td>A10</td>
+<td><strong>Server-Side Request Forgery (SSRF)</strong></td>
+<td>App tricked into requesting internal/cloud resources</td>
+<td>App making requests to internal IPs or <code>169.254.169.254</code>
+(cloud metadata)</td>
+</tr>
+</tbody>
+</table>
+<p> When you look at a web attack, ask the same question every
+time: <strong>"where did untrusted input go, and was it treated as data
+or as code/instructions?"</strong> SQL injection = input became part of
+a database query. XSS = input became part of a web page's script.
+Command injection = input became part of a shell command. SSRF = input
+became a URL the server fetched. The fix is always the same shape:
+<strong>separate data from code</strong> (parameterise, encode,
+validate, allow-list), and <strong>never trust input</strong>. </p>
+<h2 id="173-the-big-web-attacks-defenders-view">17.3 The big web
+attacks, defender's view</h2>
+<p></p>
+<h3 id="s058--sql-injection-sqli-a03-t1190">S058 — SQL Injection (SQLi)
+(A03; T1190)</h3>
+<p><strong>What it is.</strong> Malicious input alters a database query
+so the attacker can read, change or dump data, bypass login, or (blind
+SQLi) infer data through true/false or timing responses.
+<strong>Union</strong>, <strong>error-based</strong>, <strong>blind
+(boolean/time)</strong> are variants. <strong>Impact.</strong>
+Confidentiality/integrity disaster — often full database theft or auth
+bypass. <strong>How it appears.</strong> <em>Web/DB logs:</em> inputs
+containing SQL syntax (<code>' OR '1'='1</code>,
+<code>UNION SELECT</code>, <code>;--</code>, <code>WAITFOR DELAY</code>,
+<code>SLEEP()</code>); database errors surfaced to the client;
+<strong>sqlmap</strong> user-agents/patterns; sudden mass
+<code>SELECT</code>/large result exports. <strong>IOA/IOC.</strong> SQL
+metacharacters/keywords in parameters; DB error strings in responses;
+time-delay patterns (blind); one client iterating many payloads.  WAF and web-log rules for SQL keywords/metacharacters in inputs;
+database logs for anomalous/mass queries and errors; alert on
+<strong>sqlmap-style iteration</strong> (many similar requests probing
+one parameter); blind SQLi shows as consistent response-time patterns.
+ <strong>Parameterised queries / prepared
+statements</strong> (the real fix — data can't become code); input
+validation/allow-listing; least-privilege DB accounts (so injection
+reaches little); WAF as defence-in-depth; don't leak DB errors.
+Response: block source, patch the query, assess what data was reachable
+(breach scope). </p>
+<p></p>
+<h3 id="s059--cross-site-scripting-xss-a03-reflectedstoreddom">S059 —
+Cross-Site Scripting (XSS) (A03; reflected/stored/DOM)</h3>
+<p><strong>What it is.</strong> The app returns attacker-supplied script
+that runs in <em>other users'</em> browsers — <strong>reflected</strong>
+(in a crafted link), <strong>stored</strong> (saved and served to
+everyone, e.g. a malicious comment), or <strong>DOM-based</strong>
+(client-side). Used to steal session cookies, keystrokes, or perform
+actions as the victim. <strong>Impact.</strong> Session/account
+takeover, defacement, malware delivery (confidentiality/integrity).
+<strong>How it appears.</strong> <em>Web logs:</em> inputs containing
+<code>&lt;script&gt;</code>, <code>onerror=</code>,
+<code>javascript:</code>, encoded script; stored XSS shows the payload
+saved then served; victims' browsers making requests to an attacker's
+collector. <strong>IOA/IOC.</strong> Script/HTML in inputs; requests
+carrying stolen cookies to an external host; payloads in stored fields.
+ WAF/web-log rules for script-injection patterns in inputs
+and outputs; CSP violation reports; alert on unexpected outbound from
+users' browsers to a collector domain.  <strong>Output
+encoding</strong> (context-aware) so input renders as text not code;
+input validation; <strong>Content-Security-Policy (CSP)</strong>;
+<strong>HttpOnly</strong> cookies (script can't read them); frameworks
+that auto-escape. Response: remove stored payload, block source, force
+session resets. </p>
+<p></p>
+<h3 id="s060--broken-access-control--idor-a01">S060 — Broken access
+control / IDOR (A01)</h3>
+<p><strong>What it is.</strong> The app doesn't properly check
+<em>authorisation</em>, so a user reaches others' data or admin
+functions — e.g. <strong>Insecure Direct Object Reference
+(IDOR)</strong>: changing <code>account=123</code> to <code>124</code>
+returns someone else's account. <strong>Impact.</strong> Mass data
+exposure, privilege escalation within the app. <strong>How it
+appears.</strong> <em>Web logs:</em> a user accessing object
+IDs/endpoints outside their normal set; enumeration of sequential IDs;
+access to admin paths by non-admins; 403s then a 200 (found the gap).
+<strong>IOA/IOC.</strong> Sequential-ID enumeration; one account
+touching many other users' objects; non-admin hitting admin endpoints.
+ Application/access logs for <strong>object-ID
+enumeration</strong> and cross-user access patterns; alert on
+non-privileged access to privileged endpoints. 
+<strong>Enforce authorisation on every request server-side</strong>
+(never trust the client or hidden fields); use non-guessable
+identifiers; deny-by-default; test access control. Response: fix the
+check, scope exposed data. </p>
+<p></p>
+<h3 id="s061--ssrf-and-command-injection-a10-a03">S061 — SSRF and
+command injection (A10, A03)</h3>
+<p><strong>What it is.</strong> <strong>SSRF:</strong> the app fetches a
+URL the attacker controls, reaching internal services or the
+<strong>cloud metadata endpoint</strong> (<code>169.254.169.254</code>)
+to steal instance credentials (links to S035/cloud). <strong>Command
+injection:</strong> input becomes part of an OS command the server runs.
+<strong>Impact.</strong> Internal access, cloud-credential theft (SSRF);
+server takeover (command injection). <strong>How it appears.</strong>
+<em>Web/app logs:</em> app making outbound requests to internal
+IPs/metadata; input containing shell metacharacters
+(<code>; | &amp; $()</code>); the web process spawning a shell (S005).
+<strong>IOA/IOC.</strong> Server requests to
+<code>169.254.169.254</code>/internal ranges; shell metacharacters in
+inputs; web-service-spawns-shell.  Egress monitoring for
+app requests to internal/metadata addresses; WAF for command
+metacharacters; the <strong>service-process-spawns-shell</strong> rule
+(S005); cloud audit for metadata-credential use. 
+Allow-list outbound destinations; block metadata access / enforce
+<strong>IMDSv2</strong>; never pass input to shells (use safe APIs,
+validate/allow-list); least-privilege service accounts. Response:
+isolate, rotate any exposed cloud credentials. </p>
+<p></p>
+<h3 id="s062--vulnerable-components-eg-log4shell-class-a06">S062 —
+Vulnerable components (e.g. Log4Shell-class) (A06)</h3>
+<p><strong>What it is.</strong> Exploiting a known vulnerability in a
+library/framework the app uses (the 2021 <strong>Log4Shell</strong> flaw
+in a logging library let attackers run code via a crafted string that
+the logger "looked up"). <strong>Impact.</strong> Remote code execution
+on the server, at internet scale when the component is ubiquitous.
+<strong>How it appears.</strong> <em>Web/app logs:</em> crafted strings
+in inputs/headers matching the vuln pattern (e.g. JNDI lookup strings
+for Log4Shell); the app then making outbound LDAP/DNS to attacker
+infrastructure; new processes from the app. <strong>IOA/IOC.</strong>
+Vendor/CVE-specific payload patterns; unexpected outbound from the app
+server; exploitation-then-shell.  WAF/IDS signatures for
+the specific CVE; <strong>outbound connections from an app server that
+should only receive</strong>; SBOM/inventory to know where the component
+lives so you can hunt.  <strong>Patch fast</strong> (KEV
+SLA); maintain a <strong>Software Bill of Materials</strong> to know
+what you run; WAF virtual-patching as a stopgap; egress control.
+Response: patch/mitigate, hunt for exploitation and follow-on. </p>
+<h2 id="174-burp-suite-and-web-testing-defenders-view">17.4 Burp Suite
+and web testing (defender's view)</h2>
+<p><strong>Burp Suite</strong> (and the open-source <strong>OWASP
+ZAP</strong>) are <strong>intercepting proxies</strong>: they sit
+between browser and server so a tester can view and modify requests,
+then fuzz parameters, map the app, and find the flaws above — <em>for
+authorised testing</em>. As a defender you (1) may use them to test your
+own apps in the lab, and (2) recognise their
+<strong>fingerprints</strong> in logs: rapid parameter fuzzing, many
+similar requests probing one field, scanner user-agents, and
+directory-brute patterns (S063). Understanding how testers find flaws
+helps you fix them before attackers do — this is the VAPT feedback loop
+(Part 8).</p>
+<p></p>
+<h3 id="s063--contentdirectory-brute-forcing--web-recon-t1595">S063 —
+Content/directory brute forcing &amp; web recon (T1595)</h3>
+<p><strong>What it is.</strong> Tools like gobuster/dirb/Nikto request
+thousands of common paths to find hidden pages, admin panels, backups,
+<code>.git</code> folders. <strong>Impact.</strong> Discovers unlinked,
+often unprotected functionality. <strong>How it appears.</strong>
+<em>Web logs:</em> a flood of 404s with occasional 200s from one source;
+scanner user-agents; requests for <code>/admin</code>,
+<code>/.git</code>, <code>/backup.zip</code>, <code>/wp-admin</code>.
+<strong>IOA/IOC.</strong> High 404 rate, sequential/dictionary paths,
+scanner user-agents.  Web-log rules for <strong>high 404
+rates and dictionary path patterns</strong> from one source; scanner
+user-agents; alert on access to sensitive paths.  Remove
+hidden/backup/<code>.git</code> files from web roots; authenticate admin
+paths; rate-limit; WAF. Response: block source, remove exposed files.
+</p>
+<p></p>
+<ul>
+<li>Root cause of most web attacks: <strong>the app trusts user
+input</strong> (data treated as code/instructions). Fix shape:
+<strong>separate data from code + never trust input</strong>
+(parameterise, encode, validate, allow-list, authorise
+server-side).</li>
+<li><strong>OWASP Top 10</strong> = the reference list: <strong>A01
+Broken Access Control, A03 Injection, A07 Auth failures, A10
+SSRF</strong> are the ones you'll meet most.</li>
+<li><strong>SQLi</strong> → parameterised queries + least-priv DB;
+<strong>XSS</strong> → output encoding + CSP + HttpOnly;
+<strong>IDOR</strong> → server-side authz on every request;
+<strong>SSRF</strong> → block metadata/IMDSv2 + egress allow-list;
+<strong>vulnerable components</strong> → patch fast + SBOM.</li>
+<li>Detect in <strong>web/WAF/DB logs</strong>: injection
+metacharacters, script payloads, ID enumeration, 403→200, 404 floods,
+app making outbound to internal/metadata.</li>
+<li><strong>Burp/ZAP</strong> = intercepting proxies for authorised
+testing; recognise their fuzzing fingerprints; use them to fix your own
+apps (VAPT loop). </li>
+</ul>
+<p> Log4Shell (December 2021) was a flaw in a hugely
+popular Java logging library: simply getting a crafted string logged (in
+a username, a header, a chat message) could run attacker code. Because
+the component was everywhere, the whole internet was exposed at once,
+and defenders scrambled to find <em>where</em> they even ran it. The
+lasting lessons: keep a <strong>Software Bill of Materials</strong>,
+<strong>patch known-exploited flaws within days</strong>, and control
+<strong>egress</strong> so an exploited server can't reach out. (Public
+history.) </p>
+<p></p>
+<p class="q">Q1. What is the single mental question that unifies SQLi, XSS, command injection and SSRF?</p>
+<p class="a">"Where did untrusted input go, and was it treated as data or as code/instructions?" SQLi = input became a DB query; XSS = input became page script; command injection = input became a shell command; SSRF = input became a URL the server fetched. The fix is always to separate data from code and never trust input.</p>
+<p class="q">Q2. What actually fixes SQL injection, and why is a WAF not enough?</p>
+<p class="a">Parameterised queries/prepared statements, which keep user input as data that can never become part of the SQL command, plus least-privilege database accounts. A WAF only pattern-matches malicious input and can be bypassed, so it's defence-in-depth, not the fix.</p>
+<p class="q">Q3. In web logs, what does a broken-access-control (IDOR) attack look like?</p>
+<p class="a">One authenticated user accessing object IDs or endpoints outside their normal set — often sequential enumeration (id=123,124,125…), cross-user object access, or a non-admin hitting admin paths, sometimes 403s followed by a 200 where they found an unprotected object. Fix: enforce authorisation server-side on every request.</p>
+<p class="q">Q4. Why is an SBOM (Software Bill of Materials) important, as shown by Log4Shell?</p>
+<p class="a">When a critical flaw drops in a common component, you must know exactly where you run it to patch and hunt. Without an SBOM, organisations spent days just discovering where the vulnerable library was, extending their exposure. An inventory turns "where are we vulnerable?" into a query.</p>

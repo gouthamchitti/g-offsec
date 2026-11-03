@@ -1,0 +1,647 @@
+<h2 id="ir-31--kubernetes--container-compromise-pb">IR-31 · Kubernetes /
+Container Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Cloud / Container | SEV-2 | T1610 ·
+T1611 · T1613 · T1552.007 | CLD + APP | IR-20, IR-29, IR-33 | </p>
+<p> Contain a compromised container or cluster, stop the attacker
+from breaking out to the node or the cloud account, and rebuild from
+clean images rather than patching a running container. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime security</td>
+<td>A shell spawned in a container; a container running as privileged
+unexpectedly; crypto-mining</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Kubernetes audit</td>
+<td>Anonymous or unusual API access; a new privileged pod; a
+service-account token used from outside</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>CSPM</td>
+<td>An exposed dashboard/API server; a container escape indicator</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cluster audit logs; runtime security alerts; pod/namespace
+inventory</td>
+<td>The compromised workload isolated and replaced</td>
+</tr>
+<tr>
+<td>Registry and CI/CD access</td>
+<td>Malicious images/persistence removed; entry point fixed</td>
+</tr>
+<tr>
+<td>Cloud IAM linked to the cluster (IRSA / workload identity)</td>
+<td>Rotated tokens; hardened cluster and pod security</td>
+</tr>
+</tbody>
+</table>
+<p> [Container/cluster compromise alert]</p>
+<p>[Identify the pod, namespace, node and image involved]</p>
+<p>[Cordon the node · isolate the pod (network policy) · scale
+suspicious workloads to zero]</p>
+<p>[Did the attacker escape to the node or use the cloud identity?]
+[Contained to the pod: capture and replace]</p>
+<p>[Treat the node as compromised · check cloud IAM use
+(IR-29)]</p>
+<p>[Capture evidence · rotate service-account tokens and
+secrets]</p>
+<p>[Redeploy from clean images · fix the entry
+(image/app/config)]</p>
+<p>[Enforce admission control &amp; pod security · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the pod, namespace, node, image and service account
+involved</td>
+<td>CLD</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Apply a deny-all network policy to the pod, cordon the node, and
+scale the malicious workload to zero (capture first)</td>
+<td>CLD</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Capture the container filesystem/memory and the pod spec before
+deletion</td>
+<td>FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check for node escape (privileged container, host mounts) and for
+cloud-identity abuse via the pod's workload identity</td>
+<td>SOC2</td>
+<td>Escape/IAM finding</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rotate the affected service-account tokens and any secrets the pod
+could read. Remove malicious images from the registry</td>
+<td>CLD</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine entry: a vulnerable app (IR-25), a poisoned image (IR-33),
+an exposed API server, or leaked kubeconfig</td>
+<td>APP / SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Redeploy from clean, scanned images. Rebuild the node if escape
+occurred</td>
+<td>CLD</td>
+<td>Redeploy record</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce admission control (signed images, no privileged pods), pod
+security standards, network policies, and runtime monitoring</td>
+<td>CLD</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a container escaped to the node → treat the node and its other
+pods as compromised.</li>
+<li>IF the pod's cloud identity was used → <strong>IR-29</strong> for
+the cloud account.</li>
+<li>IF a malicious image came from the registry → <strong>IR-33 supply
+chain / CI-CD</strong>. </li>
+</ul>
+<p> <strong>Preserve:</strong> the container image and
+filesystem, the pod spec, cluster audit logs, and runtime alerts.<br />
+<strong>IOCs / IOAs:</strong> <code>kubectl exec</code>/shell in a pod;
+a pod with <code>privileged: true</code> or <code>hostPath</code>
+mounts; a service-account token used from an external IP; crypto-mining
+processes; anonymous API-server calls. </p>
+<p> TO: Platform/DevOps team · FROM: IR lead<br />
+We identified a compromised workload in namespace [ns], pod [name], on
+node [node]. We have isolated it and cordoned the node. Please prepare a
+clean redeploy from a scanned image and rotate the service-account token
+for [SA]. Do not delete the pod yet; evidence capture is in progress.
+</p>
+<p> <strong>Situation.</strong> Runtime security alerts that a
+shell spawned inside a web-app pod and started scanning the cluster.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15:10</td>
+<td>Pod and node identified</td>
+<td>Deny-all network policy applied; node cordoned (steps 1–2)</td>
+</tr>
+<tr>
+<td>15:30</td>
+<td>Evidence captured; the pod ran as root with a host mount</td>
+<td>Node escape risk: node treated as compromised (steps 3–4)</td>
+</tr>
+<tr>
+<td>16:00</td>
+<td>The pod's workload identity had listed cloud secrets</td>
+<td>IR-29 opened; tokens rotated (step 5)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Entry was an unpatched app dependency; redeployed from a clean
+image</td>
+<td>Pod security standards enforced</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Workload isolated and replaced, escape/IAM abuse scoped, tokens
+rotated, and admission/pod-security controls enforced.</li>
+<li><strong>Metrics:</strong> time to isolate, whether escape occurred,
+and images/nodes rebuilt. </li>
+</ul>
+<h2 id="ir-32--identity-provider--sso-federation-compromise-pb">IR-32 ·
+Identity Provider / SSO Federation Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity / Federation | SEV-1 |
+T1606.002 · T1484.002 · T1550.001 · T1098.002 | IC + IAM | IR-16, IR-18,
+IR-29 | </p>
+<p> When the identity provider or its federation trust is
+compromised, the attacker can impersonate anyone. Restore trust in the
+IdP, remove forged trust and tokens, and force re-authentication
+everywhere. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP audit</td>
+<td>A new federation/trust or identity provider added; a change to
+token-signing certificates</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Detection</td>
+<td>Sign-ins with tokens that bypass MFA and Conditional Access; a
+"golden SAML"-style anomaly</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Downstream apps</td>
+<td>Users authenticated to SaaS without a corresponding IdP sign-in</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP configuration and audit logs; token-signing key inventory</td>
+<td>Rotated signing keys; removed rogue trust and apps</td>
+</tr>
+<tr>
+<td>The list of federated/downstream applications</td>
+<td>Sessions revoked; re-authentication enforced everywhere</td>
+</tr>
+<tr>
+<td>Break-glass IdP admin access</td>
+<td>Hardened IdP with monitoring and restricted admin</td>
+</tr>
+</tbody>
+</table>
+<p> [Federation/IdP compromise indicators]</p>
+<p>[Declare SEV-1 · secure IdP admin access (break-glass, clean
+device)]</p>
+<p>[Rotate token-signing certificates/keys (invalidates forged
+tokens)]</p>
+<p>[Remove rogue trusts, identity providers, and app
+registrations/credentials]</p>
+<p>[Revoke all sessions and refresh tokens org-wide · force
+re-auth]</p>
+<p>[Scope: which apps and accounts were accessed via forged
+tokens?]</p>
+<p>[Reset privileged credentials · verify Conditional Access
+integrity]</p>
+<p>[Harden IdP admin (PIM/JIT, phishing-resistant MFA) · monitor ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-1. Secure IdP administrative access via break-glass from
+a clean device</td>
+<td>IC / IAM</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Rotate the token-signing certificates/keys to invalidate any forged
+tokens (e.g. golden SAML)</td>
+<td>IAM</td>
+<td>Key rotation record</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Remove rogue federations, identity providers, and any app
+registrations or added credentials/certificates</td>
+<td>IAM</td>
+<td>Change log</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Revoke all sessions and refresh tokens org-wide and force
+re-authentication</td>
+<td>IAM</td>
+<td>Revocation log</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review IdP audit logs and downstream app logs for access via forged
+tokens and for changes made</td>
+<td>SOC2</td>
+<td>Access scope</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Reset privileged account credentials, verify Conditional
+Access/policies are intact, and check sync servers (if hybrid)</td>
+<td>IAM</td>
+<td>Remediation log</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine the entry point: a compromised admin, a compromised
+sync/ADFS server (IR-18), or a supply-chain issue</td>
+<td>SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Restrict and monitor IdP admin (PIM/JIT, phishing-resistant MFA),
+alert on federation and signing-key changes</td>
+<td>IAM</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the on-prem federation server (e.g. ADFS) is the source → treat
+as AD compromise too (IR-18).</li>
+<li>IF signing keys were stolen → rotating them is mandatory and urgent,
+because it is the only way to invalidate forged tokens.</li>
+<li>IF downstream SaaS was accessed → run IR-33 for each affected app.
+</li>
+</ul>
+<p> <strong>Preserve:</strong> IdP audit logs, federation/trust
+configuration history, token-signing key change records, and downstream
+app sign-in logs.<br />
+<strong>IOCs / IOAs:</strong> a new trusted domain or IdP; a
+token-signing certificate added or exported; SaaS sign-ins with no IdP
+interactive sign-in; app registrations with new credentials. </p>
+<p> TO: All staff (via a verified out-of-band channel) · FROM:
+IT<br />
+For security reasons, everyone will be signed out of all applications
+and must sign in again using [MFA method]. This is a precaution. If you
+are asked to approve a login you did not start, deny it and call
+[phone]. We will confirm when this is complete. </p>
+<p> <strong>Situation.</strong> IdP audit shows a new
+token-signing certificate was added by an admin account at 03:00.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:00</td>
+<td>The certificate is not from any known process</td>
+<td>SEV-1. IdP admin secured; signing keys rotated (steps 1–2)</td>
+</tr>
+<tr>
+<td>08:40</td>
+<td>A rogue app registration with its own secret is found and
+removed</td>
+<td>Step 3</td>
+</tr>
+<tr>
+<td>09:00</td>
+<td>All sessions revoked org-wide</td>
+<td>Step 4</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Entry via a phished IdP admin (IR-10); PIM enforced</td>
+<td>Closed at SEV-1</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Signing keys rotated, rogue trust and apps removed, sessions revoked
+org-wide, and IdP admin hardened.</li>
+<li><strong>Metrics:</strong> time to rotate signing keys, forged-token
+access found, and apps affected. </li>
+</ul>
+<h2 id="ir-33--saas-application-data-incident-pb">IR-33 · SaaS
+Application Data Incident </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | SaaS / Data | SEV-2 | T1078.004 ·
+T1567.002 · T1213 | SOC2 + app admin | IR-12, IR-14, IR-24 | </p>
+<p> Contain unauthorised access or data loss within a SaaS
+platform (CRM, file storage, code host, HR/finance app), using the app's
+own admin and audit tools, and coordinate with the vendor where the
+incident is on their side. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SaaS security / CASB</td>
+<td>Mass download/export; sharing to external/personal accounts;
+anomalous admin action</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Vendor</td>
+<td>The SaaS provider notifies you of an incident affecting your
+tenant</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Users</td>
+<td>"Records are missing/changed", or "I got a strange share
+invite"</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SaaS admin and audit-log access</td>
+<td>The offending account/app/session contained</td>
+</tr>
+<tr>
+<td>The app's data classification and sharing settings</td>
+<td>A record of data accessed, exported or shared</td>
+</tr>
+<tr>
+<td>Vendor support contact and DPA/contract terms</td>
+<td>Notification decision; hardened SaaS configuration</td>
+</tr>
+</tbody>
+</table>
+<p> [SaaS anomaly or vendor notification]</p>
+<p>[Identify the account/app/integration and the actions taken]</p>
+<p>[Contain: disable the account/session, revoke the OAuth app, or block
+the integration]</p>
+<p>[Review audit logs: what data was viewed, exported or shared
+externally?] [No data movement: monitor and close]</p>
+<p>[Is it a tenant-side (our) or vendor-side incident?]
+[Vendor-side: engage the vendor, get their report]</p>
+<p>[Scope data (IR-24) · engage LEG/PRV if sensitive]</p>
+<p>[Revoke external shares · rotate integration secrets · harden ·
+close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the actor (user, admin, OAuth app or integration) and the
+actions from the SaaS audit log</td>
+<td>SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable the account or revoke the session; revoke the malicious
+OAuth app (IR-14); disable the integration</td>
+<td>app admin</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review audit logs for data viewed, exported, downloaded or shared
+externally, and the time window</td>
+<td>SOC2</td>
+<td>Data-movement report</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Determine whether the root cause is on your side (compromised
+account/app) or the vendor's</td>
+<td>SOC2</td>
+<td>Side determination</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Revoke external and public sharing links created by the actor. Reset
+the affected user (IR-12)</td>
+<td>app admin / IAM</td>
+<td>Share revocation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If sensitive data moved, engage LEG/PRV and preserve exports/logs
+(IR-24)</td>
+<td>LEG / SOC2</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p5">Recover</span></td>
+<td>If vendor-side, obtain their incident report and assess impact under
+your contract/DPA</td>
+<td>LEG / SOC2</td>
+<td>Vendor report</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Harden the SaaS: SSO + MFA, least privilege, restricted external
+sharing, app-consent controls, and audit-log export to the SIEM</td>
+<td>app admin</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the incident is on the vendor's side → your role is scoping,
+holding the vendor to their obligations, and your own notifications
+(IR-44).</li>
+<li>IF a malicious OAuth app is involved → <strong>IR-14</strong>.</li>
+<li>IF regulated data was exported → <strong>IR-24 / IR-39</strong>.
+</li>
+</ul>
+<p> <strong>Preserve:</strong> SaaS audit logs (export them, as
+retention may be short), sharing-link records, and the vendor's
+communications.<br />
+<strong>IOCs / IOAs:</strong> a bulk export or report run by an unusual
+user; sharing to personal email domains; a new integration/token;
+admin-role grants outside change control. </p>
+<p> TO: [SaaS vendor support] · FROM: [Our SOC]<br />
+We are investigating a security incident in our tenant [ID] on [date].
+Please provide full audit logs for [users/time range], confirm whether
+this originates in your platform, and share any relevant incident
+information under our agreement. Our reference: [ticket]. </p>
+<p> <strong>Situation.</strong> CASB alerts that a sales user
+exported the entire CRM opportunity list and shared a file
+externally.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14:05</td>
+<td>The export and an external share link are confirmed</td>
+<td>The user's session disabled; the share link revoked (steps 1–2,
+5)</td>
+</tr>
+<tr>
+<td>14:30</td>
+<td>Audit logs show the export downloaded by an external address</td>
+<td>Data movement confirmed (step 3)</td>
+</tr>
+<tr>
+<td>15:00</td>
+<td>The account had been compromised (IR-12)</td>
+<td>Tenant-side cause; LEG informed as it holds personal data</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>External sharing restricted; SaaS logs sent to the SIEM</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The account/app contained, external shares revoked, data movement
+scoped, and the SaaS hardened.</li>
+<li><strong>Metrics:</strong> time to contain, data exported, external
+shares revoked, and whether it was tenant- or vendor-side. </li>
+</ul>

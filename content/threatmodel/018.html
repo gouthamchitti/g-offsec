@@ -1,0 +1,624 @@
+<h1 id="part-f--mobile-and-endpoint-scenarios-part">Part F — Mobile and
+Endpoint Scenarios </h1>
+<p><span class="pn">Scenarios SC-21 to SC-24</span></p>
+<h2 id="sc-21--banking-mobile-app-pb">SC-21 · Banking Mobile App
+</h2>
+<p> <strong>NorthBank Mobile</strong> is the retail bank's
+smartphone app: customers log in with biometrics, view balances, and
+make payments, talking to the bank's mobile backend. The device may be
+lost, stolen, jailbroken or running malware. <strong>What's at
+stake:</strong> on-device credentials and data, the integrity of the
+app-to-backend channel, and account takeover leading to financial loss —
+the device is fully in the attacker's hands. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Mobile (banking) |
+Native app + mobile backend (SC-02/09) | STRIDE + OWASP MASVS |
+On-device secrets, account access | SC-02, SC-09, SC-22 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="m21" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="250" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="133" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Untrusted
+device (may be rooted/lost)</text>
+<rect x="286" y="26" width="140" height="135" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="356" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="436" y="26" width="176" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="524" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Mobile
+backend</text>
+<rect x="622" y="26" width="80" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="662" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Core</text>
+<circle cx="70" cy="95" r="24" fill="#fff" stroke="#b83b3b"/><text x="70" y="98" text-anchor="middle" font-size="6.5" fill="#992d2d">App</text>
+<line x1="120" y1="80" x2="220" y2="80" stroke="#b83b3b" stroke-width="1.2"/><line x1="120" y1="100" x2="220" y2="100" stroke="#b83b3b" stroke-width="1.2"/><text x="170" y="94" text-anchor="middle" font-size="6.5" fill="#992d2d">Keystore/keychain</text>
+<rect x="296" y="82" width="120" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="356" y="99" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="500" cy="80" r="20" fill="#fff" stroke="#1565a8"/><text x="500" y="83" text-anchor="middle" font-size="6.5">Mobile
+API</text>
+<circle cx="560" cy="130" r="18" fill="#fdefe0" stroke="#f97316"/><text x="560" y="133" text-anchor="middle" font-size="6" fill="#7a3d00">Auth</text>
+<line x1="638" y1="80" x2="700" y2="80" stroke="#1f7a45" stroke-width="1.2"/><text x="666" y="96" text-anchor="middle" font-size="6.5" fill="#1d7a43">banking</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#m21)">
+<line x1="94" y1="90" x2="294" y2="92"/><line x1="416" y1="95" x2="480" y2="84"/><line x1="500" y1="100" x2="552" y2="122"/><line x1="520" y1="80" x2="620" y2="82"/></g>
+<text x="200" y="150" text-anchor="middle" font-size="7" fill="#992d2d">TLS
+with certificate pinning; secrets in the hardware-backed keystore; all
+authorization server-side.</text> </svg></p>
+<div class="cap">Figure SC-21: Banking mobile app — untrusted device, pinned TLS to a hardened backend; the backend is modeled per SC-02/09.</div>
+<p> The <strong>device is fully untrusted</strong> — treat
+everything on it as reachable by an attacker. On-device secrets live
+only in the <strong>hardware-backed keystore/keychain</strong>, never in
+app storage or code. The channel to the backend uses <strong>TLS with
+certificate pinning</strong> to resist interception. The real security
+boundary is the <strong>backend</strong> (modeled as SC-02/SC-09): all
+authorization and sensitive logic happen server-side, because
+client-side checks can be bypassed on a rooted device. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: on-device secrets and
+account access. In scope: app storage, the binary, device↔︎backend, and
+(by reference) the backend.</li>
+<li><span class="ph p2">Model</span> Draw the untrusted device, pinned
+channel and backend; mark what's on-device vs. server-side.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + OWASP MASVS: insecure
+storage, reverse engineering, transport/MITM, weak auth, platform
+misuse, client-side trust.</li>
+<li><span class="ph p4">Rate</span> Insecure storage, client-side trust
+and account takeover rate high.</li>
+<li><span class="ph p5">Mitigate</span> Keystore storage, pinning,
+server-side authZ, strong/biometric auth, no secrets in the binary.</li>
+<li><span class="ph p6">Validate</span> MASVS testing (storage,
+pinning); re-model on new features; model the backend separately.
+</li>
+</ol>
+<h3 id="top-threats-stride--masvs">Top threats (STRIDE + MASVS)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Insecure local storage of tokens/credentials</td>
+<td>I</td>
+<td>High</td>
+<td>High</td>
+<td>Hardware-backed keystore/keychain; store minimal data; encrypt</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Client-side trust (logic/authZ on device)</td>
+<td>T/E</td>
+<td>High</td>
+<td>High</td>
+<td>All security decisions server-side (SC-02/09)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Transport interception (MITM)</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>TLS + certificate pinning; reject cleartext</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Reverse engineering / secrets in binary</td>
+<td>I</td>
+<td>High</td>
+<td>Medium</td>
+<td>No embedded secrets; obfuscation; server-side logic</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Account takeover / weak session</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Strong + biometric auth; short-lived tokens; step-up for
+payments</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Device loss/theft exposing data</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encryption; re-auth on launch; remote wipe (MDM where managed)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Platform misuse (IPC, deep links, permissions)</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Least permissions; validate IPC/deep-link input</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (MASVS).</strong>
+<em>Storage:</em> hardware-backed keystore, minimal on-device data,
+encryption. <em>Transport:</em> TLS + pinning. <em>Code:</em> no
+embedded secrets, obfuscation, server-side logic. <em>Auth:</em>
+strong/biometric, short-lived tokens, step-up for money movement.
+<em>Platform:</em> least permissions, validated IPC/deep links. Model
+the backend as SC-02/SC-09. Map to OWASP MASVS. </p>
+<p> <strong>Before:</strong> design keystore storage, pinning and
+fully server-side authorization; decide biometric/step-up.
+<strong>During:</strong> re-model new features (payments, new
+integrations); MASVS-test storage and pinning. <strong>After:</strong>
+monitor for rooted-device and account-takeover signals; re-model on
+OS/security changes; keep the backend model current. </p>
+<p> Assume a rooted device defeats on-device protections —
+keep sensitive logic and all authorization server-side. Residual risk:
+mobile malware and overlay/social-engineering attacks target banking
+apps specifically; pair app hardening with backend fraud detection
+(SC-02/IR-11). </p>
+<h2 id="sc-22--healthcare--iomt-companion-mobile-app-pb">SC-22 ·
+Healthcare / IoMT Companion Mobile App </h2>
+<p> <strong>CareCompanion</strong> is a patient mobile app that
+pairs with a wearable/home medical device (blood-pressure cuff, glucose
+monitor), syncs readings to a health backend, and shares data with
+clinicians. <strong>What's at stake:</strong> sensitive health data
+(PHI), the integrity of medical readings (a tampered reading could
+affect care), and the extra attack surface of the paired device — a mix
+of mobile, IoT and privacy concerns. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Mobile + IoMT | App
++ BLE device + health backend | STRIDE + LINDDUN + MASVS | PHI, medical
+readings | SC-03, SC-21, SC-47 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="m22" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="120" height="135" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="68" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Wearable
+(BLE)</text>
+<rect x="140" y="26" width="130" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="205" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Phone
+(untrusted)</text>
+<rect x="282" y="26" width="130" height="135" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="347" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="424" y="26" width="180" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="514" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Health
+backend</text>
+<rect x="616" y="26" width="86" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="659" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">PHI
+store</text>
+<circle cx="68" cy="95" r="22" fill="#fff" stroke="#f5a623"/><text x="68" y="98" text-anchor="middle" font-size="6.5" fill="#7a3d00">Device</text>
+<circle cx="205" cy="95" r="22" fill="#fff" stroke="#b83b3b"/><text x="205" y="98" text-anchor="middle" font-size="6.5" fill="#992d2d">App</text>
+<rect x="292" y="82" width="110" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="347" y="99" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="490" cy="90" r="20" fill="#fff" stroke="#1565a8"/><text x="490" y="93" text-anchor="middle" font-size="6.5">Sync
+svc</text>
+<line x1="632" y1="86" x2="694" y2="86" stroke="#1f7a45" stroke-width="1.2"/><line x1="632" y1="104" x2="694" y2="104" stroke="#1f7a45" stroke-width="1.2"/><text x="659" y="99" text-anchor="middle" fill="#1d7a43">records</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#m22)">
+<line x1="90" y1="95" x2="182" y2="95"/><line x1="227" y1="92" x2="290" y2="92"/><line x1="402" y1="95" x2="470" y2="90"/><line x1="510" y1="90" x2="614" y2="90"/></g>
+<text x="360" y="172" text-anchor="middle" font-size="7" fill="#4a5a6e">BLE
+pairing is a trust boundary; readings need integrity; PHI needs privacy
+(LINDDUN) end to end.</text> </svg></p>
+<div class="cap">Figure SC-22: IoMT companion — a paired BLE device, an untrusted phone, and a PHI backend, each a trust boundary.</div>
+<p> Three trust boundaries: the <strong>BLE pairing</strong>
+between device and phone (authenticate the pairing, encrypt the link —
+an attacker in range is a threat); the <strong>untrusted phone</strong>
+(keystore storage, pinning, as SC-21); and the <strong>backend/PHI
+store</strong> (as SC-03, with per-patient authZ and full audit).
+Because health data is involved throughout, <strong>LINDDUN runs
+alongside STRIDE</strong>, and reading integrity is treated as a safety
+concern. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: PHI and reading
+integrity. STRIDE + LINDDUN + MASVS across device, phone and
+backend.</li>
+<li><span class="ph p2">Model</span> Draw the BLE link, phone and
+backend; mark all three boundaries and the PHI flow end to end.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element (incl. BLE
+pairing/spoofing, reading tampering); LINDDUN for PHI; MASVS for the
+app.</li>
+<li><span class="ph p4">Rate</span> PHI disclosure and reading tampering
+rate high.</li>
+<li><span class="ph p5">Mitigate</span> Authenticated encrypted pairing,
+reading integrity, keystore, pinning, per-patient authZ,
+minimisation.</li>
+<li><span class="ph p6">Validate</span> Test pairing security and
+end-to-end PHI protection; re-model on device/firmware changes. </li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>PHI disclosure (device, phone, transit, backend)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt end to end; keystore; TLS+pinning; minimise; per-patient
+authZ</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Reading tampering (integrity → care risk)</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Sign/validate readings; integrity checks; anomaly detection</td>
+</tr>
+<tr>
+<td>3</td>
+<td>BLE pairing spoofing / interception</td>
+<td>S/T/I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Authenticated, encrypted pairing; bonded devices only</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Insecure on-device storage of health data</td>
+<td>I</td>
+<td>High</td>
+<td>High</td>
+<td>Keystore/keychain, minimal retention (SC-21)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Client-side trust</td>
+<td>T/E</td>
+<td>High</td>
+<td>High</td>
+<td>Server-side authorization (SC-21/03)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Privacy: linkability/excessive collection (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Minimisation, consent, purpose limitation, de-identify sharing</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Account takeover</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Strong/biometric auth; step-up</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Pairing:</em>
+authenticated, encrypted, bonded BLE. <em>Device integrity:</em>
+signed/validated readings, anomaly detection. <em>Mobile:</em> keystore,
+pinning, server-side authZ (SC-21). <em>Backend:</em> per-patient authZ,
+encryption, full audit (SC-03). <em>Privacy (LINDDUN):</em>
+minimisation, consent, de-identified sharing. Map to MASVS, HIPAA/GDPR
+and medical-device guidance (verify). </p>
+<p> <strong>Before:</strong> design secure pairing, reading
+integrity and end-to-end PHI protection; involve privacy and (if a
+regulated device) safety. <strong>During:</strong> re-model firmware/app
+changes and new sharing features; test pairing and PHI flows.
+<strong>After:</strong> monitor for anomalous readings and access; meet
+health-data regulatory duties; re-model on device revisions. </p>
+<p> Reading integrity is a patient-safety matter, not just
+data integrity — treat tampering seriously. Residual risk: the paired
+device's own firmware and the BLE stack add attack surface (SC-47);
+regulated medical devices carry additional legal/safety obligations
+(verify). </p>
+<h2 id="sc-23--retail-mobile-app-with-in-app-payments-pb">SC-23 · Retail
+Mobile App with In-App Payments </h2>
+<p> <strong>ShopGo</strong> is a retailer's mobile app: browse,
+order, pay with stored cards or a mobile wallet, collect loyalty points,
+and use in-store features (QR, location). <strong>What's at
+stake:</strong> payment and loyalty fraud, personal data, and the same
+untrusted-device concerns as any mobile app — with the added surface of
+wallet integrations and in-store features. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Mobile (retail) |
+App + mobile backend + payment/wallet | STRIDE + MASVS | Payment tokens,
+loyalty, PII | SC-01, SC-21, SC-11 | </p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="m23" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="150" height="130" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="83" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Untrusted
+device</text>
+<rect x="176" y="26" width="130" height="130" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="241" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="324" y="26" width="170" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="409" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Retail
+backend</text>
+<rect x="512" y="26" width="100" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="562" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data</text>
+<rect x="620" y="26" width="82" height="130" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="661" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Payment/wallet</text>
+<circle cx="80" cy="92" r="22" fill="#fff" stroke="#b83b3b"/><text x="80" y="95" text-anchor="middle" font-size="6.5" fill="#992d2d">App</text>
+<rect x="186" y="80" width="110" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="241" y="97" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="380" cy="82" r="19" fill="#fff" stroke="#1565a8"/><text x="380" y="85" text-anchor="middle" font-size="6">Orders</text>
+<circle cx="450" cy="120" r="18" fill="#fff" stroke="#1565a8"/><text x="450" y="123" text-anchor="middle" font-size="6">Loyalty</text>
+<line x1="528" y1="80" x2="602" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="528" y1="98" x2="602" y2="98" stroke="#1f7a45" stroke-width="1.2"/><text x="565" y="93" text-anchor="middle" fill="#1d7a43">orders/PII</text>
+<rect x="628" y="82" width="70" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="663" y="99" text-anchor="middle" font-size="6.5">Provider</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#m23)">
+<line x1="102" y1="90" x2="184" y2="90"/><line x1="296" y1="92" x2="362" y2="84"/><line x1="399" y1="82" x2="526" y2="84"/><line x1="399" y1="86" x2="626" y2="92" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-23: Retail mobile — payments offloaded to a provider/wallet; loyalty and orders in the backend.</div>
+<p> Standard untrusted-device model (SC-21) plus a retail backend
+(SC-01) behind a gateway. <strong>Card data is offloaded to the payment
+provider or the platform wallet</strong> so it never lands in the retail
+backend (minimising PCI scope). Loyalty and orders are in the private
+data zone. In-store features (QR, location) are additional untrusted
+inputs. The device is untrusted; all pricing, loyalty and payment
+authorization happen server-side. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: payment tokens,
+loyalty value, PII. STRIDE + MASVS; abuse cases for loyalty/payment
+fraud.</li>
+<li><span class="ph p2">Model</span> Draw device, backend,
+payment/wallet and in-store inputs; mark boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + MASVS + logic abuse
+(loyalty point manipulation, payment tampering, QR abuse).</li>
+<li><span class="ph p4">Rate</span> Payment/loyalty fraud and insecure
+storage rate high.</li>
+<li><span class="ph p5">Mitigate</span> Tokenised payments, server-side
+loyalty/price validation, keystore, pinning.</li>
+<li><span class="ph p6">Validate</span> MASVS + fraud testing; re-model
+on new payment/in-store features. </li>
+</ol>
+<h3 id="top-threats-stride--masvs-1">Top threats (STRIDE + MASVS)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Loyalty/points fraud (client-side manipulation)</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Server-side loyalty logic and validation; anomaly detection</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Payment tampering / fraud</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Tokenised payments; server-side price/amount validation; provider
+controls</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Insecure storage (tokens, PII, loyalty)</td>
+<td>I</td>
+<td>High</td>
+<td>High</td>
+<td>Keystore/keychain; minimal data (SC-21)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Client-side trust</td>
+<td>T/E</td>
+<td>High</td>
+<td>High</td>
+<td>Server-side authorization and pricing</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Account takeover</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Strong/biometric auth; step-up for payment</td>
+</tr>
+<tr>
+<td>6</td>
+<td>In-store feature abuse (QR/location spoofing)</td>
+<td>T/S</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Validate QR/location server-side; don't trust device signals</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Transport interception</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>TLS + pinning</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Payments:</em>
+tokenisation/wallet (keep card data out of scope), server-side
+amount/price validation. <em>Loyalty:</em> server-side logic and fraud
+analytics (points are money). <em>Mobile:</em> keystore, pinning,
+server-side authZ (SC-21). <em>In-store:</em> validate QR/location
+server-side. Map to MASVS and PCI (via the provider). Model the backend
+as SC-01. </p>
+<p> <strong>Before:</strong> design tokenised payments and
+server-side loyalty/pricing; keep card data out of the backend.
+<strong>During:</strong> re-model each new payment method, wallet or
+in-store feature; test loyalty/payment fraud. <strong>After:</strong>
+monitor loyalty and payment fraud patterns; re-model on new features.
+</p>
+<p> Loyalty points are effectively currency and attract fraud
+— protect them like money with server-side logic and monitoring.
+Residual risk: wallet and in-store integrations add third-party and
+physical surfaces (SC-13); keep card data fully tokenised to limit PCI
+scope. </p>
+<h2 id="sc-24--thin-client--virtual-desktop-vdi-pb">SC-24 · Thin-Client
+/ Virtual Desktop (VDI) </h2>
+<p> <strong>RemoteDesk</strong> gives staff (and contractors) a
+virtual desktop: they connect from any endpoint to a hosted VDI
+environment where the real applications and data live, so nothing
+sensitive rests on the local device. <strong>What's at stake:</strong>
+the VDI becomes a concentrated gateway to internal systems — a
+compromise of the broker, an escape from the virtual desktop, or data
+exfiltration through the session (clipboard, drives, printing) can
+expose the whole internal estate. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Endpoint (VDI) |
+Endpoint + broker/gateway + virtual desktops + apps | STRIDE | Internal
+apps/data via the session | SC-25, SC-29, SC-18 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="m24" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="120" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Endpoints
+(any)</text>
+<rect x="140" y="26" width="140" height="135" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="210" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ
+(broker/gateway)</text>
+<rect x="292" y="26" width="180" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="382" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Virtual
+desktops</text>
+<rect x="482" y="26" width="140" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="552" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Internal
+apps/data</text>
+<rect x="632" y="26" width="70" height="135" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="667" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="16" y="92" width="100" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="66" y="109" text-anchor="middle" font-size="7">Thin
+client / BYOD</text>
+<rect x="150" y="90" width="120" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="210" y="107" text-anchor="middle" fill="#7a3d00">Connection
+broker + MFA</text>
+<rect x="304" y="66" width="70" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="339" y="81" text-anchor="middle" font-size="6.5">VD
+pool</text>
+<rect x="384" y="66" width="76" height="22" rx="3" fill="#fff" stroke="#1565a8"/><text x="422" y="81" text-anchor="middle" font-size="6.5">Golden
+img</text>
+<line x1="498" y1="80" x2="608" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="498" y1="100" x2="608" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="553" y="95" text-anchor="middle" fill="#1d7a43">apps
+/ file shares</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#m24)">
+<line x1="116" y1="105" x2="148" y2="103"/><line x1="270" y1="103" x2="302" y2="85"/><line x1="374" y1="77" x2="480" y2="85"/></g>
+<text x="360" y="172" text-anchor="middle" font-size="7" fill="#4a5a6e">The
+broker authenticates and brokers; virtual desktops are isolated; session
+features (clipboard/drives) are controlled.</text> </svg></p>
+<div class="cap">Figure SC-24: VDI — the broker/gateway is the guarded entry; virtual desktops are the concentrated internal foothold to isolate.</div>
+<p> The <strong>connection broker/gateway</strong> in the DMZ is
+the sole entry — endpoints never reach virtual desktops or internal apps
+directly, and it enforces MFA. Virtual desktops sit in their own zone
+and are <strong>isolated from each other</strong> (a compromised session
+must not reach another user's). <strong>Session features that enable
+exfiltration</strong> — clipboard, drive/USB redirection, printing — are
+controlled by policy. Internal apps/data are reached from the VDI zone
+under least privilege. The endpoint is untrusted (that's the point of
+VDI), but the VDI session is a powerful internal foothold. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: internal apps/data
+reachable via sessions. In scope: endpoint↔︎broker, broker, virtual
+desktops, VDI↔︎internal, session features.</li>
+<li><span class="ph p2">Model</span> Draw endpoints, broker, VD pool and
+internal targets; mark the broker boundary and session-feature
+channels.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE: broker compromise, VD
+escape, session-based exfiltration, credential theft in the session,
+lateral movement.</li>
+<li><span class="ph p4">Rate</span> Broker compromise and session
+exfiltration rate high.</li>
+<li><span class="ph p5">Mitigate</span> Hardened MFA broker, VD
+isolation, controlled session features, least privilege,
+monitoring.</li>
+<li><span class="ph p6">Validate</span> Test VD isolation and
+session-feature controls; re-model on VDI changes. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Broker/gateway compromise (mass access)</td>
+<td>E</td>
+<td>Low</td>
+<td>High</td>
+<td>Harden and patch the broker; MFA; restrict exposure; monitor</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Data exfiltration via session (clipboard/drive/print)</td>
+<td>I</td>
+<td>High</td>
+<td>High</td>
+<td>Disable/limit clipboard, drive redirection and printing by
+policy</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Virtual-desktop escape / cross-session access</td>
+<td>E</td>
+<td>Low</td>
+<td>High</td>
+<td>VD isolation; hypervisor hardening; no shared writable state</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Credential theft within the session</td>
+<td>I/S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Credential Guard, no cached admin creds, session monitoring</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Lateral movement from VDI to internal systems</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least privilege from the VDI zone; segmentation; jump-host
+model</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Weak endpoint compromising the session</td>
+<td>S</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Endpoint posture checks; MFA; the point of VDI limits local
+data</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Golden-image compromise (affects all desktops)</td>
+<td>T</td>
+<td>Low</td>
+<td>High</td>
+<td>Protect and validate the image build; scan; controlled updates</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Entry:</em>
+hardened, patched, MFA-enforced broker with limited exposure.
+<em>Isolation:</em> virtual-desktop isolation and hypervisor hardening.
+<em>Exfiltration:</em> policy-controlled clipboard/drive/print
+redirection. <em>Internal access:</em> least privilege from the VDI
+zone, segmentation. <em>Session:</em> Credential Guard, monitoring.
+<em>Image:</em> protected, scanned golden image. Model the identity
+(SC-25) and internal estate (SC-29) it reaches. </p>
+<p> <strong>Before:</strong> design the broker, VD isolation,
+session-feature policy and least-privilege internal access.
+<strong>During:</strong> re-model changes to the broker, images or
+session features; test isolation and exfiltration controls.
+<strong>After:</strong> monitor broker access, session anomalies and
+VDI-to-internal movement; keep the broker and images patched (Volume 5).
+</p>
+<p> VDI concentrates access — the broker is a high-value
+target and each session is an internal foothold, so exfiltration
+channels (clipboard/drives/print) and VD isolation matter as much as the
+login. Residual risk: a determined user or malware in a session can
+still attempt to reach internal systems, so apply least privilege and
+monitoring from the VDI zone inward (SC-29). </p>

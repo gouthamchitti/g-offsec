@@ -1,0 +1,722 @@
+<h1 id="part-b--persistence-and-privilege-escalation-part">Part B —
+Persistence and Privilege Escalation </h1>
+<p><span class="pn">Hunts HH-06 to HH-10</span></p>
+<h2 id="hh-06--scheduled-task-and-service-persistence-pb">HH-06 ·
+Scheduled Task and Service Persistence </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Persistence |
+T1053.005 · T1543.003 | Endpoint · Windows logs | Foundational | Weekly
+| HH-07, HH-08, HH-18 | </p>
+<p> Find attacker persistence created through scheduled tasks and
+Windows services — one of the most common ways malware and
+hands-on-keyboard attackers survive reboots and re-establish access.
+</p>
+<p> An attacker has created a scheduled task or Windows service
+that runs a suspicious binary or script (from a user-writable path,
+encoded, or pointing to an interpreter) to persist. This appears as
+task/service creation outside change windows, by unusual users, or with
+suspicious actions. </p>
+<p> <strong>T1053.005</strong> Scheduled Task ·
+<strong>T1543.003</strong> Windows Service. Hunt the <em>content and
+context</em> of new tasks/services (path, actor, timing), not just their
+existence. </p>
+<p> Windows event logs 4698 (task created), 7045 (service
+installed), 4697; EDR process and registry telemetry; a baseline of
+legitimate tasks/services. </p>
+<p> [Hypothesis: persistence via new tasks/services]</p>
+<p>[Collect new tasks (4698) and services (7045) in the window]</p>
+<p>[Any new tasks/services?] [None: record assurance]</p>
+<p>[Filter software installs, patching, known automation]</p>
+<p>[Suspicious action/path/actor remains?] [Benign: baseline
+it]</p>
+<p>[Pivot: the referenced binary, its creator, other hosts]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-08 · detection for suspicious task/service creation]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Pull 4698 and 7045 events (and EDR task/service creation) for the
+window</td>
+<td>Windows/EDR</td>
+<td>New task/service list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude vendor installs, patch cycles and known automation. Keep
+tasks/services whose action is an interpreter, an encoded command, or a
+user-writable path</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag creation outside change windows, by non-admin or new accounts,
+or with random names</td>
+<td>Logs</td>
+<td>Prioritised set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Inspect the referenced binary/script (hash, signature), the creating
+process, and search other hosts for the same</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-08 and remove persistence</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for suspicious task/service creation with exclusions</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>// new scheduled tasks / services with suspicious actions
+win_events
+| where event_id in (4698, 7045)
+| extend action = coalesce(task_command, service_image_path)
+| where action has_any (&quot;powershell&quot;,&quot;cmd /c&quot;,&quot;wscript&quot;,&quot;mshta&quot;,&quot;rundll32&quot;,&quot;.hta&quot;,
+                        &quot;-enc&quot;,&quot;AppData&quot;,&quot;\\Temp\\&quot;,&quot;\\Public\\&quot;,&quot;http&quot;)
+     or action matches regex @&quot;\\[a-z0-9]{6,12}\.exe$&quot;
+| project time, host, event_id, actor=subject_user, name=task_or_service_name, action</code></pre>
+<p></p>
+<p> Pivot to the binary's hash (estate-wide), the process that
+created the task/service (was it an interpreter? → HH-03), the actor
+account (compromised? → HH-05), and any C2 from the persisted binary
+(HH-22). </p>
+<p> Software installers creating services; management
+agents' scheduled tasks; backup and patch jobs; GPO-deployed tasks.
+Exclude by signer, known name patterns and change windows — but review
+anything that shells out. </p>
+<p> <strong>Outputs:</strong> suspicious task/service
+findings, verdicts, exclusions. <strong>Detection:</strong> "scheduled
+task/service created with an interpreter or user-writable action".
+<strong>Gap:</strong> hosts not forwarding 4698/7045. </p>
+<p> <strong>Situation.</strong> Weekly persistence hunt over
+4698/7045.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>130 new tasks/services in 7 days</td>
+<td>Candidate list</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>Excluded installers/patch/GPO</td>
+<td>5 remain</td>
+</tr>
+<tr>
+<td>+50 min</td>
+<td>One task runs <code>powershell -enc</code> from
+<code>\Public\</code>, created by a normal user</td>
+<td>1 lead</td>
+</tr>
+<tr>
+<td>+75 min</td>
+<td>Same task on 3 hosts; binary is a known loader</td>
+<td>IR-08 raised; detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A persistence mechanism across three hosts
+found and removed, with a durable detection. </p>
+<h2 id="hh-07--registry-run-keys-and-startup-persistence-pb">HH-07 ·
+Registry Run Keys and Startup Persistence </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Persistence |
+T1547.001 · T1037 · T1546 | Endpoint (EDR) | Foundational | Weekly |
+HH-06, HH-08 | </p>
+<p> Find persistence written to autostart locations — Run/RunOnce
+keys, the Startup folder, and logon scripts — that launch attacker code
+when a user logs in or the system boots. </p>
+<p> An attacker has added an autostart entry (registry Run key,
+Startup-folder item, or logon script) pointing to a suspicious payload,
+so their code runs automatically. This appears as registry writes to Run
+keys or file writes to Startup folders referencing user-writable paths
+or interpreters. </p>
+<p> <strong>T1547.001</strong> Registry Run Keys / Startup
+Folder · <strong>T1037</strong> Boot or Logon Initialization Scripts ·
+<strong>T1546</strong> Event-Triggered Execution. </p>
+<p> EDR registry-modification and file-creation events;
+Autoruns-style collection; a baseline of legitimate autostart entries.
+</p>
+<p> [Hypothesis: autostart persistence added]</p>
+<p>[Collect writes to Run keys / Startup folders / logon
+scripts]</p>
+<p>[Any new autostart entries?] [None: record assurance]</p>
+<p>[Filter known-good software autostarts]</p>
+<p>[Suspicious target remains?] [Benign: baseline it]</p>
+<p>[Pivot: the payload, the writing process, other hosts]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-08 · detection for suspicious autostart writes]
+</p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather registry writes to Run/RunOnce and file writes to Startup
+folders and logon-script paths</td>
+<td>EDR</td>
+<td>Autostart changes</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude known software; keep entries pointing to
+<code>%AppData%</code>, <code>%Temp%</code>, <code>%Public%</code>,
+interpreters, or with encoded content</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Inspect the referenced payload, the writing process, and search
+estate-wide for the same value</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-08</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for suspicious autostart writes</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>registry_events
+| where key has_any (&quot;\\CurrentVersion\\Run&quot;,&quot;\\RunOnce&quot;,&quot;\\Winlogon\\Shell&quot;,&quot;\\Userinit&quot;)
+| where value_data has_any (&quot;AppData&quot;,&quot;\\Temp\\&quot;,&quot;\\Public\\&quot;,&quot;powershell&quot;,&quot;mshta&quot;,&quot;rundll32&quot;,&quot;-enc&quot;,&quot;http&quot;)
+| union (file_events
+        | where path has_any (&quot;\\Startup\\&quot;) and action==&quot;create&quot;
+        | where path endswith_any (&quot;.lnk&quot;,&quot;.vbs&quot;,&quot;.js&quot;,&quot;.bat&quot;,&quot;.ps1&quot;,&quot;.exe&quot;))
+| project time, host, user, key, value_data, writing_process</code></pre>
+<p></p>
+<p> Pivot to the payload hash, the writing process (HH-03), and
+correlate with other persistence (HH-06/08) — attackers often plant
+several. </p>
+<p> Legitimate software adding Run keys on install;
+updaters; user-installed apps. Exclude by signer and known paths;
+scrutinise anything pointing to user-writable or interpreter targets.
+</p>
+<p> <strong>Outputs:</strong> suspicious autostart findings,
+verdicts, exclusions. <strong>Detection:</strong> "Run-key/Startup write
+to a user-writable or interpreter target". <strong>Gap:</strong> hosts
+without registry telemetry. </p>
+<p> <strong>Situation.</strong> Weekly autostart hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>300 autostart writes in 7 days</td>
+<td>Candidates</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>Excluded signed software</td>
+<td>4 remain</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>A Run key launching <code>mshta</code> from <code>%AppData%</code>
+on one host</td>
+<td>1 lead</td>
+</tr>
+<tr>
+<td>+65 min</td>
+<td>Correlated with a scheduled task (HH-06) on the same host</td>
+<td>IR-08 raised; detections added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A second persistence layer discovered
+alongside a task, both removed. </p>
+<h2 id="hh-08--wmi-event-subscription-persistence-pb">HH-08 · WMI
+Event-Subscription Persistence </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Persistence /
+Evasion | T1546.003 | Endpoint (EDR) | Advanced | Quarterly | HH-06,
+HH-11 | </p>
+<p> Detect the stealthy, fileless persistence attackers achieve
+through permanent WMI event subscriptions, which survive reboots and are
+invisible to casual inspection. </p>
+<p> A skilled attacker has created a permanent WMI event
+subscription (an <code>__EventFilter</code> bound to a
+<code>CommandLineEventConsumer</code> or
+<code>ActiveScriptEventConsumer</code>) that runs code on a trigger such
+as boot or a time interval, persisting without any file on disk. </p>
+<p> <strong>T1546.003</strong> Windows Management
+Instrumentation Event Subscription. This is a high-skill technique, so a
+positive finding usually indicates a capable, deliberate adversary —
+escalate accordingly. </p>
+<p> EDR/Sysmon WMI events (19 = filter, 20 = consumer, 21 =
+binding); the WMI repository (<code>OBJECTS.DATA</code>) for offline
+analysis; a baseline of legitimate WMI subscriptions (few environments
+have many). </p>
+<p> [Hypothesis: WMI event-subscription persistence
+exists]</p>
+<p>[Collect WMI filter/consumer/binding creation events]</p>
+<p>[Any WMI subscriptions found?] [None: record assurance, confirm
+WMI logging]</p>
+<p>[Filter the handful of known-good (monitoring/management)]</p>
+<p>[Suspicious consumer (command/script) remains?] [Benign:
+baseline it]</p>
+<p>[Pivot: the command run, the creator, estate-wide search]</p>
+<p>[Malicious?] [Benign: document]</p>
+<p>[Hand to IR-08 · detection for WMI subscription creation]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather Sysmon 19/20/21 (or EDR WMI) events for the window; where
+absent, parse the WMI repository</td>
+<td>EDR / repo</td>
+<td>Subscription list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude known monitoring/management subscriptions; keep any
+<code>CommandLineEventConsumer</code>/<code>ActiveScriptEventConsumer</code>
+running commands or scripts</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Inspect the consumer's command, the trigger filter, the creating
+account, and search all hosts</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious — treat as a capable adversary (IR-08, consider
+IR-02)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for WMI permanent-subscription creation, especially
+command/script consumers</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>wmi_events   // Sysmon 19/20/21 or EDR equivalent
+| where activity in (&quot;WmiFilterEvent&quot;,&quot;WmiConsumerEvent&quot;,&quot;WmiBindingEvent&quot;)
+| where consumer_type in (&quot;CommandLineEventConsumer&quot;,&quot;ActiveScriptEventConsumer&quot;)
+| project time, host, user, filter_query, consumer_type, consumer_command
+// offline: analyse OBJECTS.DATA for __EventFilter / __EventConsumer / __FilterToConsumerBinding</code></pre>
+<p></p>
+<p> Pivot to the command the consumer runs (decode it — HH-13),
+the creating process/account, and estate-wide presence (attackers deploy
+the same subscription widely). Correlate with other persistence. </p>
+<p> Legitimate management and monitoring tools do use WMI
+subscriptions, but they are few and known. Baseline them once; anything
+new that runs a command or script deserves scrutiny. </p>
+<p> <strong>Outputs:</strong> WMI-subscription findings,
+verdicts, the known-good baseline. <strong>Detection:</strong> alert on
+permanent WMI subscription creation with command/script consumers.
+<strong>Gap:</strong> hosts without WMI-operational logging (common —
+enabling it is a valuable outcome). </p>
+<p> <strong>Situation.</strong> Quarterly advanced hunt for WMI
+persistence.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Collect WMI subscriptions estate-wide</td>
+<td>12 found</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>9 are the monitoring agent; 3 are
+<code>CommandLineEventConsumer</code></td>
+<td>3 leads</td>
+</tr>
+<tr>
+<td>+90 min</td>
+<td>The 3 run an hourly encoded PowerShell on 3 servers</td>
+<td>Malicious; decoded to a beacon loader</td>
+</tr>
+<tr>
+<td>+2 h</td>
+<td>IR-02 raised (capable adversary); detection + WMI logging rolled
+out</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A stealthy, skilled persistence technique
+uncovered, escalated as a real intrusion, and WMI logging enabled
+fleet-wide. </p>
+<h2 id="hh-09--new-or-abused-accounts-and-group-changes-pb">HH-09 · New
+or Abused Accounts and Group Changes </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Persistence / Priv.
+Esc. | T1136 · T1098 · T1078 | Identity · Windows logs | Foundational |
+Weekly | HH-16, HH-27 | </p>
+<p> Find attacker-created accounts and unauthorised additions to
+privileged groups — a common way attackers keep access and escalate
+privileges. </p>
+<p> An attacker has created a new account or added an existing
+account to a privileged group (Domain Admins, Enterprise Admins, local
+Administrators, Global Administrators) outside change control, to
+persist and escalate. </p>
+<p> <strong>T1136</strong> Create Account ·
+<strong>T1098</strong> Account Manipulation · <strong>T1078</strong>
+Valid Accounts. Context is everything: hunt changes <em>without a
+ticket, at odd hours, by unusual actors</em>. </p>
+<p> Windows 4720 (account created), 4728/4732/4756 (group adds),
+4670 (permissions), cloud directory audit logs; change-management
+records; a privileged-group membership baseline. </p>
+<p> [Hypothesis: rogue accounts / privileged group
+adds]</p>
+<p>[Collect account creations and privileged-group changes]</p>
+<p>[Any changes?] [None: record assurance]</p>
+<p>[Match against change tickets and known automation]</p>
+<p>[Unapproved change remains?] [Approved: document]</p>
+<p>[Pivot: who made it, from where, what the account did]</p>
+<p>[Malicious?] [Benign/oversight: report to IAM]</p>
+<p>[Hand to IR-16 · detection + alert on privileged group changes]
+</p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Pull account creations and privileged-group additions (on-prem and
+cloud) for the window</td>
+<td>AD/cloud audit</td>
+<td>Change list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Reconcile against change tickets and known provisioning
+automation</td>
+<td>Change records</td>
+<td>Unapproved set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag odd hours, unusual actors, or new accounts immediately granted
+privilege</td>
+<td>Logs</td>
+<td>Prioritised set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the actor and source host, and review what each
+new/elevated account did</td>
+<td>EDR/logs</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious vs. oversight. Raise IR-16 if malicious</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Real-time alert on privileged-group changes; periodic access
+review</td>
+<td>Detection eng.</td>
+<td>Rule + review</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>win_events
+| where event_id in (4720, 4728, 4732, 4756)
+| join kind=leftouter (change_tickets) on $left.target==$right.account
+| where isempty(ticket_id)     // no approved change
+| project time, host, event_id, actor=subject_user, target=target_account, group=group_name
+| sort by time desc</code></pre>
+<p></p>
+<p> Pivot to the actor account (compromised? HH-05), the source
+host, the new account's subsequent logons and actions, and correlate
+with privileged-account abuse (HH-16/IR-16). </p>
+<p> Legitimate onboarding and role changes, and automated
+provisioning. Reconcile against tickets/HR feeds; the residue after
+reconciliation is what to investigate. </p>
+<p> <strong>Outputs:</strong> unapproved account/group-change
+findings, verdicts. <strong>Detection:</strong> real-time alert on
+privileged-group membership changes; scheduled access reviews.
+<strong>Gap:</strong> systems whose account changes are not centrally
+logged. </p>
+<p> <strong>Situation.</strong> Weekly account-and-group
+hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>60 account/group changes in 7 days</td>
+<td>Change list</td>
+</tr>
+<tr>
+<td>+20 min</td>
+<td>58 matched tickets/automation</td>
+<td>2 unapproved</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>A service account added to Domain Admins at 02:00, no ticket</td>
+<td>1 strong lead</td>
+</tr>
+<tr>
+<td>+60 min</td>
+<td>Actor was a compromised helpdesk admin</td>
+<td>IR-16 raised; real-time DA-change alert enabled</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> An escalation-and-persistence attempt
+caught, and a real-time alert put in place for privileged-group changes.
+</p>
+<h2 id="hh-10--privilege-escalation-uac-bypass-and-token-abuse-pb">HH-10
+· Privilege Escalation: UAC Bypass and Token Abuse </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Privilege Escalation
+| T1548.002 · T1134 · T1055 | Endpoint (EDR) | Advanced | Quarterly |
+HH-03, HH-12 | </p>
+<p> Detect local privilege escalation on Windows — UAC bypasses,
+access-token manipulation, and process injection used to gain higher
+privileges on a host the attacker already controls. </p>
+<p> An attacker with user-level access is escalating to
+admin/SYSTEM on a host via a UAC-bypass technique (auto-elevating binary
+abuse), token theft/impersonation, or injection into a higher-privileged
+process. This appears as known bypass process chains, unusual elevation,
+or cross-privilege injection. </p>
+<p> <strong>T1548.002</strong> Bypass User Account Control ·
+<strong>T1134</strong> Access Token Manipulation ·
+<strong>T1055</strong> Process Injection. These are host-level
+techniques best seen in rich EDR telemetry. </p>
+<p> EDR process creation with integrity levels, parent-child
+chains, token/privilege events, and injection telemetry (remote thread
+creation, handle access); Windows 4672 (special privileges), 4688.
+</p>
+<p> [Hypothesis: local privilege escalation in
+progress]</p>
+<p>[Hunt known UAC-bypass chains + anomalous elevation +
+injection]</p>
+<p>[Any candidates?] [None: record assurance]</p>
+<p>[Filter legitimate elevation (admins, installers)]</p>
+<p>[Suspicious escalation remains?] [Benign: document]</p>
+<p>[Pivot: the user, preceding activity, what ran elevated]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-02 · detection for the bypass/injection pattern]
+</p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather process chains showing integrity-level jumps, known
+UAC-bypass binaries (e.g. <code>fodhelper</code>, <code>eventvwr</code>,
+<code>sdclt</code> spawning children), and remote-thread injection</td>
+<td>EDR</td>
+<td>Candidate set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude legitimate admin elevation and installers; keep
+user→high/SYSTEM jumps via unusual parents or injection</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Review the user, what preceded the escalation, and what ran with the
+new privileges</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-02 (host likely part of an
+intrusion)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for the specific bypass/injection chains observed</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_creation
+| where parent_process in~ (&quot;fodhelper.exe&quot;,&quot;eventvwr.exe&quot;,&quot;sdclt.exe&quot;,&quot;computerdefaults.exe&quot;)
+      and child_integrity in (&quot;High&quot;,&quot;System&quot;) and parent_integrity==&quot;Medium&quot;
+| union (injection_events | where source_integrity &lt; target_integrity)   // cross-privilege injection
+| project time, host, user, parent_process, child_process, parent_integrity, child_integrity</code></pre>
+<p></p>
+<p> Pivot to what the elevated process did (dumping
+credentials? HH-12; persistence? HH-06/07/08), the user's initial access
+(HH-01/05), and estate-wide occurrence of the same chain. </p>
+<p> Legitimate admin elevation, software installers, and
+some management tools use auto-elevation. Baseline by host role and
+signer; genuine bypass chains are rare and distinctive. </p>
+<p> <strong>Outputs:</strong> escalation findings, verdicts.
+<strong>Detection:</strong> rules for the observed UAC-bypass parents
+and cross-privilege injection. <strong>Gap:</strong> hosts without
+integrity-level or injection telemetry. </p>
+<p> <strong>Situation.</strong> Quarterly privilege-escalation
+hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt known bypass chains + injection</td>
+<td>7 candidates</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>6 were installers/admins</td>
+<td>1 lead: <code>fodhelper.exe</code> spawning an elevated shell</td>
+</tr>
+<tr>
+<td>+80 min</td>
+<td>Preceded by a phishing execution (HH-01) on the same host</td>
+<td>Malicious; part of an active intrusion</td>
+</tr>
+<tr>
+<td>+2 h</td>
+<td>IR-02 raised; detection for the bypass chain deployed</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A local escalation caught and linked to an
+active intrusion, with a precise detection added. </p>

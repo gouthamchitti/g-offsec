@@ -1,0 +1,648 @@
+<h1 id="part-c--network-and-infrastructure-part">Part C — Network and
+Infrastructure </h1>
+<p><span class="pn">Playbooks IR-19 to IR-27</span></p>
+<h2 id="ir-19--volumetric--application-ddos-pb">IR-19 · Volumetric /
+Application DDoS </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Availability | SEV-2 (SEV-1 if
+revenue-critical is down) | T1498 · T1499 | NET + IC | IR-20, IR-46 |
+</p>
+<p> Restore availability of the targeted service quickly by
+shifting to mitigation, and tell customers what is happening, while
+checking that the flood is not a smokescreen for a second attack.
+</p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Monitoring</td>
+<td>Sudden traffic spike, latency and error rates rising, bandwidth
+saturation</td>
+<td>High</td>
+</tr>
+<tr>
+<td>CDN / DDoS provider</td>
+<td>"Attack detected / mitigating" notification</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Users / support</td>
+<td>"The website/app is down or very slow"</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Traffic dashboards; the DDoS-protection provider portal</td>
+<td>Mitigation active; service availability restored</td>
+</tr>
+<tr>
+<td>The attack profile: layer 3/4 volumetric vs. layer 7
+application</td>
+<td>Attack characteristics documented; provider case opened</td>
+</tr>
+<tr>
+<td>Status-page and customer-comms access</td>
+<td>Customer updates; a post-incident capacity/rule review</td>
+</tr>
+</tbody>
+</table>
+<p> [Traffic spike / service degradation]</p>
+<p>[Confirm DDoS vs. a legitimate surge or an outage] [Not DDoS:
+hand to the relevant ops/incident process]</p>
+<p>[Engage the DDoS-protection provider · enable mitigation /
+scrubbing]</p>
+<p>[Is it layer 7 (application) rather than volumetric?]
+[Volumetric: rate-limit / geo-block / absorb via CDN]</p>
+<p>[Apply WAF rules, challenge pages, per-URL rate limits]</p>
+<p>[Is the DDoS masking another attack (login spikes, data
+access)?] [No: monitor until traffic normalises]</p>
+<p>[Run the relevant playbook for the hidden activity in
+parallel]</p>
+<p>[Post-incident: tune rules, review capacity · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm it is an attack, not a marketing surge or an internal fault.
+Identify the target (IP, URL, API) and the traffic type</td>
+<td>NET</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Turn on DDoS mitigation: reroute through the scrubbing provider or
+enable always-on protection, and raise a provider case</td>
+<td>NET</td>
+<td>Provider case</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>For volumetric floods: geo-block or rate-limit at the edge, and let
+the CDN absorb the cacheable load</td>
+<td>NET</td>
+<td>Rule changes</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>For layer-7 floods: apply WAF signatures, JavaScript/CAPTCHA
+challenges, and per-endpoint rate limits on the abused URLs</td>
+<td>NET / APP</td>
+<td>WAF rules</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Watch for a smokescreen: parallel spikes in logins, API abuse, or
+data-access alerts</td>
+<td>SOC2</td>
+<td>Correlation check</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Confirm the service is healthy and keep mitigation on until the
+attack traffic stops for a sustained period</td>
+<td>NET</td>
+<td>Health check</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Review capacity and auto-scaling, refine rules, and consider
+always-on protection for exposed services</td>
+<td>NET</td>
+<td>Improvement ticket</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a ransom demand accompanies the attack (a ransom DDoS) → do not
+pay; engage LEG and the provider, who see these often.</li>
+<li>IF the attack is layer-7 and low-volume but precise → look for an
+application weakness being abused, and involve APP.</li>
+<li>IF customer-facing revenue is affected → <strong>SEV-1</strong>, and
+COM issues a status-page update. </li>
+</ul>
+<p> <strong>Preserve:</strong> traffic graphs, the provider's
+attack report (vectors, peak bps/pps/rps, source geography), and WAF
+logs.<br />
+<strong>IOCs / IOAs:</strong> a single URL hit millions of times;
+traffic from known booter/stresser ranges; a spoofed-source UDP
+reflection (NTP, DNS, memcached); a botnet user-agent pattern. </p>
+<p> TO: Customers (status page) · FROM: [Company]<br />
+We are currently experiencing a distributed denial-of-service attack
+affecting [service]. Our teams are actively mitigating it, and some
+users may see slowness or errors. Your data is not affected. We will
+update this page every [30 minutes]. Thank you for your patience.
+</p>
+<p> <strong>Situation.</strong> The e-commerce site slows to a
+crawl during a sale. Requests-per-second are 40× normal to
+<code>/search</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12:02</td>
+<td>Layer-7 flood confirmed against <code>/search</code></td>
+<td>Provider mitigation on; challenge page for <code>/search</code>
+(steps 1–4)</td>
+</tr>
+<tr>
+<td>12:15</td>
+<td>Login attempts also spike</td>
+<td>Smokescreen check: a credential-stuffing run in parallel
+(IR-15)</td>
+</tr>
+<tr>
+<td>12:40</td>
+<td>Service stabilises behind the challenge</td>
+<td>Both handled. Status page updated</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Service restored, mitigation tuned, and any parallel attack
+handled.</li>
+<li><strong>Metrics:</strong> time to mitigate, peak attack size,
+downtime, and whether a second attack was hidden. </li>
+</ul>
+<h2
+id="ir-20--suspicious-outbound--c2-traffic-and-data-staging-pb">IR-20 ·
+Suspicious Outbound / C2 Traffic and Data Staging </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Network / Command-and-control | SEV-2
+| T1071 · T1573 · T1048 · T1568 | SOC2 + NET | IR-08, IR-23, IR-24 |
+</p>
+<p> Confirm whether an internal host is talking to attacker
+infrastructure, block that channel, and find the process and account
+behind it before the attacker escalates or exfiltrates. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NDR / firewall / proxy</td>
+<td>Beaconing (regular small connections), connections to newly
+registered or rare domains, or to a known C2 IP</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>DNS</td>
+<td>High-entropy subdomains or large TXT responses (DNS tunnelling)</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Threat intel</td>
+<td>An internal host matching a C2 indicator from a feed</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network logs (firewall, proxy, DNS, NDR) with the internal host and
+destination</td>
+<td>The offending process and account identified</td>
+</tr>
+<tr>
+<td>EDR access to the internal host</td>
+<td>Channel blocked; host contained if malicious</td>
+</tr>
+<tr>
+<td>Threat-intel enrichment of the destination</td>
+<td>IOCs blocked estate-wide; scope of any data staged</td>
+</tr>
+</tbody>
+</table>
+<p> [Beaconing / rare-domain / C2 alert]</p>
+<p>[Enrich the destination: reputation, age, category, intel
+matches]</p>
+<p>[Is the destination clearly legitimate (known SaaS/CDN)?]
+[Legitimate: tune the rule · close]</p>
+<p>[Find the process and user on the host via EDR]</p>
+<p>[Is the process malicious or unauthorised?] [Legit app /
+misconfig: fix and document]</p>
+<p>[Isolate the host · block the destination at
+proxy/DNS/firewall]</p>
+<p>[Check for data staging/exfil (archives, large uploads)] [No
+exfil: eradicate and close]</p>
+<p>[Run IR-24 data exfiltration in parallel] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Enrich the destination (domain age, registrar, ASN, category,
+threat-intel hits) and describe the pattern (interval, jitter,
+bytes)</td>
+<td>SOC2</td>
+<td>Enrichment</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Scope</span></td>
+<td>On the host, map the connection to a process and parent process, and
+the account running it (EDR network+process view)</td>
+<td>SOC2</td>
+<td>Process finding</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Decide malicious vs. benign (a known updater, a misconfigured app,
+or genuine C2)</td>
+<td>SOC2</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If malicious: isolate the host and block the destination at the
+proxy, DNS and firewall</td>
+<td>SOC2 / NET</td>
+<td>Block IDs</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Hunt the estate for other hosts contacting the same infrastructure
+or showing the same beacon pattern</td>
+<td>SOC2</td>
+<td>Affected hosts</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check for staging: large archives created, <code>rclone</code>/cloud
+uploads, unusual outbound volume (IR-24)</td>
+<td>SOC2</td>
+<td>Exfil check</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove the malware and persistence (IR-08/IR-23). Reset the
+account</td>
+<td>IR / IAM</td>
+<td>Eradication log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add the IOCs to blocklists and detections. Improve DNS/proxy logging
+where visibility was thin</td>
+<td>SOC2</td>
+<td>Detection tickets</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF several hosts beacon to the same destination →
+<strong>outbreak/intrusion</strong> (IR-02).</li>
+<li>IF the channel is DNS tunnelling or over a legitimate service (a
+"living-off-trusted-sites" C2) → block at the DNS/proxy layer and hunt
+for the same technique.</li>
+<li>IF large data volumes are leaving → <strong>IR-24</strong>, and
+involve LEG/PRV. </li>
+</ul>
+<p> <strong>Preserve:</strong> full connection logs (source,
+destination, bytes, timing), DNS query logs, a memory image of the host,
+and the malicious binary if present.<br />
+<strong>IOCs / IOAs:</strong> fixed-interval connections with small
+jitter; a domain generated by an algorithm (DGA); TLS to an IP with no
+SNI; large DNS TXT responses; connections from <code>svchost</code> or
+<code>rundll32</code> to the internet. </p>
+<p> TO: [Host owner / manager] · FROM: SOC<br />
+We detected that [hostname] used by [user] was communicating with a
+malicious server. We have disconnected it from the network to protect
+the company. IT will provide a replacement device shortly. Please let us
+know if the user noticed anything unusual recently. </p>
+<p> <strong>Situation.</strong> NDR flags host WS-ENG-31
+beaconing every 60 seconds (with jitter) to a 5-day-old domain.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14:20</td>
+<td>The domain has no reputation and resolves to a VPS</td>
+<td>Enriched as suspicious (step 1)</td>
+</tr>
+<tr>
+<td>14:35</td>
+<td>EDR: <code>onedrive.exe</code> in <code>%AppData%</code> (fake) is
+the process</td>
+<td>Verdict malicious. Host isolated, domain blocked (steps 3–4)</td>
+</tr>
+<tr>
+<td>15:10</td>
+<td>One more host beacons to the same IP</td>
+<td>Escalated to IR-02</td>
+</tr>
+<tr>
+<td>16:00</td>
+<td>No large uploads found yet</td>
+<td>Both hosts contained. IOCs blocked</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The channel is blocked, affected hosts contained, and no data left
+(or IR-24 opened if it did).</li>
+<li><strong>Metrics:</strong> dwell time of the beacon before detection,
+hosts affected, and data volume staged. </li>
+</ul>
+<h2
+id="ir-21--internet-facing-service-exploited-vpn-edge-web-server-pb">IR-21
+· Internet-Facing Service Exploited (VPN, Edge, Web Server) </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Network / Exploitation | SEV-1 | T1190
+· T1133 · T1505.003 · T1078 | IC + IR + NET | IR-02, IR-25, IR-27 |
+</p>
+<p> Close the exploited entry point, find out whether the
+attacker got in and how far they went, and remove any foothold (web
+shell, new account, implant) they left on the edge device, which
+attackers reach first and trust least. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendor advisory / threat intel</td>
+<td>Active exploitation of a CVE in your VPN, firewall, gateway or
+appliance</td>
+<td>High</td>
+</tr>
+<tr>
+<td>WAF / IDS</td>
+<td>Exploit attempts against a known path; a web shell being
+accessed</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Device logs</td>
+<td>Unexpected config changes, new local accounts, or crashes on the
+appliance</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exposure list (all internet-facing services and versions)</td>
+<td>Patched or isolated device; entry confirmed or ruled out</td>
+</tr>
+<tr>
+<td>Device and WAF/IDS logs; a vendor compromise-assessment guide</td>
+<td>Foothold removed; internal spread scoped</td>
+</tr>
+<tr>
+<td>Credentials that the device could expose (VPN users, admin)</td>
+<td>Rotated credentials; hardened edge configuration</td>
+</tr>
+</tbody>
+</table>
+<p> [Advisory or alert: edge service exploited]</p>
+<p>[Confirm exposure and version · declare SEV-1 if actively
+exploited]</p>
+<p>[Contain: patch, or take the service offline / restrict to known
+IPs]</p>
+<p>[Check the device for compromise (web shell, new accounts, config
+changes)] [No compromise indicators: patch, monitor,
+close]</p>
+<p>[Assume breach: rotate all credentials the device held · image
+it]</p>
+<p>[Did the attacker move internally?] [Contained at the edge:
+rebuild the device]</p>
+<p>[Run IR-02 / IR-22 for internal activity]</p>
+<p>[Rebuild the appliance from clean firmware · harden · close]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the device, version and exposure. If it is being actively
+exploited in the wild, declare SEV-1</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Patch to the fixed version, or if no patch exists, restrict access
+to known IPs or take it offline. Apply the vendor's workaround</td>
+<td>NET</td>
+<td>Change record</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Run the vendor's compromise-assessment steps: check for web shells,
+unexpected files, new local/admin accounts, and config changes</td>
+<td>IR</td>
+<td>Assessment result</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review logs for successful exploitation, authentication anomalies
+and outbound connections from the device</td>
+<td>SOC2</td>
+<td>Timeline</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Rotate every credential the device stored or processed: VPN users,
+admin, RADIUS/LDAP bind, API keys, session tokens</td>
+<td>IAM</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If the attacker authenticated inward, scope internal activity
+(IR-02, IR-22)</td>
+<td>SOC2</td>
+<td>Internal scope</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rebuild the appliance from known-good firmware rather than cleaning
+it in place. Restore a validated config</td>
+<td>NET</td>
+<td>Rebuild record</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add the device to priority patching and monitoring. Reduce its
+exposure (management interfaces off the internet)</td>
+<td>NET</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a web shell or implant is found → <strong>assume full compromise
+of the device</strong> and rotate everything it touched, even after
+patching.</li>
+<li>IF the device authenticates users into the network → treat all those
+credentials as exposed.</li>
+<li>IF exploitation predates your logs → assume the worst case for dwell
+time and scope internally. </li>
+</ul>
+<p> <strong>Preserve:</strong> a full device image or config
+export, device and WAF/IDS logs, and the specific request that exploited
+it if captured.<br />
+<strong>IOCs / IOAs:</strong> new files in the web root; unexpected
+admin accounts on the appliance; outbound connections from a device that
+should only receive; config changes outside change control; the exploit
+URL path in access logs. </p>
+<p> TO: Remote-access users · FROM: IT Security<br />
+As a security precaution we have updated our remote-access system and
+require everyone to reset their password and sign in again at [portal].
+You may be disconnected briefly. If you cannot connect after [time],
+contact [helpdesk]. Thank you. </p>
+<p> <strong>Situation.</strong> A vendor advisory reports active
+exploitation of the company's SSL VPN. WAF logs show the exploit path
+being hit.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:00</td>
+<td>Exposure confirmed on the current, unpatched version</td>
+<td>SEV-1. Access restricted to known IPs (steps 1–2)</td>
+</tr>
+<tr>
+<td>09:30</td>
+<td>Assessment finds a web shell and a new local admin</td>
+<td>Assume breach. All VPN and admin credentials rotated (steps 3,
+5)</td>
+</tr>
+<tr>
+<td>12:00</td>
+<td>Logs show one inbound VPN session with a staff credential</td>
+<td>Internal scoping via IR-02</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Appliance rebuilt from clean firmware</td>
+<td>Management interface removed from the internet</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Entry point closed, device rebuilt clean, exposed credentials
+rotated, and internal activity scoped.</li>
+<li><strong>Metrics:</strong> time from advisory to containment, whether
+a foothold existed, and internal dwell time. </li>
+</ul>

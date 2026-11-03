@@ -1,0 +1,351 @@
+<h1 id="part-1--foundations-part">Part 1 — Foundations </h1>
+<p><span class="pn">The operating model behind every
+procedure</span></p>
+<h1 id="the-security-operation-in-one-page">The Security Operation in
+One Page</h1>
+<p>A security operation exists to <strong>prevent</strong> what it can,
+<strong>detect</strong> what prevention misses, <strong>respond</strong>
+to limit damage, and <strong>recover</strong> and
+<strong>learn</strong>. Everything in this handbook serves that loop.
+Three ideas make the procedures work in practice:</p>
+<ul>
+<li><strong>Coverage, retention, centralisation.</strong> You can only
+respond to and hunt for what you can see. Before any playbook helps, the
+right logs must be collected, kept long enough (attackers dwell for
+weeks), and shipped somewhere an attacker cannot delete. Where a
+procedure says "check the logs", it assumes you did this first.</li>
+<li><strong>Baselines.</strong> "Malicious" is usually "abnormal for
+this environment." Know normal — normal logons, processes, traffic,
+hours — so abnormal stands out. Every hunt and many detections rest on a
+baseline.</li>
+<li><strong>Preparation and practice.</strong> A playbook read for the
+first time during a crisis fails. Tabletop them, run the hunts on quiet
+days, test the backups. The teams that win incidents rehearsed.</li>
+</ul>
+<p> <strong>SIEM</strong> — central log collection, correlation,
+alerting. <strong>EDR</strong> — endpoint detection &amp; response (deep
+host telemetry + isolate/kill). <strong>IOC / IOA</strong> — Indicator
+of Compromise (artefact) / of Attack (behaviour). <strong>MITRE
+ATT&amp;CK</strong> — the catalogue of attacker techniques (T-numbers).
+<strong>Dwell time</strong> — how long an attacker stays undetected.
+<strong>Containment</strong> — stopping spread;
+<strong>eradication</strong> — removing the cause;
+<strong>recovery</strong> — restoring clean. </p>
+<h1 id="part-2--incident-response-playbooks-part">Part 2 —
+Incident-Response Playbooks </h1>
+<p><span class="pn">IR-01 to IR-40+ — respond calmly, in order, with
+evidence</span></p>
+<h1 id="incident-response-playbooks-ir-01--ir-22">Incident-Response
+Playbooks (IR-01 … IR-22)</h1>
+<p>Each playbook follows the PICERL lifecycle in compressed form. Adapt
+roles, thresholds and tool names to your environment. <strong>Contain
+before you fully understand if damage is spreading — "stop the bleeding"
+— then investigate.</strong> For any OT-affecting incident, operations
+own process decisions and Level 2 hosts are never auto-contained.</p>
+<p></p>
+<h3 id="ir-01--ransomware">IR-01 — Ransomware</h3>
+<p><strong>Trigger.</strong> Mass file encryption/renames, ransom notes,
+EDR ransomware detection, or the precursors (shadow-copy deletion,
+security tools disabled). <strong>Severity.</strong> P1.
+<strong>Identify.</strong> Scope affected hosts/shares; find patient
+zero; is OT/backup reachable? Confirm whether data was
+<strong>exfiltrated first</strong> (double extortion).
+<strong>Contain.</strong> Isolate affected hosts (EDR); disable
+compromised accounts; block SMB between segments; push encryptor hash to
+global block; restrict/close IT↔︎OT conduits per pre-agreed decision;
+protect backups (take them offline). <strong>Eradicate.</strong> Find
+initial access (phish, exposed service, valid account); remove
+persistence; reset credentials (privileged first; krbtgt twice if domain
+compromised). <strong>Recover.</strong> Rebuild from known-good, tested,
+offline/immutable backups in waves; verify clean before reconnecting;
+monitor 7–14 days. <strong>Learn.</strong> Root-cause the entry; close
+it; update this playbook; tabletop the next one.
+<strong>Evidence.</strong> Encryptor sample/hash, ransom note, affected
+inventory, exfil logs, entry vector. <strong>Comms.</strong> Executive
+sponsor (ransom stance), legal/regulator (breach clocks), customers if
+data exposed. <strong>Caution.</strong> Do not rely on paying; involve
+legal before any contact. Never wipe evidence you may need for
+reporting. </p>
+<p></p>
+<h3 id="ir-02--ransomware-precursor-caught-early-pre-encryption">IR-02 —
+Ransomware precursor caught early (pre-encryption)</h3>
+<p><strong>Trigger.</strong> Shadow-copy/backup deletion
+(<code>vssadmin delete shadows</code>), security tools disabled, or
+large staging/exfil detected — before encryption.
+<strong>Severity.</strong> P1 (act now — you may have minutes).
+<strong>Identify.</strong> Which host(s), which account, is it
+spreading? <strong>Contain.</strong> Isolate the host, disable the
+account, block the tooling, protect backups <strong>immediately</strong>
+— this is your best chance to prevent the encryption entirely.
+<strong>Eradicate / Recover / Learn.</strong> As IR-01, but you likely
+avoided the damage — capture how you caught it and strengthen that
+detection. <strong>Note.</strong> This is the highest-value ransomware
+outcome: the attack stopped before impact. Prioritise the precursor
+detections that make it possible. </p>
+<p></p>
+<h3 id="ir-03--wiper--destructive-malware">IR-03 — Wiper / destructive
+malware</h3>
+<p><strong>Trigger.</strong> Mass deletion/overwrite, boot failures
+fleet-wide, destruction without ransom demand.
+<strong>Severity.</strong> P1. <strong>Identify.</strong> Scope and
+spread mechanism (often self-propagating with stolen creds + an
+exploit). <strong>Contain.</strong> Aggressive isolation and
+segmentation; disable the spreading account; block the propagation path.
+<strong>Eradicate/Recover.</strong> Expect no decryption — rebuild from
+offline backups/golden images; OT sites first with local staff if
+affected. <strong>Caution.</strong> Wipers move fast (minutes).
+Segmentation and offline backups are your only real defence — there is
+no time to react once it starts. </p>
+<p></p>
+<h3
+id="ir-04--business-email-compromise-bec--email-account-takeover">IR-04
+— Business Email Compromise (BEC) / email account takeover</h3>
+<p><strong>Trigger.</strong> Anomalous mailbox rules
+(auto-forward/delete), impossible-travel sign-in, finance report of a
+fraudulent payment request, or MFA-fatigue approval.
+<strong>Severity.</strong> P1–P2 (P1 if funds moved).
+<strong>Identify.</strong> Which account(s); review sign-in logs,
+mailbox rules, sent items, OAuth app consents; scope who was emailed
+from it. <strong>Contain.</strong> Revoke sessions/tokens (not just
+reset password), reset credentials, remove malicious rules/apps,
+re-enforce MFA. <strong>Eradicate.</strong> Find entry
+(phish/reverse-proxy token theft); check other accounts; block the
+phishing infrastructure. <strong>Recover.</strong> Notify emailed
+parties of possible fraud; if funds moved, contact banks immediately
+(recall window is hours). <strong>Comms.</strong> Finance, legal,
+affected recipients. <strong>Caution.</strong> Cookie/token theft
+bypasses MFA — you must revoke sessions, not only reset the password.
+</p>
+<p></p>
+<h3 id="ir-05--phishing-reported-by-a-user-or-gateway">IR-05 — Phishing
+(reported by a user or gateway)</h3>
+<p><strong>Trigger.</strong> User report, email-gateway detection, or a
+click/credential-entry event. <strong>Severity.</strong> P3 → P2 if
+clicked/executed. <strong>Identify.</strong> Sender, subject, URLs,
+attachment hash; <strong>who received, who clicked, who entered
+credentials</strong> (gateway + proxy logs). <strong>Contain.</strong>
+Purge the message from all mailboxes; block sender/URL/hash; reset
+credentials of anyone who entered them; contain endpoints that executed
+a payload. <strong>Eradicate/Recover.</strong> Check clickers' endpoints
+for follow-on activity; user-awareness follow-up. <strong>Note.</strong>
+Speed matters: purge and block before more users click. </p>
+<p></p>
+<h3 id="ir-06--malware-on-an-endpoint">IR-06 — Malware on an
+endpoint</h3>
+<p><strong>Trigger.</strong> EDR/AV detection, suspicious process, or a
+user report. <strong>Severity.</strong> P2–P3.
+<strong>Identify.</strong> The triage triad — parent process, file path,
+command line; did it execute; network connections; hash reputation;
+other hosts with the same hash (fleet search). <strong>Contain.</strong>
+Isolate the host (EDR); block the hash; disable an involved account if
+credentials are at risk. <strong>Eradicate.</strong> Remove persistence;
+clean or rebuild; find delivery (email/USB/download/lateral).
+<strong>Recover.</strong> Restore; monitor. <strong>Learn.</strong> Turn
+the sample's behaviour/IOCs into detections and hunt the fleet. </p>
+<p></p>
+<h3 id="ir-07--credential-theft--lsass-dumping">IR-07 — Credential theft
+/ LSASS dumping</h3>
+<p><strong>Trigger.</strong> EDR credential-dumping alert or Sysmon
+Event 10 (non-security process reading LSASS).
+<strong>Severity.</strong> P1–P2. <strong>Identify.</strong> Which
+accounts were logged on to that host (all are at risk); look for
+follow-on logons elsewhere. <strong>Contain.</strong> Terminate/block
+the tool; isolate (IT); disable/reset exposed accounts (privileged
+first). For an OT domain controller, coordinate before isolating.
+<strong>Eradicate.</strong> Determine how admin rights were obtained;
+enforce Credential Guard/LSA protection and tiered admin.
+<strong>Recover/Learn.</strong> Watch for lateral movement; treat all
+creds on that host as compromised. </p>
+<p></p>
+<h3 id="ir-08--lateral-movement-detected">IR-08 — Lateral movement
+detected</h3>
+<p><strong>Trigger.</strong> Type-3 logon + remote service creation
+(PsExec pattern), WMI/WinRM from odd sources, unusual internal RDP, or
+one credential authenticating to many hosts. <strong>Severity.</strong>
+P1–P2. <strong>Identify.</strong> Map source → destinations and times;
+which credential; is the path heading toward crown jewels / OT?
+<strong>Contain.</strong> Isolate the source; disable the account; block
+the path (segmentation/host firewall); verify boundary rules.
+<strong>Eradicate/Recover.</strong> Rotate the exposed credential
+everywhere; hunt for other footholds. </p>
+<p></p>
+<h3 id="ir-09--privileged-account-compromise--domain-admin">IR-09 —
+Privileged account compromise / Domain Admin</h3>
+<p><strong>Trigger.</strong> Unexpected privileged logon (4672), new
+member of a privileged group (4728/4732), or DCSync indicator (4662
+replication by a non-DC). <strong>Severity.</strong> P1.
+<strong>Identify.</strong> Which privileged account/group; DCSync means
+assume <strong>full domain compromise</strong>.
+<strong>Contain.</strong> Disable the account; revoke sessions; restrict
+privileged logons. <strong>Eradicate.</strong> Domain-wide credential
+reset including <strong>krbtgt twice</strong>; review all privileged
+group membership; rebuild trust as needed. <strong>Caution.</strong>
+This is a forest-level event — plan carefully with leadership; rushed
+remediation can tip the attacker or miss forged tickets. </p>
+<p></p>
+<h3 id="ir-10--insider-threat-malicious-or-negligent">IR-10 — Insider
+threat (malicious or negligent)</h3>
+<p><strong>Trigger.</strong> Bulk data access/copy, off-hours activity,
+DLP alert, USB mass-copy, or an HR tip. <strong>Severity.</strong>
+P2–P3. <strong>Identify.</strong> What data, which account/device,
+business justification? <strong>Preserve evidence carefully</strong>
+(likely HR/legal case) with chain of custody. <strong>Contain.</strong>
+Involve HR and legal <strong>before</strong> acting; consider access
+suspension per policy; block exfil path.
+<strong>Eradicate/Recover.</strong> Revoke access on departure; review
+what was taken; strengthen DLP/least privilege.
+<strong>Caution.</strong> Insider cases are legal/HR-led — do not tip
+the subject; follow due process exactly. </p>
+<p></p>
+<h3 id="ir-11--data-breach--exfiltration">IR-11 — Data breach /
+exfiltration</h3>
+<p><strong>Trigger.</strong> Large outbound transfer to cloud
+storage/rare host, DLP alert, staging (archiving) detected, or extortion
+contact. <strong>Severity.</strong> P1–P2. <strong>Identify.</strong>
+What data left, how much, to where, over what period; is it
+personal/regulated? <strong>Contain.</strong> Block the destination;
+isolate/contain the source; disable the account; preserve logs.
+<strong>Eradicate/Recover.</strong> Close the access; quantify exposure
+for notification; engage legal for regulatory clocks.
+<strong>Comms.</strong> Legal, DPO/privacy, regulators (e.g. 72-hour
+under some regimes), affected parties. <strong>Caution.</strong>
+Notification timing is a legal obligation — start the clock decision
+early. </p>
+<p></p>
+<h3 id="ir-12--cloud-account--iam-compromise">IR-12 — Cloud account /
+IAM compromise</h3>
+<p><strong>Trigger.</strong> Cloud audit alerts — root/admin use, new
+IAM users/keys, policy changes, anomalous API calls, disabled logging.
+<strong>Severity.</strong> P1–P2. <strong>Identify.</strong> Which
+identity/keys; what was accessed/created; blast radius; is logging
+intact? <strong>Contain.</strong> Revoke keys/sessions; disable the
+identity; roll back malicious changes; re-enable logging.
+<strong>Eradicate.</strong> Find entry (leaked key, phished console,
+SSRF-stolen metadata creds); rotate all exposed secrets; enforce
+MFA/least privilege/IMDSv2. <strong>Recover/Learn.</strong> Review
+created resources (crypto-mining, backdoors); posture-scan the tenant.
+</p>
+<p></p>
+<h3 id="ir-13--exploited-public-facing-application--web-shell">IR-13 —
+Exploited public-facing application / web shell</h3>
+<p><strong>Trigger.</strong> WAF/app alert, service process spawning a
+shell, a new file in the web root, or outbound from an inbound-only
+server. <strong>Severity.</strong> P1. <strong>Identify.</strong> The
+exploited flaw (logs around the file's creation), commands run, source
+IPs, lateral movement. <strong>Contain.</strong> Isolate the server
+(preserve a copy of the web shell), block source, restrict egress.
+<strong>Eradicate.</strong> Remove the shell, patch the vulnerability,
+hunt web roots fleet-wide for others. <strong>Recover/Learn.</strong>
+Rebuild if trust is lost; tighten patch SLA for internet-facing systems
+(KEV first). </p>
+<p></p>
+<h3 id="ir-14--denial-of-service--ddos">IR-14 — Denial of Service /
+DDoS</h3>
+<p><strong>Trigger.</strong> Traffic far above baseline, service
+latency/timeouts, upstream/CDN alerts. <strong>Severity.</strong> P1–P2.
+<strong>Identify.</strong> Volumetric vs application-layer; sources; is
+it a <strong>smokescreen</strong> for another attack?
+<strong>Contain.</strong> Engage DDoS protection/CDN, rate-limit,
+upstream scrubbing with the ISP. <strong>Recover/Learn.</strong> Keep
+watching other systems for the real attack behind the noise;
+capacity/redundancy review. </p>
+<p></p>
+<h3
+id="ir-15--dns--domain-incident-hijack-tunnelling-malicious-domain">IR-15
+— DNS / domain incident (hijack, tunnelling, malicious domain)</h3>
+<p><strong>Trigger.</strong> Registrar/DNS changes you didn't make,
+DNS-tunnelling patterns (long/random subdomains, one-domain volume), or
+NXDOMAIN spikes (DGA). <strong>Severity.</strong> P2.
+<strong>Identify.</strong> Which records/domains; is DNS being used for
+C2/exfil; registrar account status. <strong>Contain.</strong> Lock the
+registrar account (MFA, registry lock), correct records, block the
+tunnelling domain, force DNS through controlled resolvers.
+<strong>Eradicate/Recover.</strong> Rotate registrar credentials;
+monitor for recurrence. </p>
+<p></p>
+<h3 id="ir-16--command-and-control--beaconing-detected">IR-16 —
+Command-and-control / beaconing detected</h3>
+<p><strong>Trigger.</strong> Regular callbacks to a rare/new
+destination, DNS tunnelling, or trusted-cloud/chat abuse; EDR C2
+detection. <strong>Severity.</strong> P1–P2. <strong>Identify.</strong>
+Which host/process owns the channel (correlate network beacon → endpoint
+process); destination reputation; how long it's been active.
+<strong>Contain.</strong> Block the destination; isolate the host;
+identify and remove the implant. <strong>Eradicate/Recover.</strong>
+Find initial access and persistence; hunt the domain/JA3 across the
+fleet. </p>
+<p></p>
+<h3 id="ir-17--persistence-discovered-taskservicewmiregistry">IR-17 —
+Persistence discovered (task/service/WMI/registry)</h3>
+<p><strong>Trigger.</strong> New scheduled task/service (4698/7045), WMI
+subscription, autorun, or (Linux) cron/systemd/SSH-key change flagged.
+<strong>Severity.</strong> P2–P3. <strong>Identify.</strong> What it
+launches, when it was created, by which process/account.
+<strong>Contain/Eradicate.</strong> Remove the persistence; find and
+address the initial access that placed it; hunt the same artefact
+fleet-wide. <strong>Learn.</strong> Add the persistence location to
+continuous monitoring. </p>
+<p></p>
+<h3 id="ir-18--maliciousunauthorised-script-powershelllolbin">IR-18 —
+Malicious/unauthorised script (PowerShell/LOLBin)</h3>
+<p><strong>Trigger.</strong> Script-block log of an
+encoded/download-cradle command, or a LOLBin
+(certutil/mshta/rundll32/regsvr32) with abnormal arguments/network.
+<strong>Severity.</strong> P2. <strong>Identify.</strong> Decode the
+script; parent process (Office? service?); payload and network
+destinations. <strong>Contain/Eradicate.</strong> Block domains/payload;
+kill process (IT); remove persistence; hunt the pattern fleet-wide.
+<strong>Learn.</strong> Ensure script-block and command-line logging are
+on everywhere. </p>
+<p></p>
+<h3 id="ir-19--rogueanomalous-device-on-the-network">IR-19 —
+Rogue/anomalous device on the network</h3>
+<p><strong>Trigger.</strong> NAC alert, unknown MAC/DHCP lease, or a new
+asset seen by network monitoring — especially in a sensitive/OT segment.
+<strong>Severity.</strong> P2–P3. <strong>Identify.</strong> Locate
+physically; identify owner/purpose; what is it talking to?
+<strong>Contain.</strong> Quarantine the port (NAC), or disconnect with
+the site's agreement (OT: operations first).
+<strong>Eradicate/Recover.</strong> Remove or authorise; tighten
+NAC/port security; enforce transient-device policy. </p>
+<p></p>
+<h3 id="ir-20--usb--removable-media-malware">IR-20 — USB /
+removable-media malware</h3>
+<p><strong>Trigger.</strong> Device Control event (unapproved serial) +
+a detection from the drive; especially critical on OT hosts.
+<strong>Severity.</strong> P2 (P1 on OT/L2). <strong>Identify.</strong>
+The device (vendor/product/serial), who inserted it, other hosts with
+the same serial, whether the payload executed. <strong>Contain.</strong>
+Quarantine the file; block the serial; global-block the hash; sweep the
+fleet. Do <strong>not</strong> isolate an HMI without operations.
+<strong>Eradicate/Recover.</strong> Clean/rebuild affected hosts in a
+window; reinforce media-scanning kiosks. </p>
+<p></p>
+<h3 id="ir-21--supply-chain--trusted-software-compromise">IR-21 —
+Supply-chain / trusted-software compromise</h3>
+<p><strong>Trigger.</strong> Vendor advisory of a compromised
+product/update, or a trusted signed application behaving abnormally (new
+C2, odd children). <strong>Severity.</strong> P1.
+<strong>Identify.</strong> Where the affected version runs
+(inventory/SBOM); whether the second stage activated; vendor IOCs.
+<strong>Contain.</strong> Isolate/remove affected versions; block IOCs;
+temporarily remove certificate trust for the vendor if warranted.
+<strong>Eradicate/Recover.</strong> Follow vendor guidance; hunt for
+follow-on; review third-party access. <strong>Note.</strong> Monitor
+trusted software by <em>behaviour</em>, not signature alone — that's
+what catches these. </p>
+<p></p>
+<h3
+id="ir-22--mfa-fatigue--push-bombing--help-desk-social-engineering">IR-22
+— MFA fatigue / push-bombing &amp; help-desk social engineering</h3>
+<p><strong>Trigger.</strong> A flood of MFA prompts then an approval, or
+a help-desk reset request that turns out fraudulent (Scattered-Spider
+style). <strong>Severity.</strong> P1–P2. <strong>Identify.</strong>
+Which account approved; sign-in origin; what the session did; was the
+help desk socially engineered? <strong>Contain.</strong> Revoke
+sessions/tokens, reset credentials, re-register MFA; review help-desk
+verification. <strong>Eradicate/Recover.</strong> Move to
+phishing-resistant MFA (FIDO2); tighten help-desk identity verification.
+<strong>Caution.</strong> Push-based MFA is defeatable — this incident
+is the argument for phishing-resistant factors and strict help-desk
+procedure. </p>

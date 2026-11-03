@@ -1,0 +1,275 @@
+<h1
+id="chapter-16--the-linux-command-line-and-the-troubleshooting-method">Chapter
+16 — The Linux Command Line and the Troubleshooting Method</h1>
+<p> <strong>A quiet afternoon.</strong> A monitoring server
+"just stopped sending logs." No alert says why. Ravi doesn't panic or
+reach for a tool. "This is where the thought process earns its keep," he
+says. "There's no button for 'fix it.' We <em>reason</em>. Let me show
+you the command line and the method — together they solve anything."
+</p>
+<h2 id="161-why-the-command-line-matters">16.1 Why the command line
+matters</h2>
+<p>Most servers, cloud workloads and OT devices run Linux, and most of
+them have <strong>no graphical interface</strong> — the command line
+(the <strong>shell</strong>, usually <strong>bash</strong>) is how you
+investigate them. It is also faster and scriptable. You don't need to be
+a Linux administrator, but a defender must be able to move around a
+Linux host, read logs, list processes and connections, and spot the
+abnormal. Below is the working set, grouped by the question it answers —
+which is exactly how you'll use them.</p>
+<h2 id="162-the-command-set-by-question">16.2 The command set, by
+question</h2>
+<p> Read these as <em>investigation moves</em>, not trivia.
+Each answers a defender's question. <code>man &lt;command&gt;</code>
+shows the manual; <code>--help</code> shows quick usage; you don't
+memorise flags, you memorise <em>which command answers which
+question</em>. </p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Commands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Where am I / who am I?</strong></td>
+<td><code>pwd</code>, <code>whoami</code>, <code>id</code>,
+<code>hostname</code>, <code>uname -a</code></td>
+</tr>
+<tr>
+<td><strong>What files are here?</strong></td>
+<td><code>ls -la</code>,
+<code>find / -name "*.conf" 2&gt;/dev/null</code>,
+<code>stat &lt;file&gt;</code>, <code>file &lt;file&gt;</code></td>
+</tr>
+<tr>
+<td><strong>Read / search files</strong></td>
+<td><code>cat</code>, <code>less</code>, <code>head</code>,
+<code>tail -f</code> (follow a log live),
+<code>grep -i "error" file</code>,
+<code>grep -R "pattern" /path</code></td>
+</tr>
+<tr>
+<td><strong>Who is / was logged in?</strong></td>
+<td><code>who</code>, <code>w</code>, <code>last</code>,
+<code>lastb</code> (failed logins)</td>
+</tr>
+<tr>
+<td><strong>What is running?</strong></td>
+<td><code>ps aux</code>, <code>ps -ef --forest</code> (tree),
+<code>top</code>/<code>htop</code>, <code>pstree</code></td>
+</tr>
+<tr>
+<td><strong>What is listening / connected?</strong></td>
+<td><code>ss -tulpen</code>, <code>netstat -antup</code>,
+<code>lsof -i</code>, <code>lsof -p &lt;pid&gt;</code></td>
+</tr>
+<tr>
+<td><strong>What is this process doing?</strong></td>
+<td><code>ls -l /proc/&lt;pid&gt;/exe</code> (the binary),
+<code>cat /proc/&lt;pid&gt;/cmdline</code>,
+<code>lsof -p &lt;pid&gt;</code></td>
+</tr>
+<tr>
+<td><strong>Users, groups, privileges</strong></td>
+<td><code>cat /etc/passwd</code>, <code>cat /etc/group</code>,
+<code>sudo -l</code>, <code>getent</code>, look at
+<code>/etc/sudoers</code></td>
+</tr>
+<tr>
+<td><strong>Scheduled / persistent</strong></td>
+<td><code>crontab -l</code>, <code>ls /etc/cron*</code>,
+<code>systemctl list-units --type=service</code>,
+<code>systemctl list-timers</code>, <code>cat ~/.bashrc</code></td>
+</tr>
+<tr>
+<td><strong>Network config</strong></td>
+<td><code>ip addr</code>, <code>ip route</code>,
+<code>cat /etc/resolv.conf</code>, <code>arp -a</code></td>
+</tr>
+<tr>
+<td><strong>Services &amp; logs (systemd)</strong></td>
+<td><code>systemctl status &lt;svc&gt;</code>,
+<code>journalctl -u &lt;svc&gt;</code>, <code>journalctl -k</code>
+(kernel), <code>journalctl --since "1 hour ago"</code></td>
+</tr>
+<tr>
+<td><strong>Disk / resources</strong></td>
+<td><code>df -h</code> (space), <code>du -sh *</code>,
+<code>free -m</code> (memory)</td>
+</tr>
+<tr>
+<td><strong>Integrity / hashes</strong></td>
+<td><code>sha256sum &lt;file&gt;</code>, <code>md5sum</code>, compare to
+known good</td>
+</tr>
+<tr>
+<td><strong>Permissions / SUID hunt</strong></td>
+<td><code>find / -perm -4000 -type f 2&gt;/dev/null</code> (SUID files —
+escalation hunt, S023)</td>
+</tr>
+<tr>
+<td><strong>History</strong></td>
+<td><code>history</code>, <code>cat ~/.bash_history</code> (missing =
+suspicious, S026)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pipes-and-filters--the-real-power">Pipes and filters — the real
+power</h3>
+<p>The shell's superpower is <strong>combining</strong> small commands
+with the pipe <code>|</code>. A few investigation examples (read the
+intent):</p>
+<pre><code># Top talking processes by memory
+ps aux --sort=-%mem | head
+# Every established outbound connection with the owning process
+ss -tnp state established
+# Count failed SSH logins by source IP (brute-force hunt)
+grep &quot;Failed password&quot; /var/log/auth.log | awk &#39;{print $(NF-3)}&#39; | sort | uniq -c | sort -nr
+# Find files changed in the last day (post-compromise)
+find / -mtime -1 -type f 2&gt;/dev/null
+# Follow a log live during an incident
+tail -f /var/log/auth.log</code></pre>
+<p>You are not memorising these; you are learning that <strong>you can
+ask precise questions of a Linux host and get precise answers</strong> —
+<code>grep</code> to filter, <code>awk</code>/<code>cut</code> to
+extract fields, <code>sort</code>/<code>uniq -c</code> to count,
+<code>|</code> to chain. That composability is the whole point.</p>
+<p> On a possibly-compromised Linux host, run the sweep from
+Chapter 3 in this order: <strong>who's/was on it</strong>
+(<code>last</code>, <code>lastb</code>, <code>w</code>) → <strong>what's
+running and talking out</strong> (<code>ps aux</code>,
+<code>ss -tulpen</code> — an unexpected listener or outbound to a
+strange IP) → <strong>what persists</strong> (<code>crontab -l</code>,
+<code>systemctl list-timers</code>, <code>~/.ssh/authorized_keys</code>)
+→ <strong>what changed</strong> (<code>find / -mtime -1</code>) →
+<strong>what was done</strong> (<code>~/.bash_history</code>,
+<code>journalctl</code>). A missing history, a new UID-0 user
+(<code>grep :0: /etc/passwd</code>), a new SSH key, or
+<code>bash -i</code> to a socket are loud alarms. </p>
+<h2
+id="163-the-troubleshooting-method-deriving-the-answer-when-nothing-tells-you">16.3
+The troubleshooting method (deriving the answer when nothing tells
+you)</h2>
+<p>The user's real question: <em>when something breaks and no alert
+explains it, how do you reason to the cause?</em> This is the Chapter 1
+analysis loop, sharpened into a repeatable method that works for a
+broken service, a failed logon, a silent log feed — anything where
+reality ≠ expectation.</p>
+<p>
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<defs><marker id="t" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#17806b"/></marker></defs>
+<rect width="720" height="250" fill="#fff"/>
+<g font-weight="700" text-anchor="middle" fill="#fff">
+<rect x="15" y="30" width="150" height="50" rx="7" fill="#0d1b2e"/><text x="90" y="52">Define
+precisely</text><text x="90" y="68" font-weight="400" font-size="8.5" fill="#cfe0f7">exact
+symptom + scope</text>
+<rect x="180" y="30" width="150" height="50" rx="7" fill="#143a5a"/><text x="255" y="52">What
+changed?</text><text x="255" y="68" font-weight="400" font-size="8.5" fill="#cfe0f7">the
+#1 question</text>
+<rect x="345" y="30" width="150" height="50" rx="7" fill="#1a5276"/><text x="420" y="52">Split
+the
+problem</text><text x="420" y="68" font-weight="400" font-size="8.5" fill="#dbeaf6">halve
+the search space</text>
+<rect x="510" y="30" width="150" height="50" rx="7" fill="#0e6655"/><text x="585" y="52">Test
+each
+layer</text><text x="585" y="68" font-weight="400" font-size="8.5" fill="#d7f2ea">bottom-up</text>
+<rect x="180" y="150" width="150" height="50" rx="7" fill="#229954"/><text x="255" y="172">Confirm
+root
+cause</text><text x="255" y="188" font-weight="400" font-size="8.5" fill="#e2f5ea">reproduce
+/ prove</text>
+<rect x="345" y="150" width="150" height="50" rx="7" fill="#b07400"/><text x="420" y="172">Fix
++
+verify</text><text x="420" y="188" font-weight="400" font-size="8.5" fill="#fff4dc">and
+watch it hold</text>
+<rect x="510" y="150" width="150" height="50" rx="7" fill="#6c4fbf"/><text x="585" y="172">Document</text><text x="585" y="188" font-weight="400" font-size="8.5" fill="#e6defa">so
+it's faster next time</text> </g>
+<g stroke="#17806b" stroke-width="2" fill="none">
+<line x1="165" y1="55" x2="178" y2="55" marker-end="url(#t)"/><line x1="330" y1="55" x2="343" y2="55" marker-end="url(#t)"/><line x1="495" y1="55" x2="508" y2="55" marker-end="url(#t)"/>
+<path d="M585,80 C585,120 300,120 255,148" marker-end="url(#t)"/>
+<line x1="330" y1="175" x2="343" y2="175" marker-end="url(#t)"/><line x1="495" y1="175" x2="508" y2="175" marker-end="url(#t)"/>
+</g> </svg></p>
+<div class="cap">Figure 16.1 — The troubleshooting method: define, ask what changed, split, test layer by layer, confirm, fix, document.</div>
+<p><strong>1. Define the symptom precisely and scope it.</strong> "Logs
+stopped at 14:02 from <em>this one</em> server; other servers still
+report." Precision + scope (one or many?) already narrows the cause
+enormously.</p>
+<p><strong>2. Ask "what changed?"</strong> The single most productive
+question in all of troubleshooting. New deployment, patch, config
+change, certificate expiry, firewall rule, credential rotation, disk
+filling up? Most "it just broke" events trace to a change. Check the
+change calendar first.</p>
+<p><strong>3. Split the problem (bisection).</strong> Don't test
+randomly — halve the search space. For "server can't send logs," the
+path is: <strong>app running? → local config right? → host has network?
+→ route to collector? → firewall allows? → collector up and
+accepting?</strong> Each check rules in or out half the
+possibilities.</p>
+<p><strong>4. Test each layer, bottom-up, with the right
+command.</strong> Walk the OSI/service ladder (Chapter 2). For the
+log-feed example: is the log service running
+(<code>systemctl status</code>)? is the disk full so it can't write
+(<code>df -h</code> — a classic!)? can the host reach the collector
+(<code>ping</code>, <code>ss</code>, <code>curl</code>/<code>nc</code>
+to the port)? does DNS resolve the collector (<code>nslookup</code>)?
+did a certificate expire (check dates)? Each command tests one
+hypothesis.</p>
+<p><strong>5. Confirm the root cause — don't stop at the first plausible
+thing.</strong> Prove it: does fixing <em>this</em> restore the
+behaviour, and does the evidence actually implicate it? Correlation
+isn't cause. (If the disk was full, does freeing space restore log flow
+<em>and</em> do the logs show write failures at 14:02?)</p>
+<p><strong>6. Fix and verify it holds.</strong> Apply the fix, confirm
+the symptom is gone, and watch for a while — some fixes mask the cause
+temporarily.</p>
+<p><strong>7. Document.</strong> What broke, why, how you found it, the
+fix. Add a detection or a checklist item so it's caught faster (or
+prevented) next time. If it was a change, the change process needs
+updating.</p>
+<p> Two habits separate strong troubleshooters. First,
+<strong>"what changed?" before "what's broken?"</strong> — because
+systems that worked yesterday usually break because something changed,
+not spontaneously. Second, <strong>check the boring causes
+first</strong>: disk full, expired certificate, DNS, a firewall change,
+an expired credential, a service not started. Beginners hunt for exotic
+causes; experts eliminate the common, boring ones in two minutes and are
+usually done. Reach for the mundane before the mysterious. </p>
+<h3 id="the-same-method-is-incident-response">The same method is
+incident response</h3>
+<p>Notice this is identical to investigating an attack: define precisely
+(which host, what behaviour), ask what changed (new process? new
+account? new connection?), split (endpoint vs network vs identity), test
+each with the right data source (Chapter 5), confirm the root cause
+(initial access), fix (contain/eradicate), verify, document (lessons
+learned). Troubleshooting a broken service and responding to a breach
+are <strong>the same skill</strong>, which is why practising one
+strengthens the other.</p>
+<p></p>
+<ul>
+<li>Learn Linux commands <strong>by the question they answer</strong>:
+who's on it, what's running, what's listening/connecting, what persists,
+what changed, what was done. <code>man</code>/<code>--help</code> for
+flags.</li>
+<li>Power comes from <strong>pipes</strong>: <code>grep</code> (filter)
+· <code>awk</code>/<code>cut</code> (extract) ·
+<code>sort</code>/<code>uniq -c</code> (count) · <code>|</code>
+(chain).</li>
+<li>Troubleshooting method: <strong>define+scope → what changed? → split
+(bisect) → test layers bottom-up → confirm root cause → fix+verify →
+document.</strong></li>
+<li><strong>"What changed?"</strong> is the highest-yield question.
+<strong>Check boring causes first</strong> (disk full, expired cert,
+DNS, firewall change, service not started).</li>
+<li>Troubleshooting and incident response are <strong>the same
+method</strong> — practising one builds the other. </li>
+</ul>
+<p></p>
+<p class="q">Q1. A Linux server stopped sending logs to the SIEM an hour ago. Walk your method.</p>
+<p class="a">Define/scope: one server, since 14:02, others fine. Ask what changed at ~14:02 (deploy, patch, cert, firewall, disk). Split the path: log service running? disk full (`df -h`)? host has network (`ip addr`, `ping`)? route/firewall to collector (`nc`/`curl` to the port)? DNS resolves collector? collector accepting? Test each bottom-up with the right command; a full disk or expired forwarder certificate are common culprits. Confirm by fixing and seeing logs resume and the logs showing write/connection failures at 14:02. Then document and add a disk/cert check.</p>
+<p class="q">Q2. Why is "what changed?" the most valuable troubleshooting question?</p>
+<p class="a">Because systems that worked yesterday rarely break spontaneously; they break because something changed — a deploy, patch, config, certificate, rule or credential. Starting from the change calendar usually points straight at the cause and saves hours of blind hunting.</p>
+<p class="q">Q3. On a suspicious Linux host, which commands form your first sweep and what are you looking for?</p>
+<p class="a">`last`/`lastb`/`w` (who's/was on it), `ps aux` and `ss -tulpen` (unexpected process or outbound/listening connection), `crontab -l`/`systemctl list-timers`/`~/.ssh/authorized_keys` (persistence, new SSH key = backdoor), `find / -mtime -1` (recent changes), and `~/.bash_history`/`journalctl` (what was done). Red flags: missing history, a second UID-0 account, a new SSH key, or an interactive shell bound to a socket.</p>
+<p class="q">Q4. How is troubleshooting a broken service the same skill as incident response?</p>
+<p class="a">Both follow: define the symptom precisely and scope it, ask what changed, split the problem, test each layer with the right data source, confirm the true root cause, fix/contain, verify, and document. The mindset and steps are identical; only the "fix" differs (repair vs contain/eradicate).</p>

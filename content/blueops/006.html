@@ -1,0 +1,264 @@
+<h1 id="part-4--threat-intelligence-part">Part 4 — Threat Intelligence
+</h1>
+<p><span class="pn">TI-01 to TI-12 — turn knowledge of the adversary
+into action</span></p>
+<h1 id="threat-intelligence-runbooks--playbooks">Threat-Intelligence
+Runbooks &amp; Playbooks</h1>
+<p><strong>Cyber Threat Intelligence (CTI)</strong> is knowledge about
+adversaries — who they are, what they want, how they operate — used to
+make better defensive decisions. It comes in three altitudes:
+<strong>strategic</strong> (for leadership: who targets our sector,
+trends, risk), <strong>operational</strong> (actor campaigns and TTPs,
+to prepare detections), and <strong>tactical</strong> (the indicators
+fed into tools). The golden rule: <strong>intelligence has value only
+when it drives an action.</strong> A feed you don't act on is noise.</p>
+<p> <strong>IOC / IOA</strong> — Indicator of Compromise
+(artefact) / of Attack (behaviour). <strong>TTPs</strong> — how an actor
+operates. <strong>PIR</strong> — Priority Intelligence Requirement (the
+questions leadership needs answered). <strong>STIX/TAXII</strong> — a
+format and transport for sharing intel. <strong>MISP</strong> — an open
+threat-intel platform. <strong>ISAC</strong> — sector Information
+Sharing and Analysis Center. <strong>TLP</strong> — Traffic Light
+Protocol (sharing sensitivity). <strong>Pyramid of Pain</strong> —
+indicators ranked by how hard they are for an attacker to change (hashes
+easy → TTPs hard). </p>
+<p></p>
+<h3 id="ti-01-runbook--the-intelligence-lifecycle">TI-01 (Runbook) — The
+intelligence lifecycle</h3>
+<p><strong>Purpose.</strong> The repeatable cycle behind all CTI work.
+<strong>Steps.</strong> 1) <strong>Direction</strong> — set PIRs (what
+decisions need intel). 2) <strong>Collection</strong> — gather from
+sources (below). 3) <strong>Processing</strong> — normalise/deduplicate.
+4) <strong>Analysis</strong> — turn data into assessments. 5)
+<strong>Dissemination</strong> — deliver to the right audience in the
+right form. 6) <strong>Feedback</strong> — did it help; refine.
+<strong>Output.</strong> A running cycle, not one-off lookups. </p>
+<p></p>
+<h3 id="ti-02-runbook--sources--collection">TI-02 (Runbook) — Sources
+&amp; collection</h3>
+<p><strong>Purpose.</strong> Know where reliable intel comes from.
+<strong>Steps.</strong> Curate: <strong>your own incidents</strong> (the
+best source), CISA/national-CERT and sector <strong>ISAC</strong>
+advisories, reputable vendor reports, open-source (OSINT), MISP
+communities, and commercial feeds if justified. Tag each source's
+reliability. Ingest tactical indicators to the SIEM/TIP; keep
+strategic/operational as analyst-consumed reports.
+<strong>Caution.</strong> Rate sources; unvetted feeds create false
+positives and alert fatigue. </p>
+<p></p>
+<h3 id="ti-03-playbook--ioc-intake-enrichment--triage">TI-03 (Playbook)
+— IOC intake, enrichment &amp; triage</h3>
+<p><strong>Trigger.</strong> A new indicator arrives (feed, advisory,
+incident, partner). <strong>Steps.</strong> Deduplicate →
+<strong>enrich</strong> (reputation via VirusTotal/passive DNS/WHOIS,
+relate to known actors/campaigns) → assess confidence and relevance to
+your estate → decide action: <strong>block</strong> (if high-confidence
+&amp; low false-positive risk), <strong>watch/detect</strong>, or
+<strong>discard</strong>. Record provenance and an
+<strong>expiry</strong> (IOCs age fast). <strong>Note.</strong> Weight
+<strong>behaviours (TTPs)</strong> over volatile IOCs (Pyramid of Pain)
+— a hash blocks one file; a behaviour detection catches the next
+variant. </p>
+<p></p>
+<h3 id="ti-04-playbook--intelligence-to-detection">TI-04 (Playbook) —
+Intelligence-to-detection</h3>
+<p><strong>Trigger.</strong> Actionable operational intel (an actor's
+TTP or a campaign). <strong>Steps.</strong> Map the TTP to ATT&amp;CK →
+confirm you collect the needed data → write/validate a detection (Part 3
+hunt → rule) → test with a safe simulation → deploy with documentation →
+measure coverage. Feed gaps back as new data-source requirements.
+<strong>Output.</strong> Intel becomes a durable detection, not a
+one-time block. </p>
+<p></p>
+<h3 id="ti-05-playbook--actor--campaign-tracking">TI-05 (Playbook) —
+Actor / campaign tracking</h3>
+<p><strong>Trigger.</strong> An actor relevant to your sector is active
+(or you were targeted). <strong>Steps.</strong> Build a profile from
+public reporting (motivation, targets, TTPs, infrastructure patterns) →
+map to ATT&amp;CK Groups → run intel-driven hunts (HH-50) → build
+coverage for their whole technique set → brief stakeholders.
+<strong>Output.</strong> A living actor profile + measured detection
+coverage against them. </p>
+<p></p>
+<h3 id="ti-06-runbook--producing-the-three-briefs">TI-06 (Runbook) —
+Producing the three briefs</h3>
+<p><strong>Purpose.</strong> Deliver intel in the form each audience can
+use. <strong>Steps.</strong> <strong>Strategic</strong> (monthly, for
+leadership): sector threats, trends, risk, decisions needed — plain
+language, no jargon. <strong>Operational</strong> (as needed, for the
+SOC): actor TTPs and campaigns to prepare for. <strong>Tactical</strong>
+(continuous): indicators and detections into tools. Always end each with
+"so what / what to do." </p>
+<p></p>
+<h3 id="ti-07-runbook--sharing-intelligence-stixtaxii-isac-tlp">TI-07
+(Runbook) — Sharing intelligence (STIX/TAXII, ISAC, TLP)</h3>
+<p><strong>Purpose.</strong> Share safely and usefully.
+<strong>Steps.</strong> Use <strong>TLP</strong> markings to control
+distribution; share via <strong>MISP/STIX/TAXII</strong> and your
+<strong>sector ISAC</strong>; share <strong>indicators and TTPs, never
+sensitive victim data</strong>; give and take (communities reward
+contributors). <strong>Caution.</strong> Never share data that
+identifies a victim or breaches confidentiality/legal limits. </p>
+<p></p>
+<h3
+id="ti-08-playbook--setting-priority-intelligence-requirements-pirs">TI-08
+(Playbook) — Setting Priority Intelligence Requirements (PIRs)</h3>
+<p><strong>Trigger.</strong> New program, new risk, or leadership
+questions. <strong>Steps.</strong> With leadership, define the decisions
+intel must support ("which ransomware crews target our sector and how?",
+"are our exposed products being exploited?"). Turn each into collection
+tasks. Review quarterly. <strong>Output.</strong> Focused collection
+tied to real decisions — the antidote to drowning in feeds. </p>
+<p></p>
+<h3
+id="ti-09-playbook--brand--infrastructure--dark-web-monitoring">TI-09
+(Playbook) — Brand / infrastructure &amp; dark-web monitoring</h3>
+<p><strong>Trigger.</strong> Continuous. <strong>Steps.</strong> Monitor
+for look-alike/typosquat domains (takedown when malicious), leaked
+credentials/secrets (breach dumps, paste sites), your data on leak
+sites, and impersonation. Feed findings to IR (IR-05/IR-11/IR-42) and to
+blocking. <strong>Output.</strong> Early warning of targeting and
+exposure. </p>
+<p></p>
+<h3 id="ti-10-playbook--takedown--abuse-request">TI-10 (Playbook) —
+Takedown / abuse request</h3>
+<p><strong>Trigger.</strong> A malicious look-alike domain, phishing
+site, or impersonating account is found. <strong>Steps.</strong>
+Preserve evidence → submit to the registrar/host/platform abuse channel
+(and provider takedown services) → track status → block internally in
+the meantime → notify affected users if needed. </p>
+<p></p>
+<h3 id="ti-11-runbook--threat-landscape-review">TI-11 (Runbook) —
+Threat-landscape review</h3>
+<p><strong>Purpose.</strong> Keep the big picture current.
+<strong>Steps.</strong> Quarterly: review sector incidents, new actor
+reporting, exploited-vulnerability trends (KEV), and your own incident
+themes → update PIRs, hunts and the risk register → brief leadership.
+</p>
+<p></p>
+<h3 id="ti-12-playbook--intel-support-to-a-live-incident">TI-12
+(Playbook) — Intel support to a live incident</h3>
+<p><strong>Trigger.</strong> An active incident (any IR playbook).
+<strong>Steps.</strong> Enrich the incident's indicators; identify the
+likely actor/family and their known next moves (so responders hunt
+ahead); pivot on infrastructure to find related indicators; sweep the
+fleet; feed confirmed indicators back to blocking and sharing.
+<strong>Output.</strong> Faster scoping and anticipation of the
+attacker's next step. </p>
+<h1 id="part-5--threat-modeling-part">Part 5 — Threat Modeling
+</h1>
+<p><span class="pn">TM-01 to TM-10 — find what can go wrong before it
+does</span></p>
+<h1 id="threat-modeling-runbooks--playbooks">Threat-Modeling Runbooks
+&amp; Playbooks</h1>
+<p><strong>Threat modeling</strong> is thinking, before an attack, about
+what could go wrong with a system so you build the right controls. Four
+questions frame it (Shostack): <em>What are we building? What can go
+wrong? What are we going to do about it? Did we do a good job?</em> The
+workhorse method is <strong>STRIDE</strong>; the cheapest time to do it
+is <strong>early</strong> (a whiteboard beats a breach).</p>
+<p> <strong>STRIDE</strong> — Spoofing, Tampering, Repudiation,
+Information disclosure, Denial of service, Elevation of privilege.
+<strong>DFD</strong> — Data Flow Diagram (elements, flows, data stores,
+trust boundaries). <strong>Attack tree</strong> — a goal broken into
+branches. <strong>Trust boundary</strong> — where data crosses between
+different privilege/trust zones (the hotspots). </p>
+<p></p>
+<h3 id="tm-01-runbook--scope--decompose-a-system">TM-01 (Runbook) —
+Scope &amp; decompose a system</h3>
+<p><strong>Purpose.</strong> Set up any threat model.
+<strong>Steps.</strong> Define the system under consideration → draw a
+<strong>DFD</strong>: external entities, processes, data stores, data
+flows, and <strong>trust boundaries</strong> → identify the crown-jewel
+assets and the actors. Keep it at the right altitude (one
+system/feature, not the whole company). <strong>Output.</strong> A DFD
+with trust boundaries marked — the map you'll analyse. </p>
+<p></p>
+<h3 id="tm-02-runbook--apply-stride">TM-02 (Runbook) — Apply STRIDE</h3>
+<p><strong>Purpose.</strong> Systematically enumerate threats.
+<strong>Steps.</strong> For each element and each flow crossing a trust
+boundary, ask the six STRIDE questions and translate each to a concrete
+MITRE technique. Focus energy on the trust-boundary crossings — that's
+where untrusted input meets trust. <strong>Output.</strong> A threat
+list tied to elements and techniques. </p>
+<p></p>
+<h3 id="tm-03-runbook--rate--decide-controls">TM-03 (Runbook) — Rate
+&amp; decide controls</h3>
+<p><strong>Purpose.</strong> Prioritise and treat.
+<strong>Steps.</strong> Rate each threat by likelihood × impact — with
+<strong>safety as its own consequence axis</strong> in OT. For each
+significant threat pick prevent/detect/respond/recover controls and
+record residual risk against the target. Decide: mitigate, transfer,
+accept, or avoid. <strong>Output.</strong> A prioritised control plan +
+documented residual risk. </p>
+<p></p>
+<h3 id="tm-04-playbook--validate-the-model-purple">TM-04 (Playbook) —
+Validate the model (purple)</h3>
+<p><strong>Trigger.</strong> After building controls.
+<strong>Steps.</strong> For the top threats, run safe purple-team
+simulations to confirm they're detected/prevented; feed misses back as
+tuning/detection tasks; re-model on every major change.
+<strong>Output.</strong> Evidence the model's controls actually work
+(not just on paper). </p>
+<p></p>
+<h3 id="tm-05-playbook--threat-model-a-new-web-application--api">TM-05
+(Playbook) — Threat-model a new web application / API</h3>
+<p><strong>Trigger.</strong> New or significantly changed web app/API.
+<strong>Steps.</strong> DFD (browser→app→DB, auth flows, integrations) →
+STRIDE with OWASP classes at each input (injection, XSS, access control,
+SSRF, logic) → controls (parameterisation, output encoding, server-side
+authz, egress control) → validate. <strong>Key question:</strong> where
+does untrusted input cross a trust boundary? </p>
+<p></p>
+<h3 id="tm-06-playbook--threat-model-a-cloud-workload">TM-06 (Playbook)
+— Threat-model a cloud workload</h3>
+<p><strong>Trigger.</strong> New cloud service/account.
+<strong>Steps.</strong> Map identities/roles, data stores, network
+paths, and the on-prem↔︎cloud seam → STRIDE with cloud classes (IAM
+priv-esc, public storage, key leakage, metadata SSRF, federation abuse)
+→ controls (least-priv IAM, no long-lived keys, MFA, IMDSv2, block
+public storage, logging) → validate. <strong>Key focus:</strong>
+identity relationships (map them like an AD graph). </p>
+<p></p>
+<h3 id="tm-07-playbook--threat-model-an-ot-line--cell">TM-07 (Playbook)
+— Threat-model an OT line / cell</h3>
+<p><strong>Trigger.</strong> New or changed OT system.
+<strong>Steps.</strong> DFD of HMIs/EWS/PLCs/historian/safety system and
+the IT↔︎OT boundary → STRIDE with <strong>safety as the dominant
+consequence</strong> and ATT&amp;CK-for-ICS techniques (IT→OT pivot,
+unauthenticated protocols, PLC logic change, safety tampering) →
+controls (segmentation/DMZ, brokered MFA remote access, device control,
+allowlisting, passive monitoring) → validate by review, never by
+disrupting the process. <strong>Caution.</strong> Treat low-likelihood,
+high-consequence safety threats regardless of probability. </p>
+<p></p>
+<h3 id="tm-08-playbook--threat-model-an-aillm-feature">TM-08 (Playbook)
+— Threat-model an AI/LLM feature</h3>
+<p><strong>Trigger.</strong> New AI/LLM application or agent.
+<strong>Steps.</strong> Map inputs (user, retrieved content, tool
+outputs), the model, its tools/permissions, and data access → STRIDE +
+OWASP-LLM (prompt injection incl. <strong>indirect</strong>, insecure
+output handling, excessive agency, data disclosure) → controls (treat
+I/O as untrusted, least-privilege agents, don't auto-execute output,
+isolate retrieved content, human-in-the-loop, log calls) → validate.
+<strong>Key insight:</strong> it's injection — untrusted input to a
+powerful interpreter. </p>
+<p></p>
+<h3 id="tm-09-playbook--threat-model-a-third-party-integration">TM-09
+(Playbook) — Threat-model a third-party integration</h3>
+<p><strong>Trigger.</strong> New vendor/partner connection or data
+sharing. <strong>Steps.</strong> Map what access/data the third party
+gets and the trust direction → STRIDE on the connection (over-trust,
+credential theft, supply-chain) → controls (least privilege, MFA,
+segmentation, monitoring the trust path, contractual security) →
+validate. </p>
+<p></p>
+<h3
+id="tm-10-playbook--attack-tree-a-single-high-consequence-scenario">TM-10
+(Playbook) — Attack-tree a single high-consequence scenario</h3>
+<p><strong>Trigger.</strong> A specific worst-case ("attacker changes
+safety logic", "attacker exfiltrates the customer database").
+<strong>Steps.</strong> Put the goal at the root; branch every way to
+achieve it; prune with existing controls; find the cheapest remaining
+path; add controls to cut it; validate. <strong>Output.</strong> A
+focused defence for the outcomes you fear most. </p>

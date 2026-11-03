@@ -1,0 +1,628 @@
+<h1 id="part-i--data-and-ai-scenarios-part">Part I — Data and AI
+Scenarios </h1>
+<p><span class="pn">Scenarios SC-35 to SC-38</span></p>
+<h2 id="sc-35--data-warehouse--analytics-platform-pb">SC-35 · Data
+Warehouse / Analytics Platform </h2>
+<p> <strong>InsightLake</strong> is the enterprise data
+warehouse/lake: data from many source systems is ingested, transformed,
+stored centrally, and served to analysts and BI dashboards. It
+concentrates enormous volumes of data — much of it sensitive and, in
+aggregate, more sensitive than any single source. <strong>What's at
+stake:</strong> mass data exposure, over-broad analyst access, ingestion
+tampering, and privacy risks from aggregation. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Data platform |
+Ingest + lake/warehouse + transform + BI | STRIDE + LINDDUN | Aggregated
+enterprise data, PII | SC-19, SC-20, SC-36 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="d35" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="110" height="135" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="63" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Sources</text>
+<rect x="128" y="26" width="120" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="188" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Ingest
+/ ETL</text>
+<rect x="258" y="26" width="180" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="348" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Lake
+/ warehouse</text>
+<rect x="448" y="26" width="150" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="523" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Serving
+/ BI</text>
+<rect x="608" y="26" width="94" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="655" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Analysts</text>
+<rect x="16" y="90" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="63" y="107" text-anchor="middle" font-size="7">Source
+systems</text>
+<circle cx="188" cy="90" r="20" fill="#fff" stroke="#1565a8"/><text x="188" y="93" text-anchor="middle" font-size="6">ETL</text>
+<line x1="274" y1="84" x2="424" y2="84" stroke="#1f7a45" stroke-width="1.2"/><line x1="274" y1="104" x2="424" y2="104" stroke="#1f7a45" stroke-width="1.2"/><text x="348" y="98" text-anchor="middle" fill="#1d7a43">tables
+(row/col security)</text>
+<circle cx="523" cy="90" r="20" fill="#fff" stroke="#1565a8"/><text x="523" y="93" text-anchor="middle" font-size="6">BI/query</text>
+<rect x="616" y="90" width="78" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="655" y="107" text-anchor="middle" font-size="6.5">Analysts/BI</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#d35)">
+<line x1="110" y1="103" x2="166" y2="94"/><line x1="208" y1="90" x2="256" y2="90"/><line x1="438" y1="92" x2="502" y2="92"/><line x1="543" y1="90" x2="606" y2="94"/></g>
+<text x="360" y="176" text-anchor="middle" font-size="7" fill="#4a5a6e">Aggregation
+raises sensitivity; enforce fine-grained (row/column) access and privacy
+at query time.</text> </svg></p>
+<div class="cap">Figure SC-35: Data warehouse — source→ETL→lake→BI; the lake concentrates and aggregates sensitive data.</div>
+<p> Segregation is by <strong>fine-grained access and data
+classification</strong>, not just network: row- and column-level
+security so analysts see only what they're entitled to, and sensitive
+columns are masked/tokenised. Ingestion authenticates and validates
+sources (to prevent tampering/poisoning). The lake sits in a private
+zone (SC-19/SC-20 cloud patterns). Because <strong>aggregation increases
+sensitivity</strong> — combined data can re-identify individuals —
+LINDDUN runs alongside STRIDE. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: the aggregated data
+and privacy. STRIDE + LINDDUN. In scope: sources→ingest→lake→serving,
+and access.</li>
+<li><span class="ph p2">Model</span> Draw the pipeline and access; mark
+where sensitive data enters, rests and is served.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE (over-broad access,
+ingestion tampering, exfil) + LINDDUN (re-identification,
+linkability).</li>
+<li><span class="ph p4">Rate</span> Over-broad access/mass exposure and
+re-identification rate high.</li>
+<li><span class="ph p5">Mitigate</span> Row/column security, masking,
+source authentication, encryption, lineage, minimisation.</li>
+<li><span class="ph p6">Validate</span> Verify fine-grained access and
+privacy controls; re-model on new sources/datasets. </li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Over-broad analyst access (mass exposure)</td>
+<td>I/E</td>
+<td>High</td>
+<td>High</td>
+<td>Row/column-level security; least privilege; query-time
+enforcement</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sensitive data unmasked in the lake</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Masking/tokenisation of sensitive columns; encryption</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Ingestion tampering / data poisoning</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Authenticate/validate sources; integrity checks</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Privacy: re-identification via aggregation (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Minimisation, de-identification, purpose limitation</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Data exfiltration (bulk export/query)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Export controls, DLP, query monitoring</td>
+</tr>
+<tr>
+<td>6</td>
+<td>ETL/pipeline compromise (injected logic)</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege pipelines; code review; isolated compute</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak lineage/audit (repudiation)</td>
+<td>R</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Data lineage + access audit; immutable logs</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Access:</em>
+fine-grained row/column security, least privilege, query-time
+enforcement — the primary control at scale. <em>Data protection:</em>
+masking/tokenisation, encryption. <em>Integrity:</em> source
+authentication and validation. <em>Privacy (LINDDUN):</em> minimisation,
+de-identification, purpose limitation. <em>Governance:</em> lineage,
+access audit, export controls/DLP. Model the underlying cloud
+(SC-19/20). Map to data-governance and privacy standards. </p>
+<p> <strong>Before:</strong> design fine-grained access, masking
+and source validation into the platform. <strong>During:</strong> each
+new dataset/source gets classification, access rules and validation;
+re-model new pipelines. <strong>After:</strong> monitor access and
+bulk-query/export anomalies; run access reviews; re-model as datasets
+grow. </p>
+<p> Aggregation makes the lake more sensitive than its parts
+and enables re-identification — model privacy (LINDDUN), not just
+security. Residual risk: broad analyst access is a large insider/exfil
+surface, so favour query-time fine-grained controls and monitoring over
+copying data out. </p>
+<h2 id="sc-36--machine-learning-training-pipeline-pb">SC-36 ·
+Machine-Learning Training Pipeline </h2>
+<p> <strong>ModelForge</strong> trains machine-learning models:
+it collects and labels training data, runs training jobs, evaluates and
+registers models, and deploys them to serving. <strong>What's at
+stake:</strong> the integrity of the model (poisoned training data or a
+tampered model behaves maliciously), the confidentiality of training
+data (often sensitive) and of the model itself (IP), and the pipeline as
+a supply chain into production inference. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Data / ML | Data →
+training → registry → serving | STRIDE + ML-specific + LINDDUN |
+Training data, model integrity/IP | SC-35, SC-37, SC-05 | </p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="d36" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="120" height="130" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="68" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Training
+data</text>
+<rect x="138" y="26" width="140" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="208" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Training
+compute</text>
+<rect x="288" y="26" width="150" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="363" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Model
+registry</text>
+<rect x="448" y="26" width="150" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="523" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Serving
+/ inference</text>
+<rect x="608" y="26" width="94" height="130" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="655" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Consumers</text>
+<rect x="16" y="88" width="104" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="68" y="105" text-anchor="middle" font-size="7">Data
++ labels</text>
+<circle cx="208" cy="90" r="20" fill="#fff" stroke="#1565a8"/><text x="208" y="93" text-anchor="middle" font-size="6">Train</text>
+<line x1="304" y1="84" x2="424" y2="84" stroke="#1f7a45" stroke-width="1.2"/><line x1="304" y1="104" x2="424" y2="104" stroke="#1f7a45" stroke-width="1.2"/><text x="363" y="98" text-anchor="middle" fill="#1d7a43">signed
+models</text>
+<circle cx="523" cy="90" r="20" fill="#fff" stroke="#1565a8"/><text x="523" y="93" text-anchor="middle" font-size="6">Inference</text>
+<rect x="614" y="90" width="82" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="655" y="107" text-anchor="middle" font-size="6.5">Apps/users</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#d36)">
+<line x1="120" y1="101" x2="186" y2="94"/><line x1="228" y1="90" x2="286" y2="90"/><line x1="438" y1="92" x2="502" y2="92"/><line x1="543" y1="90" x2="606" y2="94"/></g>
+<text x="360" y="170" text-anchor="middle" font-size="7" fill="#4a5a6e">Poisoned
+data or a tampered model flows through to production — treat the
+pipeline as a supply chain.</text> </svg></p>
+<div class="cap">Figure SC-36: ML training pipeline — data poisoning and model tampering propagate to production inference.</div>
+<p> Treat the pipeline as a <strong>supply chain into
+production</strong>: training data provenance and integrity are
+controlled (poisoned data becomes a poisoned model), the <strong>model
+registry</strong> holds signed, versioned models with lineage, and only
+signed models are promoted to serving. Training data (often
+sensitive/personal) is protected and access-controlled (LINDDUN).
+Training compute is isolated and least-privileged. The serving/inference
+surface is a separate model (SC-37 for LLM/RAG; APIs as SC-09). </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: model integrity,
+training-data confidentiality, model IP. STRIDE + ML-specific +
+LINDDUN.</li>
+<li><span class="ph p2">Model</span> Draw data→train→registry→serving;
+mark provenance and promotion boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE plus ML threats: data
+poisoning, model tampering, model/data theft, membership inference;
+LINDDUN for training data.</li>
+<li><span class="ph p4">Rate</span> Data poisoning and model tampering
+rate high (they propagate to production).</li>
+<li><span class="ph p5">Mitigate</span> Data provenance/validation,
+signed models + registry, access control, isolation, lineage.</li>
+<li><span class="ph p6">Validate</span> Verify provenance and signing;
+re-model on new data sources/pipelines. </li>
+</ol>
+<h3 id="top-threats-stride--ml">Top threats (STRIDE + ML)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Training-data poisoning</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Data provenance, validation, anomaly detection, trusted sources</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Model tampering / backdoor</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Signed models, registry integrity, promote only verified models</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Training-data theft (sensitive/PII)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Access control, encryption, minimisation (LINDDUN)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Model theft (IP)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Registry access control; protect model artifacts</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Pipeline/compute compromise</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege isolated compute; supply-chain controls</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Membership inference / privacy leakage</td>
+<td>I</td>
+<td>Low</td>
+<td>Medium</td>
+<td>Privacy-preserving training where needed; minimisation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak lineage (can't trace a bad model)</td>
+<td>R</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Full data + model lineage and audit</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Integrity (the
+core):</em> data provenance and validation, signed models, registry
+integrity, promote-only-verified — treat the pipeline as a supply chain.
+<em>Confidentiality:</em> access control and encryption for training
+data and model artifacts. <em>Privacy (LINDDUN):</em> minimisation,
+privacy-preserving training where warranted. <em>Pipeline:</em>
+least-privilege isolated compute, supply-chain controls, lineage/audit.
+Map to emerging ML-security guidance (e.g. MITRE ATLAS). </p>
+<p> <strong>Before:</strong> design data provenance, model
+signing and a controlled registry into the pipeline.
+<strong>During:</strong> validate each new data source; re-model
+pipeline changes; enforce signing on promotion. <strong>After:</strong>
+monitor for data/model anomalies and drift; maintain lineage; re-model
+as data/models change. The serving side is modeled separately (SC-37).
+</p>
+<p> The ML pipeline is a supply chain — poisoned data or a
+tampered model reaches production and behaves maliciously in ways hard
+to detect. Residual risk: ML-specific attacks (poisoning, inference) are
+an evolving field with immature tooling; combine provenance/signing with
+monitoring and privacy-preserving techniques. Serving/inference has its
+own threats (SC-37). </p>
+<h2 id="sc-37--llm--rag-application-pb">SC-37 · LLM / RAG Application
+</h2>
+<p> <strong>AskCorp</strong> is an AI assistant built on a
+large language model with retrieval-augmented generation (RAG): user
+questions are answered by an LLM given relevant internal documents, and
+it can call tools/actions on the user's behalf. <strong>What's at
+stake:</strong> prompt injection (direct and via retrieved content),
+leakage of sensitive data through the model, and unsafe tool actions —
+the AI-specific risks on top of normal application security. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | AI (LLM/RAG) | App
++ LLM + retrieval + tools | STRIDE + OWASP LLM Top 10 | Internal data,
+tool actions | SC-36, SC-09, SC-05 | </p>
+<p>
+<svg viewBox="0 0 710 180" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="180" fill="#fff"/>
+<defs><marker id="d37" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="82" height="135" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="49" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Users</text>
+<rect x="100" y="26" width="130" height="135" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="165" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="240" y="26" width="190" height="135" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="335" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">App
++ LLM orchestration</text>
+<rect x="440" y="26" width="150" height="135" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="515" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Retrieval
+(RAG) data</text>
+<rect x="600" y="26" width="102" height="135" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="651" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Tools
+/ actions</text>
+<rect x="16" y="90" width="66" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="107" text-anchor="middle" font-size="7">Users</text>
+<rect x="108" y="88" width="114" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="165" y="105" text-anchor="middle" fill="#7a3d00">Gateway
+(authN)</text>
+<circle cx="300" cy="82" r="20" fill="#fff" stroke="#1565a8"/><text x="300" y="80" text-anchor="middle" font-size="6">Orchestr.</text><text x="300" y="90" text-anchor="middle" font-size="6">+
+LLM</text>
+<line x1="456" y1="80" x2="576" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="456" y1="100" x2="576" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="516" y="94" text-anchor="middle" fill="#1d7a43">doc
+index (scoped)</text>
+<rect x="608" y="88" width="86" height="26" rx="3" fill="#fff" stroke="#f5a623"/><text x="651" y="105" text-anchor="middle" font-size="6.5">APIs/actions</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#d37)">
+<line x1="82" y1="103" x2="106" y2="101"/><line x1="222" y1="101" x2="280" y2="86"/><line x1="320" y1="82" x2="454" y2="84"/><line x1="320" y1="86" x2="606" y2="95" stroke-dasharray="3,2"/></g>
+<text x="360" y="176" text-anchor="middle" font-size="7" fill="#4a5a6e">Untrusted
+input AND retrieved content can carry injections; tools give the model
+real-world agency to contain.</text> </svg></p>
+<div class="cap">Figure SC-37: LLM/RAG app — untrusted prompts and retrieved documents reach a model that can invoke tools (amber).</div>
+<p> Two things are untrusted: the <strong>user's prompt</strong>
+<em>and</em> the <strong>retrieved content</strong> (a poisoned document
+can carry instructions — indirect prompt injection). Design so a
+manipulated model can do little harm: <strong>retrieval is scoped to
+what the user is allowed to see</strong> (so the model can't surface
+data the user can't access), <strong>tools are least-privilege</strong>
+with human approval for sensitive actions, and <strong>model output is
+treated as untrusted</strong> before it's used or displayed. Standard
+app controls (SC-09) apply around it. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: internal data
+reachable via retrieval, and tool actions. STRIDE + OWASP LLM Top
+10.</li>
+<li><span class="ph p2">Model</span> Draw user→app/LLM→retrieval +
+tools; mark untrusted inputs (prompt and retrieved content) and the tool
+boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + LLM Top 10: prompt
+injection (direct/indirect), data leakage, unsafe tool actions, insecure
+output handling, poisoning.</li>
+<li><span class="ph p4">Rate</span> Prompt injection and unsafe tool
+actions rate high.</li>
+<li><span class="ph p5">Mitigate</span> Scoped retrieval,
+least-privilege tools + human approval, output validation, guardrails,
+monitoring.</li>
+<li><span class="ph p6">Validate</span> Red-team injection; verify
+retrieval scoping and tool limits; re-model on new tools/data. </li>
+</ol>
+<h3 id="top-threats-stride--llm-top-10">Top threats (STRIDE + LLM Top
+10)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Prompt injection (direct and via retrieved docs)</td>
+<td>T/E</td>
+<td>High</td>
+<td>High</td>
+<td>Separate instructions from data; expect injection; guardrails; scope
+tools</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sensitive-data disclosure via the model</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Retrieval scoped to the user's entitlements; output filtering; no
+secrets in context</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Unsafe tool/agent actions (excessive agency)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege tools; human approval for sensitive actions;
+allow-list</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Insecure output handling (downstream injection)</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Treat output as untrusted; encode/validate before use</td>
+</tr>
+<tr>
+<td>5</td>
+<td>RAG data/index poisoning</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Vet/authenticate indexed sources; integrity checks</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Model DoS / cost abuse</td>
+<td>D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Rate/token limits; input size caps</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Standard app threats (authN/authZ, injection)</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>As SC-09</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (OWASP LLM Top 10).</strong>
+<em>Contain the blast radius:</em> least-privilege tools +
+human-in-the-loop for sensitive actions; retrieval scoped to the user's
+own entitlements; no secrets in context. <em>Input/output:</em> separate
+trusted instructions from untrusted data (prompt and retrieved), treat
+output as untrusted and filter/encode it. <em>Data:</em> vet indexed
+sources. <em>Abuse:</em> rate/token limits. Plus SC-09 app controls.
+Response ties to IR-49. </p>
+<p> <strong>Before:</strong> design least-privilege tools,
+entitlement-scoped retrieval and output validation — assume prompt
+injection cannot be fully prevented. <strong>During:</strong> re-model
+each new tool or data source as new agency/injection surface; red-team
+injection. <strong>After:</strong> monitor prompts, tool calls and
+outputs (IR-49); re-model as capabilities grow. </p>
+<p> You cannot fully prevent prompt injection — design so a
+manipulated model has minimal power (least-privilege tools,
+entitlement-scoped retrieval, human approval). Residual risk: novel
+attacks emerge fast and tooling is immature, so monitor and red-team
+continuously. The model pipeline (SC-36) and surrounding app (SC-09) are
+separate models. </p>
+<h2 id="sc-38--real-time-streaming--event-data-pipeline-pb">SC-38 ·
+Real-Time Streaming / Event Data Pipeline </h2>
+<p> <strong>StreamFlow</strong> ingests high-volume real-time
+events (telemetry, transactions, clickstream, IoT) through a streaming
+platform (message bus) into real-time processing and downstream
+stores/consumers. <strong>What's at stake:</strong> the integrity and
+confidentiality of in-flight data, the message bus as an
+often-under-secured internal backbone, and availability of a pipeline
+that other systems depend on in real time. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Data (streaming) |
+Producers → bus → stream processing → sinks | STRIDE | In-flight event
+data | SC-35, SC-47, SC-13 | </p>
+<p>
+<svg viewBox="0 0 710 170" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="170" fill="#fff"/>
+<defs><marker id="d38" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="110" height="125" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="63" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Producers</text>
+<rect x="128" y="26" width="150" height="125" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="203" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Message
+bus (topics)</text>
+<rect x="288" y="26" width="150" height="125" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="363" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Stream
+processing</text>
+<rect x="448" y="26" width="150" height="125" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="523" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Sinks
+/ stores</text>
+<rect x="608" y="26" width="94" height="125" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="655" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Consumers</text>
+<rect x="16" y="86" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="63" y="103" text-anchor="middle" font-size="7">Apps
+/ devices</text>
+<line x1="144" y1="80" x2="262" y2="80" stroke="#1565a8" stroke-width="1.2"/><line x1="144" y1="100" x2="262" y2="100" stroke="#1565a8" stroke-width="1.2"/><text x="203" y="94" text-anchor="middle" font-size="6.5" fill="#12314e">topics
+(ACLs)</text>
+<circle cx="363" cy="88" r="20" fill="#fff" stroke="#1565a8"/><text x="363" y="91" text-anchor="middle" font-size="6">Stream
+jobs</text>
+<line x1="464" y1="82" x2="584" y2="82" stroke="#1f7a45" stroke-width="1.2"/><line x1="464" y1="102" x2="584" y2="102" stroke="#1f7a45" stroke-width="1.2"/><text x="523" y="96" text-anchor="middle" fill="#1d7a43">DB
+/ lake</text>
+<rect x="614" y="86" width="82" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="655" y="103" text-anchor="middle" font-size="6.5">Downstream</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#d38)">
+<line x1="110" y1="99" x2="142" y2="92"/><line x1="278" y1="90" x2="340" y2="88"/><line x1="383" y1="88" x2="462" y2="90"/><line x1="598" y1="92" x2="612" y2="96"/></g>
+</svg></p>
+<div class="cap">Figure SC-38: Streaming pipeline — the message bus is the internal backbone; secure its topics, transport and access.</div>
+<p> The <strong>message bus</strong> is the internal backbone and
+is often under-secured ("it's internal") — apply authentication,
+<strong>topic-level ACLs</strong> (producers/consumers can only touch
+their topics), and encryption in transit. Producers are authenticated so
+events can't be spoofed/injected. Stream jobs run least-privileged.
+Sinks are protected as data stores (SC-35). Even though much is
+internal, apply zero-trust thinking — a compromised producer or consumer
+must not read or write topics it shouldn't. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: in-flight event data
+and the bus. In scope: producers→bus→processing→sinks→consumers.</li>
+<li><span class="ph p2">Model</span> Draw the pipeline with topics and
+ACLs; mark producer/consumer and bus boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE: event
+spoofing/injection, topic over-access, in-transit disclosure/tampering,
+bus DoS, poisoned events downstream.</li>
+<li><span class="ph p4">Rate</span> Event injection/tampering and topic
+over-access rate high; availability matters for real-time
+consumers.</li>
+<li><span class="ph p5">Mitigate</span> Producer auth, topic ACLs,
+encryption, validation, least-privilege jobs, capacity/quotas.</li>
+<li><span class="ph p6">Validate</span> Verify ACLs and encryption; test
+resilience; re-model on new topics/consumers. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Event spoofing / injection by a rogue producer</td>
+<td>S/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Authenticate producers; validate events; topic write ACLs</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Over-broad topic access (read/write)</td>
+<td>E/I</td>
+<td>High</td>
+<td>High</td>
+<td>Topic-level ACLs; least privilege per producer/consumer</td>
+</tr>
+<tr>
+<td>3</td>
+<td>In-transit data disclosure/tampering</td>
+<td>I/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt (TLS) between all components; integrity checks</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Poisoned events corrupting downstream</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Schema validation; sanitise before processing/storage</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Bus/pipeline DoS (real-time dependents)</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Quotas, capacity, backpressure, resilience</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Stream-job compromise (over-privileged)</td>
+<td>E</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Least-privilege isolated jobs (SC-13 patterns)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Sink exposure (data at rest)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Protect sinks as data stores (SC-35)</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Access:</em>
+authenticate producers/consumers and enforce topic-level ACLs (least
+privilege) — don't treat the bus as trusted just because it's internal.
+<em>Transport:</em> TLS everywhere, integrity checks.
+<em>Integrity:</em> schema validation and sanitisation to stop poisoned
+events propagating. <em>Availability:</em> quotas, capacity,
+backpressure. <em>Jobs/sinks:</em> least-privilege processing (SC-13),
+protected sinks (SC-35). Map to the platform's security guide and
+zero-trust. </p>
+<p> <strong>Before:</strong> design producer authentication,
+topic ACLs and encryption into the platform. <strong>During:</strong>
+each new topic/producer/consumer gets least-privilege ACLs; re-model new
+flows. <strong>After:</strong> monitor for anomalous producers/consumers
+and volume; test resilience; re-model as the pipeline grows. </p>
+<p> The message bus is frequently under-secured on the
+assumption that internal traffic is trusted — apply authentication, ACLs
+and encryption as if it were exposed. Residual risk: poisoned events
+propagate to many downstream systems, so validate schemas early;
+real-time consumers make availability a first-class concern. </p>

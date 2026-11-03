@@ -1,0 +1,147 @@
+<h1 id="drawing-the-system-architecture-and-data-flow-diagrams">Drawing
+the System: Architecture and Data-Flow Diagrams</h1>
+<p>"What are we building?" is answered with a picture. This chapter is
+how to draw that picture well — the elements, the levels of detail, and
+the all-important trust boundaries — because a good diagram is where
+most threats reveal themselves and a bad one hides them.</p>
+<h2 id="architecture-diagram-vs-data-flow-diagram">Architecture diagram
+vs. data-flow diagram</h2>
+<p> An <strong>architecture diagram</strong> shows the
+<em>components</em> and how they are deployed — clients, load balancers,
+web/app servers, API gateways, databases, caches, message queues,
+external services, and the network zones (DMZ, private subnets) they sit
+in. A <strong>data-flow diagram (DFD)</strong> shows how <em>data
+moves</em> between elements and, crucially, where it crosses
+<strong>trust boundaries</strong>. For threat modeling you want both
+perspectives: the architecture tells you what exists and how it is
+segregated; the DFD tells you where data crosses trust and therefore
+where to apply STRIDE. In this book each scenario's diagram blends the
+two — real components, placed in real zones, with the flows and
+boundaries that matter. </p>
+<h2 id="the-dfd-elements">The DFD elements</h2>
+<p> A DFD uses four shapes plus one line. <strong>External
+entity</strong> (rectangle) — a user or external system you don't
+control. <strong>Process</strong> (circle) — code that acts on data: a
+service, a function, an app. <strong>Data store</strong> (two parallel
+lines or a cylinder) — where data rests: a database, file store, cache,
+queue. <strong>Data flow</strong> (arrow) — data moving between
+elements, labelled with <em>what</em> data and over <em>which</em>
+protocol. <strong>Trust boundary</strong> (dashed line) — drawn wherever
+data crosses between different levels of trust. Threats concentrate at
+these boundaries: a flow crossing one faces tampering and disclosure; a
+process receiving input across one faces spoofing and elevation of
+privilege. </p>
+<h2 id="levels-of-detail--draw-at-the-right-altitude">Levels of detail —
+draw at the right altitude</h2>
+<p> Diagrams have levels, and you choose the altitude to match
+the question. <strong>Context (Level 0)</strong> — the whole system as
+one box with its external entities and the data flowing in and out; good
+for scoping and for executives. <strong>Level 1</strong> — the major
+internal components (web tier, app tier, data tier, key services) and
+the flows between them; this is where most threat modeling happens.
+<strong>Level 2+</strong> — a single complex or high-risk component
+decomposed further (e.g. the auth service internals). Start at Level 1
+for the system, and decompose to Level 2 only where the risk justifies
+the detail. Too coarse and you miss internal threats; too fine and you
+drown. </p>
+<p>
+<svg viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9">
+<rect width="720" height="150" fill="#fff"/>
+<text x="360" y="18" text-anchor="middle" font-weight="900" font-size="11" fill="#0c1f38">DFD
+levels — zoom in only where the risk is</text> <g text-anchor="middle">
+<rect x="20" y="45" width="200" height="80" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-width="1.3"/>
+<text x="120" y="40" font-size="8" font-weight="700" fill="#12314e">Level
+0 — Context</text>
+<circle cx="120" cy="88" r="24" fill="#fff" stroke="#1565a8" stroke-width="1.3"/><text x="120" y="91" font-weight="700" font-size="7.5" fill="#12314e">System</text>
+<rect x="30" y="78" width="30" height="20" fill="#fff" stroke="#1565a8"/><text x="45" y="91" font-size="6.5">user</text>
+<rect x="180" y="78" width="30" height="20" fill="#fff" stroke="#1565a8"/><text x="195" y="91" font-size="6.5">ext</text>
+<rect x="260" y="45" width="200" height="80" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-width="1.3"/>
+<text x="360" y="40" font-size="8" font-weight="700" fill="#12314e">Level
+1 — Components</text>
+<circle cx="310" cy="72" r="15" fill="#fff" stroke="#1565a8"/><text x="310" y="75" font-size="6">web</text>
+<circle cx="360" cy="100" r="15" fill="#fff" stroke="#1565a8"/><text x="360" y="103" font-size="6">app</text>
+<line x1="400" y1="66" x2="440" y2="66" stroke="#17456e"/><line x1="400" y1="80" x2="440" y2="80" stroke="#17456e"/><text x="420" y="76" font-size="6">DB</text>
+<rect x="500" y="45" width="200" height="80" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-width="1.3"/>
+<text x="600" y="40" font-size="8" font-weight="700" fill="#12314e">Level
+2 — One component</text>
+<circle cx="560" cy="75" r="13" fill="#fff" stroke="#1565a8"/><text x="560" y="78" font-size="5.5">token</text>
+<circle cx="610" cy="98" r="13" fill="#fff" stroke="#1565a8"/><text x="610" y="101" font-size="5.5">MFA</text>
+<circle cx="640" cy="70" r="13" fill="#fff" stroke="#1565a8"/><text x="640" y="73" font-size="5.5">sess</text>
+</g>
+<g stroke="#1565a8" stroke-width="1.2" fill="none"><line x1="222" y1="85" x2="258" y2="85" marker-end="url(#d1)"/><line x1="462" y1="85" x2="498" y2="85" marker-end="url(#d1)"/><defs><marker id="d1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs></g>
+<text x="360" y="142" text-anchor="middle" font-size="7.8" fill="#4a5a6e">Model
+at Level 1 by default; decompose a component to Level 2 only when its
+risk warrants it.</text> </svg></p>
+<div class="cap">Figure 4.1: The three levels of a DFD.</div>
+<h2 id="drawing-well--practical-rules">Drawing well — practical
+rules</h2>
+<p> A few habits make diagrams useful for threat modeling:
+<strong>label every data flow</strong> with the data and protocol (so
+confidentiality/integrity threats are obvious); <strong>draw every trust
+boundary</strong> explicitly, including the ones people forget
+(service-to-service, tenant-to-tenant, user-space-to-kernel,
+on-prem-to-cloud); <strong>show the deployment zones</strong> (DMZ,
+private subnets, management network) because segregation is a primary
+control; <strong>mark authentication points</strong> (where identity is
+checked) and <strong>data classification</strong> (where sensitive data
+lives); and <strong>keep it to one page</strong> per level so the team
+can reason about it together. Validate the diagram against the real
+system — an idealised diagram models a system you don't have. </p>
+<h2 id="elements-to-include-for-real-architectures">Elements to include
+for real architectures</h2>
+<p>Modern systems have components that each carry characteristic threats
+— include them explicitly:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Why it matters to the model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Load balancer / reverse proxy</strong></td>
+<td>TLS termination point, a boundary, a DoS chokepoint</td>
+</tr>
+<tr>
+<td><strong>API gateway</strong></td>
+<td>The real authentication/authorization and rate-limiting boundary for
+APIs</td>
+</tr>
+<tr>
+<td><strong>Web / app servers</strong></td>
+<td>The processes where most input is handled; all six STRIDE apply</td>
+</tr>
+<tr>
+<td><strong>Databases / data stores</strong></td>
+<td>The crown-jewel data; tampering, disclosure, DoS</td>
+</tr>
+<tr>
+<td><strong>Cache / queue / message bus</strong></td>
+<td>Often unauthenticated internally; tampering and disclosure</td>
+</tr>
+<tr>
+<td><strong>Identity provider / auth service</strong></td>
+<td>The root of trust; spoofing and elevation</td>
+</tr>
+<tr>
+<td><strong>DMZ hosts</strong></td>
+<td>Internet-facing, least-trusted; the first thing an attacker
+reaches</td>
+</tr>
+<tr>
+<td><strong>Management / bastion / jump host</strong></td>
+<td>Privileged access path; a high-value target</td>
+</tr>
+<tr>
+<td><strong>External services / third parties</strong></td>
+<td>Trust extended outside your control</td>
+</tr>
+</tbody>
+</table>
+<p> Draw the real architecture — with its DMZ, its gateways, its
+private data tier and its management network — not an abstract box. The
+diagram is not documentation you produce <em>after</em> modeling;
+<strong>the diagram is the first and most important step of the
+model</strong>, because the threats are hiding in its boundaries and
+zones. </p>

@@ -1,0 +1,532 @@
+<h1 id="part-d--api-and-microservices-scenarios-part">Part D — API and
+Microservices Scenarios </h1>
+<p><span class="pn">Scenarios SC-09 to SC-14</span></p>
+<h2 id="sc-09--public-rest-api-pb">SC-09 · Public REST API </h2>
+<p> <strong>OpenData API</strong> is a public, developer-facing
+REST API: third-party developers register, get API keys/OAuth tokens,
+and call endpoints to read and write data on behalf of users. The client
+is entirely untrusted and the API — not any UI — is the security
+boundary. <strong>What's at stake:</strong> the API is the direct front
+door to the data; authorization flaws, abuse and data exposure are the
+dominant risks, and the OWASP API Top 10 is the guiding checklist.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | API | Gateway +
+services + datastore | STRIDE + OWASP API Top 10 + attack tree | User
+data via API objects | SC-02, SC-10, SC-12 | </p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="a9m" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="96" height="155" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="56" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Developers/clients</text>
+<rect x="114" y="26" width="150" height="155" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="189" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Edge
+/ DMZ</text>
+<rect x="274" y="26" width="176" height="155" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="362" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="460" y="26" width="150" height="155" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="535" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+zone</text>
+<rect x="620" y="26" width="82" height="155" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="661" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="18" y="92" width="78" height="28" rx="3" fill="#fff" stroke="#b83b3b"/><text x="57" y="110" text-anchor="middle" fill="#992d2d">3rd-party
+apps</text>
+<rect x="122" y="70" width="134" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="189" y="86" text-anchor="middle" fill="#7a3d00">WAF
+/ DDoS edge</text>
+<rect x="122" y="118" width="134" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="189" y="135" text-anchor="middle" fill="#7a3d00">API
+gateway (authN, rate)</text>
+<circle cx="330" cy="86" r="21" fill="#fff" stroke="#1565a8"/><text x="330" y="89" text-anchor="middle" font-size="6.5">API
+svc</text>
+<circle cx="404" cy="140" r="21" fill="#fdefe0" stroke="#f97316"/><text x="404" y="143" text-anchor="middle" font-size="6.5" fill="#7a3d00">OAuth</text>
+<line x1="476" y1="80" x2="596" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="476" y1="100" x2="596" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="536" y="95" text-anchor="middle" fill="#1d7a43">Data
+store</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#a9m)">
+<line x1="96" y1="106" x2="120" y2="106"/><line x1="256" y1="120" x2="310" y2="94"/><line x1="352" y1="86" x2="474" y2="88"/><line x1="330" y1="107" x2="390" y2="130"/></g>
+<text x="360" y="192" text-anchor="middle" font-size="7" fill="#4a5a6e">The
+API gateway is the real authN/rate-limit boundary; each service still
+authorizes every object and function.</text> </svg></p>
+<div class="cap">Figure SC-09: Public REST API — the gateway authenticates and rate-limits; services enforce object/function authorization.</div>
+<p> The <strong>API gateway</strong> in the DMZ is the enforced
+boundary for authentication, rate limiting, and schema/size validation;
+nothing bypasses it. Services in the app zone still perform their own
+<strong>object- and function-level authorization</strong> (defence in
+depth — the gateway authenticates, services authorize). The datastore is
+private. OAuth/token issuance is a distinct trusted service. Because
+clients are untrusted, "internal" begins only behind the gateway, and
+even there services authorize every call. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: the data reachable
+through API objects and the authorization model. In scope:
+client↔︎gateway, gateway↔︎services, services↔︎data, token issuance.</li>
+<li><span class="ph p2">Model</span> Draw the gateway boundary and each
+service; catalogue every endpoint, object and role.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + OWASP API Top 10 per
+endpoint; attack tree for "access another user's objects (BOLA)"; abuse
+cases for mass assignment and resource abuse.</li>
+<li><span class="ph p4">Rate</span> BOLA and function-level authZ
+failures rate highest (the top API risks).</li>
+<li><span class="ph p5">Mitigate</span> Per-object/function authZ,
+strict schemas, rate/quota limits, versioned inventory.</li>
+<li><span class="ph p6">Validate</span> Two-account BOLA tests in CI;
+re-model on new endpoints/versions. </li>
+</ol>
+<h3 id="top-threats-stride--api-top-10">Top threats (STRIDE + API Top
+10)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Broken object-level authorization (BOLA)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Authorize every object against the caller, in the service,
+server-side</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Broken function-level authorization</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Role checks on every endpoint/method</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Excessive data exposure / mass assignment</td>
+<td>I/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Explicit request/response schemas; allow-list fields</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Broken authentication (weak/leaked keys/tokens)</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Strong token validation; short expiry; key rotation; secret
+hygiene</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Unrestricted resource consumption (DoS/cost)</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Rate/quota/size limits; pagination</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Injection via parameters</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Parameterise; validate</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Improper inventory (shadow/old versions)</td>
+<td>I/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>API inventory; retire versions; gateway enforcement</td>
+</tr>
+<tr>
+<td>8</td>
+<td>SSRF via URL parameters</td>
+<td>E/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Allow-list destinations; block internal/metadata</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Read or modify another user's data via the API
+(OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>BOLA (OR): increment an object ID · guess a UUID that isn't
+authorization-checked · use another user's resource in a path</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>Function-level (OR): call an admin/privileged endpoint as a normal
+user · use an undocumented method (PUT/DELETE)</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>Auth (OR): reuse a leaked API key · forge/replay a weak token ·
+exploit an old unauthenticated API version </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls (OWASP API Top 10).</strong>
+<em>AuthZ:</em> per-object and per-function checks tied to the caller,
+in the service (the #1 defence). <em>Schema:</em> strict
+request/response schemas — no mass assignment or over-exposure.
+<em>Auth:</em> strong token validation, short expiry, rotation, secret
+scanning. <em>Abuse:</em> rate/quota/size limits at the gateway.
+<em>Inventory:</em> documented, versioned, gateway-enforced endpoints;
+retire old versions. Map to the OWASP API Security Top 10. </p>
+<p> <strong>Before:</strong> design the gateway boundary and
+per-service authorization model; define schemas and versioning.
+<strong>During:</strong> every new endpoint inherits authZ and schema
+validation; add two-account BOLA tests to CI. <strong>After:</strong>
+monitor for object-ID enumeration and abnormal call volumes; maintain
+the API inventory and retire old versions; re-model on new versions.
+</p>
+<p> The UI is irrelevant — assume direct API calls with any
+values. Residual risk: authZ bugs recur as endpoints are added, so
+continuous automated BOLA testing matters more than one-time review.
+Old/undocumented versions are a common blind spot — inventory and retire
+them. </p>
+<h2 id="sc-10--graphql-api-pb">SC-10 · GraphQL API </h2>
+<p> <strong>GraphHub</strong> exposes a GraphQL API so clients
+fetch exactly the data they need in one flexible query. That flexibility
+is powerful and dangerous: a single query can traverse deep object
+graphs and pull far more than intended. <strong>What's at
+stake:</strong> the same object/field authorization risks as any API,
+plus GraphQL-specific query-complexity, introspection and over-fetching
+threats. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | API (GraphQL) |
+Gateway + GraphQL server + resolvers + data | STRIDE + API Top 10 | Data
+across the object graph | SC-09, SC-12 | </p>
+<p>
+<svg viewBox="0 0 710 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="190" fill="#fff"/>
+<defs><marker id="a10" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="90" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="53" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Clients</text>
+<rect x="108" y="26" width="140" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="178" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="258" y="26" width="196" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="356" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="464" y="26" width="150" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="539" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+sources</text>
+<rect x="624" y="26" width="78" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="663" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="16" y="90" width="74" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="53" y="107" text-anchor="middle" fill="#992d2d">Apps</text>
+<rect x="116" y="88" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="178" y="105" text-anchor="middle" fill="#7a3d00">Gateway
+(authN, cost)</text>
+<circle cx="312" cy="80" r="21" fill="#fff" stroke="#1565a8"/><text x="312" y="83" text-anchor="middle" font-size="6">GraphQL</text>
+<circle cx="392" cy="130" r="21" fill="#fff" stroke="#1565a8"/><text x="392" y="133" text-anchor="middle" font-size="6">Resolvers</text>
+<line x1="480" y1="74" x2="600" y2="74" stroke="#1f7a45" stroke-width="1.3"/><line x1="480" y1="94" x2="600" y2="94" stroke="#1f7a45" stroke-width="1.3"/><text x="540" y="89" text-anchor="middle" fill="#1d7a43">DB
+/ services</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#a10)">
+<line x1="90" y1="103" x2="114" y2="101"/><line x1="240" y1="101" x2="292" y2="84"/><line x1="333" y1="80" x2="373" y2="118"/><line x1="413" y1="125" x2="478" y2="90"/></g>
+<text x="360" y="184" text-anchor="middle" font-size="7" fill="#4a5a6e">One
+query fans out through resolvers to many data sources — authorize per
+field/object, limit depth &amp; cost.</text> </svg></p>
+<div class="cap">Figure SC-10: GraphQL — a single query fans out through resolvers; complexity and per-field authZ are the key controls.</div>
+<p> Same tiered zoning as any API, but the critical internal
+detail is the <strong>resolver layer</strong>: one GraphQL query fans
+out to many data sources, so authorization must be enforced <strong>per
+field and per object within resolvers</strong>, not just at the entry
+point. The gateway enforces authentication and query-cost limits;
+introspection is disabled in production so the schema isn't a map for
+attackers. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: all data reachable
+across the object graph. In scope: query entry, resolvers, data
+sources.</li>
+<li><span class="ph p2">Model</span> Draw the gateway → GraphQL →
+resolvers → sources; note that one query touches many objects.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + API Top 10, plus
+GraphQL specifics: deep/nested queries (DoS), introspection exposure,
+batching abuse, per-field authZ gaps.</li>
+<li><span class="ph p4">Rate</span> Per-field authZ bypass and
+query-complexity DoS rate high.</li>
+<li><span class="ph p5">Mitigate</span> Field/object authZ in resolvers,
+depth/complexity limits, disable introspection, rate limits.</li>
+<li><span class="ph p6">Validate</span> Test authZ per field and
+query-cost limits; re-model on schema changes. </li>
+</ol>
+<h3 id="top-threats-stride--graphql">Top threats (STRIDE + GraphQL)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Per-field/object authZ bypass (deep traversal)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Authorize in every resolver, per field and object</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Query-complexity / depth DoS</td>
+<td>D</td>
+<td>High</td>
+<td>Medium</td>
+<td>Depth, complexity and cost limits; timeouts; pagination</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Introspection exposing the schema</td>
+<td>I</td>
+<td>High</td>
+<td>Low</td>
+<td>Disable introspection in production</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Batching/alias abuse (e.g. brute force)</td>
+<td>E/D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Limit batch size and aliases; rate-limit sensitive fields</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Injection through arguments</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Parameterise in resolvers; validate</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Excessive data exposure via flexible queries</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Field-level authZ; avoid exposing sensitive fields in the
+schema</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Broken authentication (as any API)</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Strong tokens at the gateway</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>AuthZ:</em>
+per-field and per-object authorization inside resolvers — the crucial
+GraphQL control. <em>Query safety:</em> depth/complexity/cost limits,
+timeouts, pagination, batch/alias limits. <em>Schema hygiene:</em>
+disable introspection in prod; don't expose sensitive fields.
+<em>Standard API:</em> strong auth at the gateway, parameterised
+resolvers, rate limits. Map to OWASP API Top 10 + GraphQL cheat sheet.
+</p>
+<p> <strong>Before:</strong> design per-field authorization and
+cost limits into the resolver layer and gateway.
+<strong>During:</strong> every new field/type gets authZ; re-check cost
+limits as the schema grows. <strong>After:</strong> monitor for
+expensive/abnormal queries and introspection attempts; re-model on
+schema changes. </p>
+<p> GraphQL's flexibility means authorization must live deep
+in resolvers, not just at the edge — the classic mistake is
+authenticating at the gateway and forgetting field-level authZ. Residual
+risk: complex schemas make complete authZ coverage hard, so test it and
+monitor query cost. </p>
+<h2 id="sc-11--payment-gateway--fintech-api-pb">SC-11 · Payment Gateway
+/ Fintech API </h2>
+<p> <strong>PayBridge</strong> is a payment API that merchants
+integrate to charge cards, issue refunds and receive settlement, sitting
+between merchants and the card networks. It handles cardholder data and
+moves money, so it is in full PCI DSS scope and is a prime,
+well-resourced attack target. <strong>What's at stake:</strong> direct
+financial theft, cardholder data compromise, and regulatory/PCI
+consequences — this is a crown-jewel API warranting PASTA-level depth.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | API (fintech,
+regulated) | Gateway + payment core + HSM + card networks | PASTA +
+STRIDE + attack tree | Cardholder data, transactions, keys | SC-02,
+SC-09 | </p>
+<p>
+<svg viewBox="0 0 710 215" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="215" fill="#fff"/>
+<defs><marker id="a11" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="88" height="170" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="52" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Merchants</text>
+<rect x="106" y="26" width="140" height="170" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="176" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="256" y="26" width="180" height="170" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="346" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="446" y="26" width="150" height="170" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="521" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Secure
+card-data zone (CDE)</text>
+<rect x="606" y="26" width="96" height="170" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="654" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Card
+networks</text>
+<rect x="16" y="98" width="70" height="28" rx="3" fill="#fff" stroke="#b83b3b"/><text x="51" y="116" text-anchor="middle" fill="#992d2d">Merchant
+apps</text>
+<rect x="114" y="96" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="176" y="113" text-anchor="middle" fill="#7a3d00">API
+gateway (mTLS)</text>
+<circle cx="308" cy="86" r="20" fill="#fff" stroke="#1565a8"/><text x="308" y="89" text-anchor="middle" font-size="6.5">Payment
+API</text>
+<circle cx="388" cy="150" r="20" fill="#fff" stroke="#1565a8"/><text x="388" y="153" text-anchor="middle" font-size="6.5">Fraud</text>
+<line x1="462" y1="78" x2="582" y2="78" stroke="#1f7a45" stroke-width="1.3"/><line x1="462" y1="98" x2="582" y2="98" stroke="#1f7a45" stroke-width="1.3"/><text x="522" y="93" text-anchor="middle" fill="#1d7a43">Vault
+/ tokens</text>
+<rect x="470" y="140" width="104" height="26" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="522" y="157" text-anchor="middle" font-size="7" fill="#7a3d00">HSM
+(keys)</text>
+<rect x="614" y="98" width="80" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="654" y="115" text-anchor="middle" font-size="7">Acquirer/network</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#a11)">
+<line x1="86" y1="112" x2="112" y2="110"/><line x1="238" y1="109" x2="288" y2="92"/><line x1="308" y1="106" x2="382" y2="134"/><line x1="328" y1="86" x2="460" y2="86"/><line x1="522" y1="130" x2="522" y2="106"/><line x1="582" y1="90" x2="612" y2="105" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-11: Payment API — a segregated card-data environment (CDE) with an HSM for keys; merchants authenticate with mTLS.</div>
+<p> The <strong>card-data environment (CDE)</strong> is a
+strictly segregated zone (a PCI requirement): cardholder data and tokens
+live there, cryptographic keys never leave the <strong>HSM</strong>, and
+only the payment service reaches it over tightly controlled paths.
+Merchants authenticate to the gateway with <strong>mutual TLS</strong>
+and scoped credentials. Card networks are an external boundary.
+Segmentation here is not just good practice — it defines and minimises
+PCI scope, so everything outside the CDE stays out of the hardest
+compliance regime. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> PASTA stage 1–2: safe, compliant
+money movement. Crown jewels: cardholder data, transaction integrity,
+keys. Define the CDE boundary precisely.</li>
+<li><span class="ph p2">Model</span> Draw the CDE, HSM, gateway (mTLS)
+and network conduits; mark every place card data or a transaction
+flows.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + PASTA attack
+simulation for "steal card data / divert funds"; attack tree for fraud;
+API Top 10 for the merchant-facing surface.</li>
+<li><span class="ph p4">Rate</span> Card-data theft and fund diversion
+are Critical.</li>
+<li><span class="ph p5">Mitigate</span> CDE segmentation, HSM-backed
+crypto, tokenisation, mTLS, fraud analytics, strict authZ; map to PCI
+DSS.</li>
+<li><span class="ph p6">Validate</span> QSA-style assessment and
+independent review; re-model on any CDE or network change. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Cardholder-data theft from the CDE</td>
+<td>I</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Segmented CDE, tokenisation, encryption, HSM, least access,
+monitoring</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Fund diversion / fraudulent transactions</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>Critical</td>
+<td>Transaction integrity, idempotency, fraud analytics,
+reconciliation</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Merchant credential/key compromise</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>mTLS, scoped keys, rotation, per-merchant limits, anomaly
+detection</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Key compromise</td>
+<td>I/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>HSM-backed keys never exported; strict key management</td>
+</tr>
+<tr>
+<td>5</td>
+<td>BOLA/function authZ (merchant boundary)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Per-merchant object/function authZ</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Injection into payment processing</td>
+<td>T/E</td>
+<td>Low</td>
+<td>High</td>
+<td>Parameterise; strict validation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>DoS on the payment path</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Rate limits, resilience, capacity</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Repudiation of a transaction</td>
+<td>R</td>
+<td>Medium</td>
+<td>High</td>
+<td>Signed, tamper-evident transaction records</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Steal card data or divert funds
+(OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Breach the CDE (AND): compromise the payment service AND bypass CDE
+segmentation [hard by design]</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>Abuse a merchant integration (OR): steal merchant keys ·
+replay/forge transactions · exploit BOLA across merchants</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>Attack the key material (OR): extract from HSM [very hard] · abuse a
+signing interface</li>
+</ol></li>
+<li><ol start="4" type="1">
+<li>Divert settlement (OR): tamper payout details · manipulate
+reconciliation </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls (PCI-aligned).</strong>
+<em>CDE:</em> strict segmentation, tokenisation, encryption, minimal
+access, monitoring — keep card data isolated and scope minimal.
+<em>Keys:</em> HSM-backed, never exported, managed lifecycle.
+<em>Merchants:</em> mTLS, scoped rotating keys, per-merchant limits and
+anomaly detection. <em>Integrity:</em> idempotent, signed transactions,
+reconciliation, fraud analytics. <em>AuthZ:</em> per-merchant
+object/function checks. Map to PCI DSS and payment-scheme rules. </p>
+<p> <strong>Before:</strong> design the CDE, HSM and tokenisation
+to minimise PCI scope from the outset; involve compliance and fraud.
+<strong>During:</strong> re-model any change touching the CDE, keys or
+settlement; verify segmentation and controls. <strong>After:</strong>
+continuous monitoring, fraud analytics, reconciliation, and regular PCI
+assessment; re-model on new payment methods or networks. </p>
+<p> Assumes card data is confined to a well-defined CDE — any
+leakage of card data outside it expands PCI scope dramatically. Residual
+risk: this is a top-tier target for organised, well-funded attackers, so
+combine strong design with continuous monitoring, fraud analytics and
+independent assessment. Merchant integrations are a large third-party
+surface (SC-13). </p>

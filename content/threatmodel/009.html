@@ -1,0 +1,537 @@
+<h1 id="part-a--method-runbooks-part">Part A — Method Runbooks
+</h1>
+<p><span class="pn">Runbooks TM-R01 to TM-R08 — the reusable
+techniques</span></p>
+<h2 id="tm-r01--scope-and-asset-identification-pb">TM-R01 · Scope and
+Asset Identification </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | Shostack Q1 | Architects /
+security / product | TM-R02, all playbooks | </p>
+<p> Define exactly what is being threat-modeled and what matters
+most within it, so the exercise stays focused and covers the assets
+whose compromise would actually hurt. </p>
+<p> Set the boundary of the model before drawing anything:
+which system/feature/release, which environments, and what is explicitly
+out of scope (and why). Record trust assumptions — what you are taking
+on faith (e.g. "the cloud provider's hypervisor is trusted"). </p>
+<p> [A system/feature to threat-model]</p>
+<p>[Define the boundary: what's in, what's out, which
+environments]</p>
+<p>[Identify assets: data, functions, and their
+sensitivity/value]</p>
+<p>[Identify actors and their trust levels]</p>
+<p>[Record assumptions and dependencies] [Unclear ownership:
+resolve with stakeholders]</p>
+<p>[Agree the scope with the team · proceed to the DFD (TM-R02)]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Scope</span></td>
+<td>State what is being modeled: the system/feature, release, and
+environments in and out of scope</td>
+<td>Scoping statement</td>
+<td>Boundary</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Scope</span></td>
+<td>Identify assets: the data (with classification), functions, and
+secrets that matter, and their value if compromised</td>
+<td>Asset inventory</td>
+<td>Asset list</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p1">Scope</span></td>
+<td>Identify actors: users, admins, services, third parties — and each
+one's trust level</td>
+<td>Actor mapping</td>
+<td>Actor/trust list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p1">Scope</span></td>
+<td>Record assumptions and dependencies (platforms, libraries, providers
+you trust)</td>
+<td>Assumptions log</td>
+<td>Trust assumptions</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Agree the scope with architects and product so the model matches
+reality</td>
+<td>Review</td>
+<td>Agreed scope</td>
+</tr>
+</tbody>
+</table>
+<p> Good scope is the difference between a useful model and an
+endless one. Anchor on <strong>what would hurt most if
+compromised</strong> (the crown-jewel data and functions) and be
+explicit about trust assumptions — most missed threats hide in an
+unstated assumption ("we assumed that network was internal"). </p>
+<p> Scope too broad and the model never finishes; too narrow
+and you miss cross-boundary threats. Revisit scope if the DFD reveals
+important elements you excluded. Document every assumption — an untested
+assumption is a future finding. </p>
+<p> <strong>Output → next step:</strong> a scoping statement,
+asset list, actor/trust list and assumptions log — the inputs to the DFD
+(TM-R02). No controls yet; this runbook frames the problem. </p>
+<p> <strong>Situation.</strong> Threat-modeling a new customer
+portal feature.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Scope: the portal's new payments feature, prod + staging; the mobile
+app out of scope</td>
+<td>Boundary set</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Assets: payment data (PCI), user PII, session tokens</td>
+<td>Asset list</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Actors: customers, support admins, the payment provider
+(external)</td>
+<td>Actor/trust list</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Assumption: the payment provider's API is trusted; TLS
+everywhere</td>
+<td>Assumptions logged</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Agreed with the product and architecture leads</td>
+<td>Scope confirmed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A tightly scoped model focused on payment
+data, ready for a DFD. </p>
+<h2 id="tm-r02--building-the-data-flow-diagram-pb">TM-R02 · Building the
+Data-Flow Diagram </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | Shostack Q1 · DFD | Architects /
+security | TM-R01, TM-R03 | </p>
+<p> Draw the system as a data-flow diagram with trust boundaries
+at the right level of detail, because this diagram is where most threats
+become visible. </p>
+<p> Model the in-scope system from TM-R01. Use the four DFD
+elements (external entity, process, data store, data flow) and mark
+every trust boundary. Keep it to one page — decompose into sub-diagrams
+only where needed. </p>
+<p> [Scoped system + assets (from TM-R01)]</p>
+<p>[Place external entities, processes, data stores]</p>
+<p>[Draw data flows between them (with protocols/data)]</p>
+<p>[Mark trust boundaries wherever trust changes]</p>
+<p>[Is the diagram at a useful level of detail?] [Too coarse/fine:
+adjust altitude]</p>
+<p>[Validate it matches the real design · ready for STRIDE
+(TM-R03)] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Model</span></td>
+<td>Place external entities (users, external systems) at the edges</td>
+<td>DFD</td>
+<td>Entities placed</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Model</span></td>
+<td>Place processes (services, components that act on data) and data
+stores (DBs, files, queues, caches)</td>
+<td>DFD</td>
+<td>Nodes placed</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Model</span></td>
+<td>Draw data flows as directed arrows; label each with what data and
+which protocol</td>
+<td>DFD</td>
+<td>Flows drawn</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Model</span></td>
+<td>Mark trust boundaries wherever data crosses trust levels
+(internet↔︎app, app↔︎DB, service↔︎service, tenant↔︎tenant)</td>
+<td>DFD</td>
+<td>Boundaries marked</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Confirm the diagram matches the real architecture with the
+engineers</td>
+<td>Review</td>
+<td>Validated DFD</td>
+</tr>
+</tbody>
+</table>
+<p> Draw at the altitude where you can reason about threats
+without drowning in detail — usually one diagram for the system,
+decomposed only where a component is complex or high-risk. The trust
+boundaries are the payload: every crossing is a place to apply STRIDE
+(TM-R03). Label flows with protocol and data so
+confidentiality/integrity threats are obvious. </p>
+<p> An idealised diagram that doesn't match the built system
+produces a model of a system you don't have. Validate against reality,
+and update the DFD when the architecture changes — a stale diagram
+silently invalidates the model. </p>
+<p> <strong>Output → next step:</strong> a validated DFD with
+trust boundaries, feeding STRIDE enumeration (TM-R03). Keep it
+version-controlled alongside the design. </p>
+<p> <strong>Situation.</strong> Diagramming the payments feature
+from TM-R01.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Entities: customer browser, payment provider</td>
+<td>Placed</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Processes: web app, payment service; store: orders DB</td>
+<td>Placed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Flows: HTTPS, tokenised card data, SQL — labelled</td>
+<td>Drawn</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Boundaries: internet↔︎app, app↔︎DB, app↔︎provider</td>
+<td>Marked</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Engineers confirm it matches the design</td>
+<td>Validated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A one-page DFD with three trust boundaries,
+ready for systematic threat enumeration. </p>
+<h2 id="tm-r03--stride-enumeration-pb">TM-R03 · STRIDE Enumeration
+</h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | STRIDE (Shostack Q2) | Security
+/ engineers | TM-R02, TM-R04, TM-R05 | </p>
+<p> Systematically enumerate threats by applying the six STRIDE
+categories to each element and interaction of the DFD, so coverage is
+methodical rather than dependent on who is in the room. </p>
+<p> Work element by element (or interaction by interaction)
+across the validated DFD from TM-R02, applying the STRIDE categories
+that fit each element type, focusing on trust-boundary crossings.
+</p>
+<p> [Validated DFD (from TM-R02)]</p>
+<p>[For each element/interaction, apply the relevant STRIDE
+categories]</p>
+<p>[For each category, ask: how could this happen here?]</p>
+<p>[Is it a credible threat given the design?] [Not credible: note
+and skip]</p>
+<p>[Record the threat with the element, category and
+description]</p>
+<p>[All elements covered? · pass to attack trees (TM-R04) and rating
+(TM-R05)] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>For each element, determine which STRIDE categories apply to its
+type</td>
+<td>STRIDE-per-element</td>
+<td>Applicable categories</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>For each applicable category, ask concretely how the threat could
+manifest here</td>
+<td>STRIDE prompts</td>
+<td>Candidate threats</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>Prioritise trust-boundary crossings, where spoofing, tampering and
+disclosure concentrate</td>
+<td>DFD boundaries</td>
+<td>Boundary threats</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>Record each credible threat: element, STRIDE category, description,
+and precondition</td>
+<td>Threat register</td>
+<td>Threat list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Validate</span></td>
+<td>Check coverage: every element considered, every boundary crossing
+examined</td>
+<td>Coverage check</td>
+<td>Coverage confirmation</td>
+</tr>
+</tbody>
+</table>
+<p> Use <strong>STRIDE-per-element</strong>: match categories
+to element type (external entity → S, R; process → all six; data store →
+T, I, D, R; data flow → T, I, D). Turn each into a concrete question —
+not "is there tampering?" but "could an attacker modify the card amount
+in this flow before the payment service reads it?" The DFD makes this
+exhaustive rather than a brainstorm. </p>
+<p> STRIDE can generate many low-value threats; the rating
+step (TM-R05) is what keeps it useful. Don't discard threats during
+enumeration — record them and let rating prioritise. Note assumptions
+that make a threat non-credible, since they may change. </p>
+<p> <strong>Output → next step:</strong> a threat register
+(element, STRIDE category, description) feeding attack trees for the
+important goals (TM-R04) and risk rating (TM-R05). </p>
+<p> <strong>Example, payments web app process (all six
+apply):</strong> Spoofing — a forged session impersonates a user;
+Tampering — the order amount altered in transit; Repudiation — a user
+denies a purchase with no audit trail; Information disclosure — card
+data logged in plaintext; Denial of service — checkout flooded;
+Elevation of privilege — a normal user reaches admin refund functions.
+</p>
+<p> <strong>Situation.</strong> Applying STRIDE to the payments
+DFD.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Web-app process → all six; DB → T/I/D/R; provider flow → T/I/D</td>
+<td>Categories mapped</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Concrete questions per category</td>
+<td>Candidates</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Focus on internet↔︎app and app↔︎provider boundaries</td>
+<td>Boundary threats</td>
+</tr>
+<tr>
+<td>4</td>
+<td>18 credible threats recorded</td>
+<td>Threat list</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Every element and boundary covered</td>
+<td>Coverage confirmed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> 18 methodically enumerated threats, ready
+to rate. </p>
+<h2 id="tm-r04--attack-tree-construction-pb">TM-R04 · Attack-Tree
+Construction </h2>
+<p> | Type | System class | Methodology | Audience | Related |
+|---|---|---|---|---| | Runbook | Any | Attack trees | Security / red
+team | TM-R03, TM-R05 | </p>
+<p> For a specific high-value attacker goal, decompose the ways
+it could be achieved into a tree, revealing attack paths and the
+cheapest/most-likely routes — complementing STRIDE's breadth with depth
+on what matters. </p>
+<p> Pick one critical attacker goal (e.g. "steal all customer
+card data") identified as high-impact in STRIDE/rating, and decompose
+it. Use attack trees selectively — for the few goals that justify the
+depth. </p>
+<p> [A critical attacker goal]</p>
+<p>[Set the goal as the root of the tree]</p>
+<p>[Decompose into sub-goals (AND/OR branches)]</p>
+<p>[Continue until leaves are concrete attacker actions]</p>
+<p>[Annotate leaves: difficulty, cost, detectability]</p>
+<p>[Identify the cheapest/most-likely paths · prioritise defences]
+</p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Technique / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>State the attacker goal as the root node</td>
+<td>Attack tree</td>
+<td>Root goal</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>Decompose into sub-goals; mark AND (all needed) vs. OR (any
+suffices) branches</td>
+<td>Attack tree</td>
+<td>Branches</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Enumerate</span></td>
+<td>Recurse until leaves are concrete, achievable attacker actions</td>
+<td>Attack tree</td>
+<td>Leaf actions</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Rate</span></td>
+<td>Annotate leaves/paths with difficulty, cost and detectability</td>
+<td>Path analysis</td>
+<td>Weighted paths</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Mitigate</span></td>
+<td>Identify the cheapest/most-likely paths and the controls that break
+them</td>
+<td>Analysis</td>
+<td>Priority defences</td>
+</tr>
+</tbody>
+</table>
+<p> Attack trees give <strong>depth</strong> where STRIDE
+gives breadth. The value is in finding the <em>cheapest</em> path to the
+goal — that is where a defender gets the most return. An AND node needs
+all children; an OR node needs any one, so a control on an OR path only
+helps if it covers all the OR branches. </p>
+<p> Trees can grow without limit; keep them to goals that
+matter and prune implausible branches. They reflect your imagination of
+the attacker — pair with ATT&amp;CK and real intel so you don't miss a
+path you didn't think of. </p>
+<p> Goal: <strong>Steal all customer card data (OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Compromise the database (OR)</li>
+</ol></li>
+<li>1a. SQL injection in the app [leaf: medium difficulty]</li>
+<li>1b. Stolen DB credentials [leaf: needs credential theft first]</li>
+<li><ol start="2" type="1">
+<li>Intercept data in transit (AND)</li>
+</ol></li>
+<li>2a. Break TLS [leaf: hard] AND 2b. Position on the network [leaf:
+hard]</li>
+<li><ol start="3" type="1">
+<li>Compromise the payment service (OR)</li>
+</ol></li>
+<li>3a. Exploit a dependency 1b. Abuse an over-privileged token </li>
+</ul>
+<p> <strong>Output → next step:</strong> weighted attack paths
+feeding rating (TM-R05) and mitigation (TM-R06). The cheapest path
+usually deserves the first control. </p>
+<p> <strong>Situation.</strong> Building a tree for "steal all
+card data".</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Root: steal all card data</td>
+<td>Root set</td>
+</tr>
+<tr>
+<td>2</td>
+<td>OR branches: DB, transit, provider</td>
+<td>Branches</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Leaves: SQLi, stolen creds, TLS break, token abuse</td>
+<td>Leaves</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SQLi rated cheapest/most likely</td>
+<td>Weighted</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Prioritise input validation + least-privilege DB access</td>
+<td>Priority defences</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> The cheapest path (SQLi) identified and
+targeted first, focusing defensive effort where it counts. </p>

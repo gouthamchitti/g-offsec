@@ -1,0 +1,189 @@
+<h1 id="part-3--attacks-and-their-fingerprints-part">Part 3 — Attacks
+and Their Fingerprints </h1>
+<p><span class="pn">Understand every attack so you can detect and defend
+it</span></p>
+<h1
+id="chapter-7--how-to-read-an-attack-kill-chain-and-mitre-attck">Chapter
+7 — How to Read an Attack: Kill Chain and MITRE ATT&amp;CK</h1>
+<p> <strong>Week 3.</strong> Sam Okoro, the red-team lead,
+drops into a chair. "I'm going to attack NovaForge next month —
+authorised, in writing, so we can find the holes before Cinder Jackal
+does. Maya, if you want to catch me, stop thinking about individual
+alerts and start thinking about the <em>sequence</em>. Every attacker
+walks a path: get in, look around, grab the keys, move, take what they
+came for. Learn the path and you'll see me coming three steps early."
+</p>
+<h2 id="71-attacks-are-sequences-not-single-events">7.1 Attacks are
+sequences, not single events</h2>
+<p>A single alert is a snapshot; an attack is a movie. Real intrusions
+unfold as a <strong>chain</strong> of steps, because the attacker's goal
+(money, data, disruption) is several moves away from their entry point.
+This is the best news a defender gets: a chain has <strong>many links,
+and you only need to catch one</strong>. If you miss the phishing email,
+you can still catch the credential theft; if you miss that, you can
+catch the lateral movement or the exfiltration. Defence in depth across
+the chain is why imperfect controls still win.</p>
+<p>Two frameworks describe the chain. Learn both; they are the
+vocabulary of the whole profession.</p>
+<h3 id="the-cyber-kill-chain-lockheed-martin">The Cyber Kill Chain
+(Lockheed Martin)</h3>
+<p>A seven-stage model of an intrusion, useful for its simplicity:</p>
+<ol type="1">
+<li><strong>Reconnaissance</strong> — research the target.</li>
+<li><strong>Weaponisation</strong> — build the malicious payload.</li>
+<li><strong>Delivery</strong> — send it (email, web, USB).</li>
+<li><strong>Exploitation</strong> — trigger it (a click, a
+vulnerability).</li>
+<li><strong>Installation</strong> — establish a foothold
+(persistence).</li>
+<li><strong>Command &amp; Control (C2)</strong> — the foothold calls
+home.</li>
+<li><strong>Actions on Objectives</strong> — steal, encrypt,
+disrupt.</li>
+</ol>
+<p>Its message: <strong>the earlier you break the chain, the cheaper the
+outcome.</strong> Catch delivery (email filtering) and nothing else
+happens; catch it at actions-on-objectives and you're doing damage
+control.</p>
+<h3 id="mitre-attck--the-detailed-map">MITRE ATT&amp;CK — the detailed
+map</h3>
+<p><strong>ATT&amp;CK</strong> (Adversarial Tactics, Techniques and
+Common Knowledge) is a free, continuously updated knowledge base of
+<em>real</em> attacker behaviour, and it is the industry standard. Its
+structure:</p>
+<ul>
+<li><strong>Tactics</strong> — the attacker's <em>goals</em> (the "why"
+of a step): e.g. Initial Access, Persistence, Credential Access. There
+are 14 in the Enterprise matrix.</li>
+<li><strong>Techniques</strong> (and <strong>sub-techniques</strong>) —
+<em>how</em> they achieve a tactic: e.g. T1003 OS Credential Dumping,
+with sub-technique T1003.001 LSASS Memory. Each has a
+<strong>T-number</strong> you'll see everywhere.</li>
+<li><strong>Procedures</strong> — the specific real-world
+implementations by named groups.</li>
+</ul>
+<p>ATT&amp;CK matters to you for three reasons: it gives you a
+<strong>common language</strong> ("we saw T1059.001 then T1003.001"), it
+lets you <strong>measure coverage</strong> (which techniques can we
+detect?), and it keeps detection focused on <strong>behaviour</strong>
+(the top of the Pyramid of Pain). There is an
+<strong>Enterprise</strong> matrix (IT), a <strong>Mobile</strong>
+matrix, and an <strong>ICS</strong> matrix (OT, Part 6).</p>
+<h3 id="the-14-enterprise-tactics-the-spine-of-this-part">The 14
+Enterprise tactics (the spine of this Part)</h3>
+<p>
+<svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9.5">
+<rect width="720" height="320" fill="#fff"/>
+<g font-weight="700" text-anchor="middle">
+<rect x="10" y="14" width="160" height="30" rx="4" fill="#4a2f6f"/><text x="90" y="33" fill="#fff">1
+Reconnaissance</text>
+<rect x="10" y="48" width="160" height="30" rx="4" fill="#4a2f6f"/><text x="90" y="67" fill="#fff">2
+Resource Development</text>
+<rect x="10" y="82" width="160" height="30" rx="4" fill="#7d2f2f"/><text x="90" y="101" fill="#fff">3
+Initial Access</text>
+<rect x="10" y="116" width="160" height="30" rx="4" fill="#7d2f2f"/><text x="90" y="135" fill="#fff">4
+Execution</text>
+<rect x="10" y="150" width="160" height="30" rx="4" fill="#8a5a1e"/><text x="90" y="169" fill="#fff">5
+Persistence</text>
+<rect x="10" y="184" width="160" height="30" rx="4" fill="#8a5a1e"/><text x="90" y="203" fill="#fff">6
+Privilege Escalation</text>
+<rect x="10" y="218" width="160" height="30" rx="4" fill="#1a5276"/><text x="90" y="237" fill="#fff">7
+Defense Evasion</text>
+<rect x="190" y="14" width="160" height="30" rx="4" fill="#1a5276"/><text x="270" y="33" fill="#fff">8
+Credential Access</text>
+<rect x="190" y="48" width="160" height="30" rx="4" fill="#1a5276"/><text x="270" y="67" fill="#fff">9
+Discovery</text>
+<rect x="190" y="82" width="160" height="30" rx="4" fill="#0e6655"/><text x="270" y="101" fill="#fff">10
+Lateral Movement</text>
+<rect x="190" y="116" width="160" height="30" rx="4" fill="#0e6655"/><text x="270" y="135" fill="#fff">11
+Collection</text>
+<rect x="190" y="150" width="160" height="30" rx="4" fill="#7d2f2f"/><text x="270" y="169" fill="#fff">12
+Command &amp; Control</text>
+<rect x="190" y="184" width="160" height="30" rx="4" fill="#7d2f2f"/><text x="270" y="203" fill="#fff">13
+Exfiltration</text>
+<rect x="190" y="218" width="160" height="30" rx="4" fill="#922b21"/><text x="270" y="237" fill="#fff">14
+Impact</text> </g>
+<rect x="380" y="14" width="330" height="234" rx="6" fill="#f4f7fb" stroke="#cdd6e4"/>
+<text x="395" y="36" font-weight="900" fill="#0d1b2e">Read it as a
+story, left column then right:</text>
+<text x="395" y="58" fill="#2b3a52">The attacker researches (1–2), gets
+in (3),</text> <text x="395" y="74" fill="#2b3a52">runs code (4), makes
+sure they stay (5),</text> <text x="395" y="90" fill="#2b3a52">gets more
+power (6), hides (7), steals</text>
+<text x="395" y="106" fill="#2b3a52">credentials (8), looks around (9),
+spreads</text> <text x="395" y="122" fill="#2b3a52">(10), gathers (11),
+phones home (12),</text> <text x="395" y="138" fill="#2b3a52">takes the
+data out (13), and causes</text>
+<text x="395" y="154" fill="#2b3a52">damage (14).</text>
+<text x="395" y="182" font-weight="900" fill="#0d1b2e">Not every attack
+uses every tactic,</text> <text x="395" y="198" fill="#2b3a52">and the
+order can vary — but this is the</text>
+<text x="395" y="214" fill="#2b3a52">skeleton behind almost every
+intrusion.</text>
+<text x="395" y="236" fill="#5a3fa8" font-weight="700">Each chapter in
+Part 3 = one tactic.</text>
+<text x="360" y="300" text-anchor="middle" fill="#55657d">Break ANY one
+link and you disrupt the attack — this is why layered detection
+works.</text> </svg></p>
+<div class="cap">Figure 7.1 — The 14 MITRE ATT&CK Enterprise tactics, the spine of the scenario library.</div>
+<h2 id="72-owasp-and-other-frameworks-youll-meet">7.2 OWASP, and other
+frameworks you'll meet</h2>
+<p>ATT&amp;CK covers systems and networks; the <strong>web</strong> has
+its own famous list, the <strong>OWASP Top 10</strong> (Open Worldwide
+Application Security Project) — the ten most critical web-application
+risks, updated every few years (Part 5). Also worth naming now: the
+<strong>Cyber Kill Chain</strong> (above), the <strong>Diamond
+Model</strong> (analysing an intrusion as
+adversary–capability–infrastructure–victim), and <strong>VERIS</strong>
+(a schema for describing breaches). You don't memorise them all; you
+know what each is <em>for</em>.</p>
+<h2 id="73-how-to-read-every-scenario-in-this-part">7.3 How to read
+every scenario in this Part</h2>
+<p>The rest of Part 3 is a library of attack scenarios, grouped by
+ATT&amp;CK tactic. Every scenario uses the same six-part shape, because
+that shape <em>is</em> the defender's way of understanding any
+attack:</p>
+<blockquote>
+<p><strong>1. What it is</strong> — the technique in plain words (with
+its ATT&amp;CK ID). <strong>2. Impact</strong> — which of
+Confidentiality/Integrity/Availability it threatens, and the business
+consequence. <strong>3. How it appears</strong> — on
+<strong>Windows</strong>, on <strong>Linux</strong>, and on the
+<strong>network</strong> (the manifestation). <strong>4. IOAs &amp;
+IOCs</strong> — the behaviours and artefacts it produces. <strong>5. How
+you detect it</strong> — the log sources, events and logic (from
+Chapters 5–6). <strong>6. How you defend/respond</strong> — prevention
+and the response actions.</p>
+</blockquote>
+<p> This library explains attacks <strong>so you can detect
+and defend them</strong>. It deliberately does not give step-by-step
+instructions to <em>perform</em> intrusions or working exploit code.
+Where a tool or command is named, it is so you can <strong>recognise it
+in your telemetry</strong> — a defender must know the adversary's
+toolkit by sight. Practise only in your own isolated lab (Chapter 4).
+</p>
+<p> As you read each scenario, don't just memorise the detection
+— ask <em>why the attacker must do it this way</em>, because that "must"
+is what makes the behaviour detectable and hard to change (high on the
+Pyramid of Pain). Ransomware <strong>must</strong> touch many files
+fast; credential theft <strong>must</strong> read the credential store;
+lateral movement <strong>must</strong> authenticate to remote hosts. The
+physics of the attack is your advantage. </p>
+<p></p>
+<ul>
+<li>Attacks are <strong>chains</strong>; you only need to <strong>break
+one link</strong>. Earlier is cheaper (Kill Chain).</li>
+<li><strong>Kill Chain</strong>: Recon → Weaponise → Deliver → Exploit →
+Install → C2 → Actions.</li>
+<li><strong>MITRE ATT&amp;CK</strong>: <strong>Tactics</strong> (goals)
+→ <strong>Techniques/sub-techniques</strong> (how, with T-numbers) →
+<strong>Procedures</strong> (real implementations). Enterprise / Mobile
+/ ICS matrices.</li>
+<li>The <strong>14 Enterprise tactics</strong> are the spine of Part 3
+(one chapter each).</li>
+<li><strong>OWASP Top 10</strong> = the web equivalent (Part 5).</li>
+<li>Every scenario: <strong>what · impact · Windows/Linux/network ·
+IOA+IOC · detect · defend.</strong></li>
+<li>Detect on <strong>why the attacker must do it that way</strong> —
+the behaviour is the durable signal. </li>
+</ul>

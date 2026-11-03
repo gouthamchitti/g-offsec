@@ -1,0 +1,102 @@
+<h1 id="rating-and-prioritising-threats">Rating and Prioritising
+Threats</h1>
+<p>STRIDE and attack trees produce many threats. Rating is how you turn
+a long list into an ordered plan so scarce engineering effort goes where
+it matters. This chapter covers the schemes the scenarios use.</p>
+<p> Every threat is rated on two axes —
+<strong>likelihood</strong> (how feasible and attractive the attack is)
+and <strong>impact</strong> (how much it would hurt the business) — and
+the two combine into a risk level that orders the list. The precise
+scheme matters less than using one <em>consistently</em> so ratings are
+comparable across threats and across models, and than attaching a
+<strong>decision</strong> to every threat. </p>
+<h2 id="likelihood--impact--the-simple-robust-default">Likelihood ×
+impact — the simple, robust default</h2>
+<p> For most teams, a <strong>High / Medium / Low</strong>
+rating on each axis is enough. <em>Likelihood</em> considers: how easy
+is the attack, how much skill/access does it need, is there a public
+exploit, is the component exposed? <em>Impact</em> considers the
+business consequence: data loss (and its sensitivity — PII, payment,
+health), financial loss, safety, downtime, and reputation. Combine them
+(a risk matrix): High×High is critical and fixed before release; Medium
+goes to the backlog with a date; Low is accepted with sign-off. This is
+fast, defensible, and good enough for the vast majority of systems.
+</p>
+<table>
+<thead>
+<tr>
+<th>Likelihood \ Impact</th>
+<th>Low impact</th>
+<th>Medium impact</th>
+<th>High impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>High likelihood</strong></td>
+<td>Medium</td>
+<td>High</td>
+<td><strong>Critical</strong></td>
+</tr>
+<tr>
+<td><strong>Medium likelihood</strong></td>
+<td>Low</td>
+<td>Medium</td>
+<td>High</td>
+</tr>
+<tr>
+<td><strong>Low likelihood</strong></td>
+<td>Low</td>
+<td>Low</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dread--a-structured-score">DREAD — a structured score</h2>
+<p> <strong>DREAD</strong> rates each threat 1–3 (or 1–10) on
+five factors and sums them: <strong>D</strong>amage (how bad if
+exploited), <strong>R</strong>eproducibility (how reliably),
+<strong>E</strong>xploitability (how much effort/skill),
+<strong>A</strong>ffected users (how many),
+<strong>D</strong>iscoverability (how easily found). It gives a
+comparable numeric score and forces you to think about each factor, but
+it is more subjective and heavier than likelihood×impact. <em>Use
+it:</em> when you want a repeatable numeric ranking, especially across
+many threats or teams. </p>
+<h2 id="aligning-to-other-scales">Aligning to other scales</h2>
+<p> Two other scales appear often and are worth aligning to.
+<strong>CVSS</strong> rates the severity of a specific vulnerability
+(0–10) and is useful where a threat corresponds to a known weakness
+class — but CVSS measures technical severity, not <em>your</em> business
+impact, so weight it with context. <strong>OWASP Risk Rating</strong>
+formalises likelihood (threat-agent and vulnerability factors) and
+impact (technical and business factors) into an overall risk — a good
+middle ground between HML and DREAD. For prioritising <em>fixes</em> in
+production, <strong>SSVC</strong>-style decision trees (is it exploited?
+is it exposed? what's the impact?) beat a raw score — this connects
+threat modeling to vulnerability management (Volume 5). </p>
+<h2 id="from-rating-to-decision--the-point-of-it-all">From rating to
+decision — the point of it all</h2>
+<p> Rating exists to drive a <strong>decision per
+threat</strong>, one of four: <strong>mitigate</strong> (add a control —
+the usual choice for High/Critical), <strong>eliminate</strong> (remove
+the risky feature or flow entirely — the strongest option when
+feasible), <strong>transfer</strong> (shift the risk via a third party
+or insurance), or <strong>accept</strong> (live with it, but only with
+explicit, documented sign-off by someone accountable). The output of
+rating is not a spreadsheet of numbers; it is an ordered list where
+every item has an owner and a decision. </p>
+<p> Rating is inherently subjective — reduce bias by rating as
+a group, using a consistent scheme, and re-rating when assumptions
+change (a Low-likelihood threat becomes High the day an exploit is
+published). Beware the "everything is medium" trap and the temptation to
+down-rate threats that are expensive to fix. Impact should reflect the
+<em>business</em>, not just the technology — the same technical flaw is
+Critical on a payment system and Low on a marketing microsite. </p>
+<p> Rate every threat on <strong>likelihood × impact</strong>,
+consistently; escalate to DREAD or OWASP Risk Rating when you need finer
+or numeric ranking; align to CVSS/SSVC where fixes flow into
+vulnerability management. Then attach a <strong>decision</strong> —
+mitigate, eliminate, transfer, or accept-with-sign-off — to each, and
+let that ordered, owned list drive the backlog. That is where Part 0
+ends and the fifty worked scenarios begin. </p>

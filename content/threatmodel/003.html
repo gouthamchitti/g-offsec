@@ -1,0 +1,171 @@
+<h1 id="the-techniques--and-how-to-choose">The Techniques — and How to
+Choose</h1>
+<p>There is no single "correct" threat-modeling technique. There is a
+toolbox, and a professional chooses the right tool for the system, the
+audience and the time available. This chapter is the catalogue: what
+each technique is, its strengths and weaknesses, and when to reach for
+it. The scenarios then show them applied.</p>
+<p> Most techniques fall into three families by their
+<strong>centre of gravity</strong>: <strong>system-centric</strong>
+(start from the design — STRIDE, DFD-based),
+<strong>attacker-centric</strong> (start from the adversary and their
+goals — attack trees, PASTA, kill chain, ATT&amp;CK), and
+<strong>asset/risk-centric</strong> (start from what must be protected
+and the business risk — OCTAVE, PASTA's risk stages). Good practice
+blends them: draw the system (system-centric), think like the attacker
+against it (attacker-centric), and prioritise by what would hurt
+(risk-centric). </p>
+<h2 id="stride--the-workhorse">STRIDE — the workhorse</h2>
+<p> <strong>STRIDE</strong> classifies threats into six
+categories — <strong>S</strong>poofing, <strong>T</strong>ampering,
+<strong>R</strong>epudiation, <strong>I</strong>nformation disclosure,
+<strong>D</strong>enial of service, <strong>E</strong>levation of
+privilege — and applies them systematically to each element of a
+data-flow diagram (<strong>STRIDE-per-element</strong>) or to each
+interaction (<strong>STRIDE-per-interaction</strong>).
+<em>Strengths:</em> structured, teachable, thorough, pairs perfectly
+with a DFD, great for developers. <em>Weaknesses:</em> can generate many
+low-value threats (rating fixes this), and is less natural for pure
+business-logic abuse. <em>Use it:</em> as your default for almost any
+software system. This book uses STRIDE as the backbone of every
+scenario. </p>
+<table>
+<thead>
+<tr>
+<th>Letter</th>
+<th>Threat</th>
+<th>Property violated</th>
+<th>Typical example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S</strong></td>
+<td>Spoofing</td>
+<td>Authentication</td>
+<td>Forged session, stolen credentials, faked service identity</td>
+</tr>
+<tr>
+<td><strong>T</strong></td>
+<td>Tampering</td>
+<td>Integrity</td>
+<td>Modifying data in transit, altering a stored value or file</td>
+</tr>
+<tr>
+<td><strong>R</strong></td>
+<td>Repudiation</td>
+<td>Non-repudiation</td>
+<td>Denying an action with no audit trail to prove otherwise</td>
+</tr>
+<tr>
+<td><strong>I</strong></td>
+<td>Information disclosure</td>
+<td>Confidentiality</td>
+<td>Data leaked in transit, logs, errors, or an open store</td>
+</tr>
+<tr>
+<td><strong>D</strong></td>
+<td>Denial of service</td>
+<td>Availability</td>
+<td>Flooding, resource exhaustion, deleting/locking data</td>
+</tr>
+<tr>
+<td><strong>E</strong></td>
+<td>Elevation of privilege</td>
+<td>Authorization</td>
+<td>Reaching admin functions or other users' data</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pasta--risk--and-attacker-centric-for-high-value-systems">PASTA
+— risk- and attacker-centric, for high-value systems</h2>
+<p> <strong>PASTA</strong> (Process for Attack Simulation and
+Threat Analysis) is a heavier, seven-stage methodology: (1) define
+business objectives, (2) define the technical scope, (3) decompose the
+application, (4) analyse threats (intel-driven), (5) analyse
+vulnerabilities, (6) model attacks (simulate the adversary), (7) analyse
+risk and impact. <em>Strengths:</em> ties threats to business risk and
+to real attacker behaviour; excellent for high-value or regulated
+systems and for getting executive buy-in. <em>Weaknesses:</em> time- and
+skill-intensive. <em>Use it:</em> for crown-jewel systems where the
+depth is justified (payment platforms, critical OT, core identity).
+</p>
+<h2 id="linddun--for-privacy">LINDDUN — for privacy</h2>
+<p> <strong>LINDDUN</strong> is the privacy counterpart to
+STRIDE, enumerating privacy threats: <strong>L</strong>inkability,
+<strong>I</strong>dentifiability, <strong>N</strong>on-repudiation,
+<strong>D</strong>etectability, <strong>D</strong>isclosure of
+information, <strong>U</strong>nawareness,
+<strong>N</strong>on-compliance. <em>Use it:</em> alongside STRIDE
+whenever the system holds personal data at scale — data platforms,
+analytics, healthcare, CIAM, AI systems trained on personal data.
+</p>
+<h2 id="attack-trees--depth-on-a-specific-goal">Attack trees — depth on
+a specific goal</h2>
+<p> An <strong>attack tree</strong> takes one attacker goal
+(the root, e.g. "exfiltrate all customer card data") and decomposes it
+into sub-goals and concrete actions, using AND/OR branches, annotated
+with difficulty, cost and detectability. <em>Strengths:</em> reveals the
+<em>cheapest</em> path to a goal — where a defender gets the most return
+— and gives depth where STRIDE gives breadth. <em>Weaknesses:</em> one
+tree covers one goal; they can grow large. <em>Use it:</em> for the two
+or three highest-impact goals in any important system. Most scenarios
+include one. </p>
+<h2 id="the-rest-of-the-toolbox">The rest of the toolbox</h2>
+<p> <strong>VAST</strong> (Visual, Agile, and Simple Threat
+modeling) scales threat modeling across many teams using application and
+operational threat models and process-flow diagrams — designed for
+enterprise agile programs and tool automation. <strong>Trike</strong> is
+a risk-management-based method emphasising a requirements/authorization
+model. <strong>OCTAVE</strong> is an organisational, asset- and
+risk-centric method for enterprise risk rather than a single app.
+<strong>DREAD</strong> is a rating scheme (below, and Chapter 7).
+<strong>Attack libraries</strong> — CAPEC (attack patterns), MITRE
+<strong>ATT&amp;CK</strong> (adversary techniques), and OWASP Top 10 /
+API Top 10 / LLM Top 10 — are not full methods but invaluable
+<em>prompts</em> that make "what can go wrong" concrete and grounded in
+reality. <strong>Kill Chain</strong> helps place where in an intrusion
+an activity sits. </p>
+<h2 id="choosing-a-technique">Choosing a technique</h2>
+<table>
+<thead>
+<tr>
+<th>If the system is…</th>
+<th>Reach for…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A typical software app / service</td>
+<td><strong>STRIDE</strong> per element, plus attack trees for key
+goals</td>
+</tr>
+<tr>
+<td>A crown-jewel or regulated system</td>
+<td><strong>PASTA</strong> (business + attacker + risk), STRIDE for
+coverage</td>
+</tr>
+<tr>
+<td>Rich in personal data</td>
+<td><strong>STRIDE + LINDDUN</strong> together</td>
+</tr>
+<tr>
+<td>One specific high-impact attacker goal</td>
+<td><strong>Attack tree</strong> for that goal</td>
+</tr>
+<tr>
+<td>A large enterprise program, many teams</td>
+<td><strong>VAST</strong> patterns + tooling, STRIDE per app</td>
+</tr>
+<tr>
+<td>Grounding "what can go wrong"</td>
+<td><strong>ATT&amp;CK / CAPEC / OWASP</strong> as prompts, with any of
+the above</td>
+</tr>
+</tbody>
+</table>
+<p> Don't get religious about methodology. <strong>STRIDE plus
+attack trees, grounded in ATT&amp;CK/OWASP and prioritised by risk,
+handles the vast majority of systems.</strong> Add LINDDUN for privacy
+and PASTA for the crown jewels. The technique is a means; the end is a
+prioritised list of threats each with a control. </p>

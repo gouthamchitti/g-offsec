@@ -1,0 +1,129 @@
+<h1 id="segregation-trust-zones-the-dmz-and-segmentation">Segregation:
+Trust Zones, the DMZ and Segmentation</h1>
+<p>The user of a threat model always asks the same practical question:
+<em>how do I split this system up so a breach in one place doesn't
+become a breach everywhere?</em> That is <strong>segregation</strong> —
+dividing a system into trust zones with controlled boundaries between
+them. It is the single most powerful architectural control, and this
+chapter explains the patterns the scenarios use.</p>
+<p> The core idea is <strong>compartmentalisation</strong>:
+group components by how much you trust them and what they need to reach,
+then allow only the specific traffic that must cross between groups.
+Done well, an attacker who compromises one component is boxed into one
+zone instead of owning the whole system. Every scenario in this book
+includes a "segregation &amp; trust zoning" section because <em>where
+you draw the boundaries</em> determines both how threats spread and
+where you place controls. </p>
+<h2 id="the-classic-tiered-zones-and-the-dmz">The classic tiered zones
+and the DMZ</h2>
+<p> The traditional and still-vital pattern splits an application
+into tiers, each in its own zone:</p>
+<ul>
+<li><strong>The internet / untrusted zone</strong> — everything outside
+your control; assume it is hostile.</li>
+<li><strong>The DMZ (demilitarised zone)</strong> — a buffer network for
+the components that <em>must</em> be reachable from the internet:
+reverse proxies, load balancers, web servers, API gateways. It is the
+least-trusted internal zone, so a compromise here should reach little
+else. Only the DMZ talks to the internet; the internet never reaches
+past it.</li>
+<li><strong>The application zone</strong> — the app/service tier,
+reachable only from the DMZ, never directly from the internet.</li>
+<li><strong>The data zone</strong> — databases and stores, reachable
+only from the application zone, never from the DMZ or internet. Your
+crown jewels live here, deepest inside.</li>
+<li><strong>The management zone</strong> — administration, monitoring,
+bastion/jump hosts and backups, on a separate restricted network reached
+only through controlled, MFA'd paths.</li>
+</ul>
+<p>Traffic flows inward through the tiers and is inspected at each
+boundary; nothing skips a tier. This is why "the database is in a
+private subnet with no internet route" is one of the most valuable
+sentences in an architecture review. </p>
+<p>
+<svg viewBox="0 0 720 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9">
+<rect width="720" height="195" fill="#fff"/>
+<text x="360" y="17" text-anchor="middle" font-weight="900" font-size="11" fill="#0c1f38">Tiered
+trust zones — traffic flows inward, crown jewels deepest</text></p>
+<!-- internet -->
+
+<p><rect x="16" y="40" width="110" height="130" rx="6" fill="#fdeeee" stroke="#b83b3b" stroke-width="1.2" stroke-dasharray="5,3"/><text x="71" y="55" text-anchor="middle" font-size="8" font-weight="700" fill="#992d2d">Internet</text><text x="71" y="110" text-anchor="middle" font-size="7" fill="#992d2d">(untrusted)</text></p>
+<!-- DMZ -->
+
+<p><rect x="146" y="40" width="150" height="130" rx="6" fill="#fdefe0" stroke="#f97316" stroke-width="1.2" stroke-dasharray="5,3"/><text x="221" y="55" text-anchor="middle" font-size="8" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="166" y="70" width="110" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="221" y="86" text-anchor="middle" font-size="7" fill="#7a3d00">LB
+/ rev proxy</text>
+<rect x="166" y="104" width="110" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="221" y="120" text-anchor="middle" font-size="7" fill="#7a3d00">API
+gateway / web</text></p>
+<!-- app -->
+
+<p><rect x="316" y="40" width="150" height="130" rx="6" fill="#eef6fd" stroke="#1565a8" stroke-width="1.2" stroke-dasharray="5,3"/><text x="391" y="55" text-anchor="middle" font-size="8" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="336" y="80" width="110" height="24" rx="3" fill="#fff" stroke="#1565a8"/><text x="391" y="96" text-anchor="middle" font-size="7" fill="#12314e">App
+/ services</text></p>
+<!-- data -->
+
+<p><rect x="486" y="40" width="130" height="130" rx="6" fill="#eefaf2" stroke="#1f7a45" stroke-width="1.2" stroke-dasharray="5,3"/><text x="551" y="55" text-anchor="middle" font-size="8" font-weight="700" fill="#1d7a43">Data
+zone</text>
+<line x1="506" y1="82" x2="596" y2="82" stroke="#1f7a45" stroke-width="1.4"/><line x1="506" y1="104" x2="596" y2="104" stroke="#1f7a45" stroke-width="1.4"/><text x="551" y="98" text-anchor="middle" font-size="7" fill="#1d7a43">Database</text></p>
+<!-- mgmt -->
+
+<p><rect x="636" y="40" width="70" height="130" rx="6" fill="#f2f0fb" stroke="#6d28d9" stroke-width="1.2" stroke-dasharray="5,3"/><text x="671" y="55" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text><text x="671" y="108" text-anchor="middle" font-size="6.5" fill="#5b21b6">bastion</text><text x="671" y="120" text-anchor="middle" font-size="6.5" fill="#5b21b6">monitor</text>
+<g stroke="#0c1f38" stroke-width="1.4" fill="none" marker-end="url(#s1)"><defs><marker id="s1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0c1f38"/></marker></defs>
+<line x1="126" y1="105" x2="144" y2="105"/><line x1="296" y1="105" x2="314" y2="92"/><line x1="466" y1="92" x2="484" y2="92"/></g>
+<text x="360" y="188" text-anchor="middle" font-size="7.8" fill="#4a5a6e">Each
+dashed boundary is a firewall/inspection point. The internet never
+reaches past the DMZ; the data zone is deepest.</text> </svg></p>
+<div class="cap">Figure 5.1: The tiered-zone-and-DMZ pattern that underlies most scenarios.</div>
+<h2 id="modern-segmentation-patterns">Modern segmentation patterns</h2>
+<p> The tiered model is the foundation; modern architectures add
+finer patterns.</p>
+<ul>
+<li><strong>Micro-segmentation</strong> — instead of a few big zones,
+isolate individual workloads and allow only explicit flows between them
+(common in cloud and Kubernetes via security groups and network
+policies). A breach is contained to one workload.</li>
+<li><strong>Zero trust</strong> — stop treating "internal" as trusted at
+all: authenticate and authorise <em>every</em> request between
+components, so the network position confers no privilege. Segmentation
+still helps, but identity becomes the primary boundary.</li>
+<li><strong>Cloud zoning</strong> — VPCs/VNets, public vs. private
+subnets, security groups, and separate accounts/subscriptions per
+environment or tenant; the "subnet with no internet gateway" is the
+cloud DMZ-and-data-zone pattern.</li>
+<li><strong>Tenant isolation</strong> — in multi-tenant SaaS, the
+boundary between customers is a trust boundary in its own right (logical
+or physical), and cross-tenant access is a top threat. </li>
+</ul>
+<h2 id="ot-segregation--the-purdue-model">OT segregation — the Purdue
+model</h2>
+<p> Operational technology has its own, safety-driven
+segregation: the <strong>Purdue model</strong>, a hierarchy of levels
+from the physical process (Level 0: sensors/actuators) up through
+controllers (Level 1: PLCs), supervisory control (Level 2: HMI/SCADA),
+site operations (Level 3), an <strong>industrial DMZ (IDMZ)</strong>
+between plant and enterprise, and the business IT (Levels 4–5). The
+cardinal rule: <strong>the enterprise/internet never talks directly to
+the control network</strong> — all exchange is brokered through the
+IDMZ, and safety systems (the SIS) are isolated further still. The OT
+scenarios in this book model against this hierarchy, always
+safety-first. </p>
+<h2 id="getting-segregation-right-in-the-model">Getting segregation
+right in the model</h2>
+<p> When you threat-model, treat segregation as a first-class
+design decision, not an afterthought: for each pair of zones ask
+<em>what traffic genuinely must cross, and in which direction?</em> —
+then allow only that (default-deny), inspect it at the boundary, and
+authenticate it. Look hard for the flows that <strong>break</strong> the
+intended segregation: a management tool that touches every zone, a
+"temporary" firewall rule, a shared service that bridges tenants, a flat
+network where everything can reach everything. Those broken boundaries
+are where a small compromise becomes a large one, and they are exactly
+what a good model surfaces. </p>
+<p> Segregation is how you limit blast radius. <strong>Group by
+trust, allow only what must cross, deny the rest, and inspect the
+boundaries</strong> — with the crown-jewel data deepest and the
+internet-facing components in a least-trusted DMZ. In OT, the same idea
+becomes the Purdue hierarchy with safety isolated above all. Every
+scenario shows the zoning explicitly because it is the highest-leverage
+control you can design in. </p>

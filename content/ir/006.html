@@ -1,0 +1,877 @@
+<h1 id="part-b--email-and-identity-part">Part B — Email and Identity
+</h1>
+<p><span class="pn">Playbooks IR-09 to IR-18</span></p>
+<h2 id="ir-09--user-reported-phishing-email-pb">IR-09 · User-Reported
+Phishing Email </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Phishing | SEV-4 → SEV-3 if interacted
+| T1566.001 · T1566.002 | SOC1 | IR-07, IR-10, IR-11 | </p>
+<p> Give every reporter a fast answer, decide whether the email
+is malicious, remove it from everyone else's inbox, and pick out the few
+reports that need a deeper investigation. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Report button / phishing mailbox</td>
+<td>A user clicks "Report phishing"</td>
+<td>Varies (many are spam or legitimate)</td>
+</tr>
+<tr>
+<td>Helpdesk call</td>
+<td>"I got a weird email asking me to…"</td>
+<td>Varies</td>
+</tr>
+<tr>
+<td>Several reports of the same message</td>
+<td>3+ users report the same subject/sender</td>
+<td>Higher: likely a campaign</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reported message with full headers (<code>.eml</code>, not a
+forward)</td>
+<td>Verdict: phishing / spam / legitimate / simulation</td>
+</tr>
+<tr>
+<td>URL and attachment detonation (sandbox), sender reputation</td>
+<td>Message purged; sender/URL blocked if malicious</td>
+</tr>
+<tr>
+<td>List of the other recipients (message trace)</td>
+<td>Reply to the reporter; escalation if anyone interacted</td>
+</tr>
+</tbody>
+</table>
+<p> [User reports suspicious email]</p>
+<p>[Is it an internal phishing simulation?] [Thank the user · log
+it for the awareness programme]</p>
+<p>[Analyse headers (SPF/DKIM/DMARC, return path), URLs and
+attachments]</p>
+<p>[Is it malicious?] [Spam or legitimate: reply to the user and
+close]</p>
+<p>[Trace all recipients · purge · block sender/URL/hash]</p>
+<p>[Did anyone click, enter credentials or open the attachment?]
+[Nobody interacted: close as SEV-4]</p>
+<p>[Escalate: credentials → IR-10 · attachment ran → IR-07 · payment
+request → IR-11] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Check the simulation platform. If it is a test, auto-reply "well
+done" and close</td>
+<td>SOC1</td>
+<td>–</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Review the headers: sender vs. reply-to mismatch, SPF/DKIM/DMARC
+results, first external hop, a lookalike domain</td>
+<td>SOC1</td>
+<td>Header notes</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Detonate the URLs and attachments in a sandbox, and check reputation
+(domain age, registrar, hosting)</td>
+<td>SOC1</td>
+<td>Sandbox report</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If malicious: run a message trace for all recipients, purge, and
+block the sender, domain, URL and hash</td>
+<td>SOC1</td>
+<td>Purge report</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check proxy logs for clicks on the URL, IdP logs for sign-ins after
+the click, and EDR for attachment execution</td>
+<td>SOC1</td>
+<td>Interaction list</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If anyone interacted, escalate to the matching playbook and hand
+over with the evidence</td>
+<td>SOC1</td>
+<td>Hand-off</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Reply to the reporter with the verdict. Add the campaign indicators
+to intel. Monthly: review report volume and speed</td>
+<td>SOC1</td>
+<td>Reporter reply</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF 3+ users report the same message within 1 h →
+<strong>campaign</strong>: purge first, analyse second.</li>
+<li>IF the email impersonates an executive or supplier and asks for
+money or gift cards → <strong>IR-11 BEC</strong>, even without
+links.</li>
+<li>IF the sender is a real partner's genuine mailbox → the partner may
+be compromised. Notify them through a known contact (IR-44). </li>
+</ul>
+<p> <strong>Preserve:</strong> the original <code>.eml</code>
+(full headers), the sandbox report, and a screenshot of the landing page
+if it is a credential phish.<br />
+<strong>IOCs / IOAs:</strong> newly registered lookalike domains;
+reply-to pointing to free webmail; URL shorteners or redirects through
+legitimate services; QR codes in the body (quishing). </p>
+<p> TO: [Reporter] · FROM: SOC<br />
+Thank you for reporting the email "[subject]". You were right: it was a
+phishing attempt, and we have removed it from all mailboxes. If you
+clicked a link or entered your password, please call [phone] now.
+Reports like yours protect everyone. </p>
+<p> <strong>Situation.</strong> Five users report "DocuSign:
+Review Salary Adjustment" within 12 minutes.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:31</td>
+<td>Fifth report received</td>
+<td>Treated as a campaign: purged from 212 mailboxes (steps 4, dec
+1)</td>
+</tr>
+<tr>
+<td>08:40</td>
+<td>The link leads to a fake Microsoft 365 login on a 2-day-old
+domain</td>
+<td>Domain blocked at the proxy and DNS</td>
+</tr>
+<tr>
+<td>08:55</td>
+<td>Proxy shows 7 clicks, and IdP shows 2 of those users signed in from
+a new IP minutes later</td>
+<td>Escalated to IR-10 for 2 users (step 6)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Verdict recorded, the message purged tenant-wide, interactions
+escalated, and the reporter answered.</li>
+<li><strong>Metrics:</strong> time from report to verdict (target &lt;
+30 min), time to purge, report rate vs. click rate. </li>
+</ul>
+<h2
+id="ir-10--credential-harvest-phishing-users-entered-passwords-pb">IR-10
+· Credential-Harvest Phishing: Users Entered Passwords </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Phishing / Identity | SEV-3 (SEV-2 if
+MFA bypassed) | T1566.002 · T1557 · T1078 · T1539 | SOC2 + IAM | IR-09,
+IR-12, IR-13 | </p>
+<p> For every user who submitted credentials, cut the attacker
+off (sessions, tokens, password, MFA methods) before they are used, and
+check whether an adversary-in-the-middle (AiTM) proxy captured a session
+that bypasses MFA. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IR-09 escalation</td>
+<td>Proxy shows a POST to the phishing page from a user's device</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Identity provider</td>
+<td>A sign-in from a new IP/ASN minutes after the click; "anomalous
+token" risk detection</td>
+<td>High</td>
+</tr>
+<tr>
+<td>User</td>
+<td>"I typed my password and then it just reloaded the real login
+page"</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List of users who clicked/submitted (proxy POST logs)</td>
+<td>For each user: sessions revoked, password reset, MFA reviewed</td>
+</tr>
+<tr>
+<td>IdP sign-in logs and risk detections</td>
+<td>Attacker sign-ins identified; what they accessed</td>
+</tr>
+<tr>
+<td>Mailbox audit logs</td>
+<td>Malicious inbox rules / MFA methods removed</td>
+</tr>
+</tbody>
+</table>
+<p> [User submitted credentials on a phishing page]</p>
+<p>[Revoke all sessions and refresh tokens · reset the
+password]</p>
+<p>[Any attacker sign-in after the submission time?] [No use: reset
+done, monitor 7 days, close]</p>
+<p>[Was MFA satisfied by a replayed token/cookie (AiTM)?]
+[Password-only use blocked by MFA: review MFA prompts]</p>
+<p>[Remove attacker-added MFA methods, devices and app
+registrations]</p>
+<p>[Review mailbox rules, forwarding and files accessed · run IR-12 if
+activity is found]</p>
+<p>[Block the phishing infrastructure · phishing-resistant MFA ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Build the submitter list from proxy POST requests to the phishing
+domain and from user statements</td>
+<td>SOC2</td>
+<td>User list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>For each user: revoke sessions/refresh tokens, reset the password,
+and require re-authentication</td>
+<td>IAM</td>
+<td>Revocation log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Search IdP logs for sign-ins after submission from new IPs, ASNs,
+user agents or countries</td>
+<td>SOC2</td>
+<td>Attacker sign-ins</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check for AiTM: a successful sign-in with MFA satisfied "by claim in
+token" from attacker IP, or a session cookie reused from a different
+IP</td>
+<td>SOC2</td>
+<td>AiTM finding</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove MFA methods, registered devices and OAuth grants that the
+attacker added</td>
+<td>IAM</td>
+<td>Method changes</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Audit the mailbox (new rules, forwarding, delegated access) and file
+access in the attacker session</td>
+<td>SOC2</td>
+<td>Activity summary</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the phishing domain and the attacker IPs. Add Conditional
+Access rules blocking the attacker ASN if it is abused repeatedly</td>
+<td>NET / IAM</td>
+<td>Block IDs</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Move affected users (and all admins) to phishing-resistant MFA
+(FIDO2/passkeys, certificate-based)</td>
+<td>IAM</td>
+<td>Enrolment</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the attacker signed in successfully → <strong>raise to
+SEV-2</strong> and run IR-12 for each user.</li>
+<li>IF the user is an admin or finance approver → prioritise them first,
+and check for payment fraud (IR-11).</li>
+<li>IF the attacker registered their own MFA method → assume
+persistence, and review every change made in the session. </li>
+</ul>
+<p> <strong>Preserve:</strong> proxy logs (the click and POST),
+IdP sign-in and audit logs, a screenshot and URL of the phishing kit,
+and mailbox audit logs.<br />
+<strong>IOCs / IOAs:</strong> sign-in minutes after the click from a
+hosting ASN; the same session ID from two IPs; a new MFA method added
+right after sign-in; an inbox rule moving mail to RSS Feeds or Archive.
+</p>
+<p> TO: [User] · FROM: Security<br />
+You entered your password on a fake login page on [date/time]. We have
+signed you out everywhere and reset your password as a precaution.
+Please sign in again at [portal] and set a new password. If you receive
+unexpected MFA prompts, <strong>deny them</strong> and call [phone].
+</p>
+<p> <strong>Situation.</strong> Following IR-09, two users
+entered credentials on an AiTM phishing page.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09:00</td>
+<td>Sessions revoked and passwords reset for both</td>
+<td>Step 2</td>
+</tr>
+<tr>
+<td>09:20</td>
+<td>User A: an attacker sign-in 4 min after the click, with MFA
+satisfied by token replay</td>
+<td>AiTM confirmed. Raised to SEV-2 (step 4)</td>
+</tr>
+<tr>
+<td>09:35</td>
+<td>The attacker added an authenticator app and an inbox rule deleting
+mail from "IT"</td>
+<td>Removed (steps 5–6). IR-12 opened</td>
+</tr>
+<tr>
+<td>10:30</td>
+<td>User B: no attacker sign-in</td>
+<td>Closed after monitoring</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>All submitters reset and revoked, attacker sign-ins investigated,
+attacker methods removed, and the domain blocked.</li>
+<li><strong>Metrics:</strong> time from click to revocation (target &lt;
+1 h), number of successful attacker sign-ins. </li>
+</ul>
+<h2 id="ir-11--business-email-compromise-and-payment-fraud-pb">IR-11 ·
+Business Email Compromise and Payment Fraud </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Fraud / Email | SEV-2 (SEV-1 if large
+funds sent) | T1566 · T1114.003 · T1656 · T1534 | IC + FIN | IR-10,
+IR-12, IR-44 | </p>
+<p> Recover or freeze the money as fast as possible (the first
+hours matter most), find whether the fraud came from <em>our</em>
+compromised mailbox or a supplier's, and stop further payments being
+redirected. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finance</td>
+<td>A supplier says "we never received payment", or bank details were
+changed by email</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Supplier / customer</td>
+<td>"Why did you ask us to pay a new account?"</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Email security / SIEM</td>
+<td>Lookalike-domain email in a payment thread; a new forwarding rule on
+a finance mailbox</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Payment details (amount, beneficiary account, bank, date/time,
+reference)</td>
+<td>Bank recall / freeze request submitted within hours</td>
+</tr>
+<tr>
+<td>The email thread with full headers</td>
+<td>Source identified: internal mailbox, supplier mailbox or spoofed
+domain</td>
+</tr>
+<tr>
+<td>Finance approval workflow records</td>
+<td>Law-enforcement report; control changes (call-back
+verification)</td>
+</tr>
+</tbody>
+</table>
+<p> [Suspected fraudulent payment or bank-detail
+change]</p>
+<p>[Has money already left?] [Not yet: stop the payment, verify by
+known phone number]</p>
+<p>[FIN calls the bank NOW: recall / freeze (use the bank's fraud
+process)]</p>
+<p>[LEG files a report with law enforcement / national fraud
+line]</p>
+<p>[Analyse headers: was it sent from OUR mailbox, the supplier's, or a
+lookalike?] [Supplier or lookalike: warn the supplier via a known
+contact (IR-44)]</p>
+<p>[Our mailbox compromised: run IR-12 · remove rules and
+forwarding]</p>
+<p>[Review other in-flight payments · enforce call-back verification ·
+close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Capture the payment facts: amount, currency, beneficiary
+IBAN/account, bank, time sent, and reference</td>
+<td>FIN</td>
+<td>Payment record</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td><strong>Immediately</strong> ask our bank to recall the payment and
+alert the receiving bank. Speed decides whether the money can be
+recovered</td>
+<td>FIN</td>
+<td>Bank case number</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Freeze pending payments to the same beneficiary. Verify every recent
+bank-detail change by phone, using numbers from the master data, not
+from emails</td>
+<td>FIN</td>
+<td>Hold list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Analyse the thread headers: sending IP, domain (lookalike?), whether
+the message exists in our Sent Items</td>
+<td>SOC2</td>
+<td>Source verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If our mailbox: check inbox rules, forwarding, OAuth apps and
+sign-ins (IR-12). Look for other threads the attacker joined</td>
+<td>SOC2</td>
+<td>Mailbox audit</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block the lookalike domains. Tag external lookalike senders with a
+warning banner</td>
+<td>SOC1</td>
+<td>Block IDs</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p2">Scope</span></td>
+<td>LEG reports to law enforcement / the fraud reporting service (e.g.
+IC3 in the US, the cyber-crime portal in India; verify for your country)
+and notifies insurers</td>
+<td>LEG</td>
+<td>Report reference</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce a two-person approval and call-back rule for bank-detail
+changes, plus DMARC <code>p=reject</code> on our domains</td>
+<td>FIN / IT</td>
+<td>Process change</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF funds were sent less than 24–72 h ago → <strong>recall is often
+still possible</strong>, so escalate with the bank as the top
+priority.</li>
+<li>IF our mailbox was the source → <strong>SEV-2</strong>, IR-12, and
+warn every supplier and customer that mailbox corresponded with.</li>
+<li>IF the amount is above the materiality threshold → EXE and LEG
+decide on disclosure. </li>
+</ul>
+<p> <strong>Preserve:</strong> the full email thread
+(<code>.eml</code> with headers), the payment instruction, bank
+communications, mailbox audit logs, and the lookalike-domain
+WHOIS.<br />
+<strong>IOCs / IOAs:</strong> a lookalike domain (e.g. <code>rn</code>
+instead of <code>m</code>); reply-to differing from from; an inbox rule
+filtering the supplier's name to a hidden folder; payment urgency with
+requests for secrecy. </p>
+<p> TO: [Supplier finance contact, using a known phone number or
+email] · FROM: [Our CFO/AP lead]<br />
+We have received a request, apparently from you, to change your bank
+details. We have <strong>not</strong> acted on it. Please confirm by
+phone to [known number] whether you sent it. If you did not, your email
+may be compromised, and we recommend you contact your IT security team.
+</p>
+<p> <strong>Situation.</strong> A supplier chases an unpaid
+invoice of 84,000. Finance paid it 2 days ago, to "new bank details"
+received by email.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:05</td>
+<td>Finance confirms the payment went to a new overseas account</td>
+<td>Bank recall requested within 20 minutes (step 2)</td>
+</tr>
+<tr>
+<td>10:40</td>
+<td>Headers show the change request came from a lookalike of the
+supplier's domain</td>
+<td>Source: lookalike. Supplier warned (step 4)</td>
+</tr>
+<tr>
+<td>11:30</td>
+<td>The attacker had copied a real thread, so the supplier's mailbox is
+compromised</td>
+<td>Supplier told to investigate (IR-44)</td>
+</tr>
+<tr>
+<td>D+3</td>
+<td>The receiving bank froze 61,000</td>
+<td>Partial recovery. Call-back rule enforced</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Bank recall filed, the source identified, the mailbox cleaned if
+ours, and payment controls strengthened.</li>
+<li><strong>Metrics:</strong> time from payment to recall request,
+amount recovered, other payments caught in review. </li>
+</ul>
+<h2
+id="ir-12--compromised-cloud-email--user-account-m365-google-pb">IR-12 ·
+Compromised Cloud Email / User Account (M365, Google) </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Identity | SEV-3 (SEV-2 if data
+accessed or privileged) | T1078.004 · T1114 · T1564.008 · T1098 | SOC2 +
+IAM | IR-10, IR-11, IR-14 | </p>
+<p> Kick the attacker out of the account completely, including
+sessions, tokens, rules, MFA methods, apps and devices they added, and
+then establish exactly what they read, sent, changed or downloaded.
+</p>
+<h3 id="triggers-3">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP risk detection</td>
+<td>"Impossible travel", "anomalous token", "leaked credentials", high
+user-risk score</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Mailbox audit</td>
+<td>New inbox rule deleting or moving messages; external forwarding
+enabled</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Contacts</td>
+<td>Colleagues or customers receive odd emails "from" the user</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-3">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IdP sign-in logs; unified audit log (mailbox, file, admin
+activity)</td>
+<td>Timeline of attacker activity</td>
+</tr>
+<tr>
+<td>Mailbox rules, forwarding, delegates, OAuth grants</td>
+<td>Clean account with attacker changes removed</td>
+</tr>
+<tr>
+<td>List of recipients contacted from the account</td>
+<td>Recipient notifications; a data-access assessment for LEG/PRV</td>
+</tr>
+</tbody>
+</table>
+<p> [Risky sign-in or suspicious mailbox activity]</p>
+<p>[Confirm with the user by phone: was it you? (never by
+email)]</p>
+<p>[Is it confirmed or likely compromise?] [User confirms
+legitimate travel/device: close and tune]</p>
+<p>[Disable sign-in or revoke sessions · reset password · reset MFA
+methods]</p>
+<p>[Remove rules, forwarding, delegates, OAuth grants and devices the
+attacker added]</p>
+<p>[Did the attacker send mail or access sensitive data?] [No
+activity: monitor 14 days · close]</p>
+<p>[Notify recipients · data assessment with LEG/PRV (IR-39)]
+</p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Call the user on a known number to confirm the travel, device or
+activity</td>
+<td>SOC2</td>
+<td>Confirmation note</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Block sign-in temporarily, revoke sessions and refresh tokens, and
+reset the password</td>
+<td>IAM</td>
+<td>Revocation log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Review MFA methods and remove unknown ones. Remove devices
+registered by the attacker</td>
+<td>IAM</td>
+<td>Method list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove attacker inbox rules, external forwarding, delegates, and
+suspicious OAuth consents (IR-14)</td>
+<td>SOC2</td>
+<td>Change list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Build the attacker timeline from the audit log: MailItemsAccessed,
+Send, FileDownloaded, sharing links created</td>
+<td>SOC2</td>
+<td>Timeline (T-10)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify all external recipients of attacker-sent mail and all files
+shared or downloaded</td>
+<td>SOC2</td>
+<td>Exposure list</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Re-enable the account with phishing-resistant MFA, and set
+Conditional Access to require a compliant device</td>
+<td>IAM</td>
+<td>Enrolment</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Send recipient warnings if the attacker sent phishing from the
+account. Give PRV a data-exposure summary</td>
+<td>SOC2 / PRV</td>
+<td>Notices</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the account holds admin roles → <strong>SEV-2</strong>, and
+review every admin action taken in the attacker window.</li>
+<li>IF sensitive data (PII, contracts, financials) was accessed →
+<strong>engage LEG/PRV</strong>, since notification may be required
+(IR-39).</li>
+<li>IF the attacker used the account to phish internally → purge those
+messages (IR-09 step 4) and treat the recipients as IR-10. </li>
+</ul>
+<p> <strong>Preserve:</strong> an export of the unified audit
+log for the account (90+ days), IdP sign-in logs, and a mailbox-rule
+snapshot <em>before</em> you delete anything.<br />
+<strong>IOCs / IOAs:</strong> rules with names like "." or "..";
+forwarding to free webmail; <code>MailItemsAccessed</code> bursts from
+an attacker IP; a new "Authenticator" registered from abroad. </p>
+<p> TO: External recipients of attacker mail · FROM: [Company],
+sent from a separate verified account<br />
+On [date], emails were sent from [user]'s mailbox without their
+permission. If you received a message from this address between [times]
+asking you to open a document, sign in or make a payment, please delete
+it and do not act on it. If you already did, contact [phone/email].
+</p>
+<p> <strong>Situation.</strong> IdP flags "impossible travel"
+for a sales manager: London at 08:10, then Lagos at 08:25.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>08:40</td>
+<td>The user, reached by phone, is in London and did not sign in from
+elsewhere</td>
+<td>Compromise confirmed (step 1)</td>
+</tr>
+<tr>
+<td>08:50</td>
+<td>Sessions revoked, password reset, attacker authenticator
+removed</td>
+<td>Steps 2–3</td>
+</tr>
+<tr>
+<td>09:30</td>
+<td>Audit: a rule deleting "invoice" emails, and 3 phishing mails sent
+to customers</td>
+<td>Removed. Recipients warned (steps 4, 8)</td>
+</tr>
+<tr>
+<td>11:00</td>
+<td>No PII accessed</td>
+<td>Closed at SEV-3 with the IR-10 root cause recorded</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The attacker has no remaining access, the attacker changes are
+removed, and recipients are notified.</li>
+<li><strong>Metrics:</strong> time from detection to revocation,
+attacker dwell time in the account, messages sent by the attacker.
+</li>
+</ul>

@@ -1,0 +1,102 @@
+<h1 id="the-tools-on-the-market">The Tools on the Market</h1>
+<p>You can threat-model with nothing but a whiteboard and a marker — and
+for a first pass, that is often the best tool. But there is a mature
+market of software that helps you draw, enumerate, collaborate, automate
+and track threat models. This chapter surveys what is available and when
+each is worth using. (Products and features change; treat specifics as
+"(verify)" and confirm current capabilities before you choose.)</p>
+<p> Threat-modeling tools fall on a spectrum. At one end,
+<strong>drawing/diagram tools</strong> just help you produce the DFD. In
+the middle, <strong>dedicated threat-modeling tools</strong> also
+<em>generate</em> candidate threats from the diagram and manage them. At
+the far end, <strong>threat-model-as-code and enterprise
+platforms</strong> integrate with the SDLC, auto-generate models from
+definitions or infrastructure, and track threats as tickets. Start
+simple; adopt heavier tooling only when scale demands it. </p>
+<h2 id="manual-and-diagramming">Manual and diagramming</h2>
+<p> <strong>Whiteboard / paper</strong> — the fastest way to
+answer "what are we building" with the team in the room; unbeatable for
+the first pass and for collaboration. <strong>General diagram
+tools</strong> (draw.io/diagrams.net, Lucidchart, Excalidraw, Visio) —
+produce clean DFDs and architecture diagrams to keep with the design; no
+threat generation, but portable and familiar. Many mature teams draw
+here and enumerate threats in a spreadsheet or wiki. <em>Use them:</em>
+always for the diagram; for small teams, this plus
+STRIDE-in-a-spreadsheet is a complete, low-cost practice. </p>
+<h2 id="dedicated-threat-modeling-tools">Dedicated threat-modeling
+tools</h2>
+<p> <strong>Microsoft Threat Modeling Tool</strong> (free,
+Windows) — draw a DFD and it auto-generates STRIDE threats per element
+with suggested mitigations; the classic starting point for STRIDE,
+template-driven. <strong>OWASP Threat Dragon</strong> (free,
+open-source, web/desktop) — diagramming plus STRIDE/LINDDUN threat
+generation, integrates with source repos; a great open, cross-platform
+choice. <strong>OWASP pytm</strong> (free, open-source) —
+<em>threat-model-as-code</em> in Python: define elements and data flows
+in code and generate DFDs and a threat report; ideal for developers who
+want models in version control. <strong>Threagile</strong> (open-source)
+— model the architecture in a YAML file and it generates risks and
+diagrams; agile/DevOps-friendly threat-model-as-code. <em>Use them:</em>
+when you want structured threat generation without enterprise cost.
+</p>
+<h2 id="enterprise-and-automated-platforms">Enterprise and automated
+platforms</h2>
+<p> <strong>IriusRisk</strong> — enterprise platform that
+builds a model from a questionnaire/diagram, generates threats and
+countermeasures from a large rules library, maps to standards, and
+integrates with issue trackers and CI/CD; strong for scaling a program
+with governance. <strong>ThreatModeler</strong> — commercial platform
+emphasising automation, process-flow diagrams (VAST) and
+cloud/architecture import for scale across many teams. <strong>SD
+Elements</strong> (Security Compass) — turns a survey of a system into
+prioritised security requirements and controls mapped to standards;
+requirements-driven rather than diagram-driven. <strong>Tutamantic /
+others</strong> — automate model generation from diagrams or
+architecture. <em>Use them:</em> when you must run threat modeling
+across dozens of teams with consistency, standards mapping, and ticket
+integration. </p>
+<h2 id="choosing-a-tool">Choosing a tool</h2>
+<table>
+<thead>
+<tr>
+<th>Your situation</th>
+<th>Sensible choice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First model / learning / small team</td>
+<td>Whiteboard + a diagram tool + STRIDE in a spreadsheet</td>
+</tr>
+<tr>
+<td>Want automatic STRIDE from a diagram</td>
+<td>Microsoft Threat Modeling Tool or OWASP Threat Dragon</td>
+</tr>
+<tr>
+<td>Developers want models in version control</td>
+<td>pytm or Threagile (threat-model-as-code)</td>
+</tr>
+<tr>
+<td>Scaling a program across many teams</td>
+<td>IriusRisk, ThreatModeler, or SD Elements</td>
+</tr>
+<tr>
+<td>Need standards mapping + ticket integration</td>
+<td>An enterprise platform (IriusRisk / SD Elements)</td>
+</tr>
+</tbody>
+</table>
+<p> The tool does not do the thinking. Auto-generated threats
+are a <em>starting checklist</em>, not a finished model — they miss
+business logic and context, and they over-produce generic threats you
+must prune. The value is still in the people reasoning about the system.
+Choose the lightest tool that removes friction for your team, and invest
+the saved effort in analysis, not in the tool. </p>
+<p> Beyond the modeling tool itself, a threat model connects to
+the wider toolchain: <strong>attack libraries</strong> (ATT&amp;CK
+Navigator, CAPEC) to ground threats; <strong>issue trackers</strong>
+(Jira, Azure Boards) so mitigations become real work; <strong>CI/CD and
+IaC scanners</strong> (Volume 5) to verify controls; and
+<strong>diagram-as-code</strong> kept in the repo so the model versions
+with the system. Pick tools that fit this flow, not ones that create a
+parallel, forgotten artifact. </p>

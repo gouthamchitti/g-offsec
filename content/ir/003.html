@@ -1,0 +1,566 @@
+<h1 id="part-a--malware-and-ransomware-part">Part A — Malware and
+Ransomware </h1>
+<p><span class="pn">Playbooks IR-01 to IR-08</span></p>
+<h2 id="ir-01--ransomware-encryption-in-progress-pb">IR-01 · Ransomware:
+Encryption in Progress </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Malware / Ransomware | SEV-1 | T1486 ·
+T1490 · T1021.002 · T1567 | IC + IR | IR-02, IR-26, IR-42, IR-50 |
+</p>
+<p> Stop encryption spreading within minutes, protect the
+backups, keep the evidence needed for recovery and any legal decisions,
+and bring critical services back from a known-clean state. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR</td>
+<td>Ransomware behaviour detection; mass file renames or new extensions;
+shadow-copy deletion (<code>vssadmin</code>,
+<code>wmic shadowcopy</code>)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>File server / NAS</td>
+<td>Spike in file modifications from one account; ransom notes
+(<code>README</code>, <code>HOW_TO_DECRYPT</code>) appearing in
+shares</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Users / helpdesk</td>
+<td>"My files have a strange extension", "I see a ransom note on my
+desktop"</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Backup platform</td>
+<td>Backup jobs deleted or failing; backup admin login from an unusual
+host</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR console with isolation rights; asset inventory with criticality
+tiers</td>
+<td>T-01 declaration; T-05 approvals for every isolation</td>
+</tr>
+<tr>
+<td>Network map (VLANs, firewall control points); backup inventory</td>
+<td>Scope list: encrypted hosts, patient zero, accounts used</td>
+</tr>
+<tr>
+<td>Identity admin access (AD / Entra ID); crisis contact list</td>
+<td>Clean-recovery plan and restore order; T-04 exec briefings</td>
+</tr>
+<tr>
+<td>Out-of-band communication channel (the corporate tenant may be
+compromised)</td>
+<td>Evidence set (memory, notes, samples, logs) under T-09; PIR
+(T-10)</td>
+</tr>
+</tbody>
+</table>
+<p> [EDR / user report: files encrypted, ransom note]</p>
+<p>[SOC1 confirms: note, extension or EDR ransomware verdict]</p>
+<p>[Is encryption confirmed on at least one host?] [Handle as IR-03
+commodity malware]</p>
+<p>[Declare SEV-1 · assign IC · open out-of-band war room]</p>
+<p>[Isolate affected hosts via EDR · block SMB/RDP east-west at the
+core]</p>
+<p>[Are the backups intact and offline?] [Protect them now:
+disconnect, lock admin accounts]</p>
+<p>[Disable accounts the attacker used · reset krbtgt twice if domain
+compromise is suspected]</p>
+<p>[Is data theft (double extortion) indicated?] [Continue with the
+recovery plan]</p>
+<p>[Engage LEG/PRV: exfiltration scope, notification clocks,
+IR-42]</p>
+<p>[Rebuild or restore in tiers: identity → core infra → business
+apps]</p>
+<p>[Monitor 30 days · PIR · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm encryption (sample file, ransom note, EDR verdict).
+Photograph the ransom note and record the extension and any contact/TOR
+address</td>
+<td>SOC1</td>
+<td>T-02, note copy</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-1 and assign the IC. Open an out-of-band bridge (phone
+plus a separate chat), assuming email and Teams/Slack may be
+watched</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Network-isolate every host with encryption activity through EDR.
+<strong>Do not power off.</strong> Memory holds keys and process
+evidence</td>
+<td>IR</td>
+<td>EDR isolation log</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>At the core firewall, block SMB (445), RDP (3389), WinRM and
+PsExec-style lateral traffic between segments. Keep DNS and EDR
+communications open</td>
+<td>NET</td>
+<td>T-05, firewall change ID</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Protect the backups: take immutable or offline copies out of reach,
+rotate backup-admin credentials and block the backup console from user
+VLANs</td>
+<td>IT</td>
+<td>Backup status report</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Find patient zero and the deploying account: EDR process tree, GPO
+or scheduled-task changes, and PsExec/WMI use in the 72 h before
+encryption</td>
+<td>SOC2</td>
+<td>Scope list v1</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check for exfiltration before encryption: large outbound transfers,
+<code>rclone</code> / MEGA / cloud-storage uploads, archive creation
+(<code>7z</code>, <code>WinRAR</code>)</td>
+<td>SOC2</td>
+<td>Exfil assessment</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable the compromised accounts and all non-essential Domain
+Admins. If DC compromise is likely, reset krbtgt twice, allowing
+replication between the two resets</td>
+<td>IAM</td>
+<td>Account action log</td>
+</tr>
+<tr>
+<td>9</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Collect evidence: memory from 2–3 representative hosts, a ransomware
+binary sample, ransom notes, and EDR, AD and firewall logs</td>
+<td>FOR</td>
+<td>T-09 entries</td>
+</tr>
+<tr>
+<td>10</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove persistence (scheduled tasks, services, GPOs, remote-access
+tools the attacker installed) and confirm no active C2 remains
+(IR-23)</td>
+<td>IR</td>
+<td>Persistence checklist</td>
+</tr>
+<tr>
+<td>11</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Restore in tiers: (1) identity/DCs, (2) DNS/DHCP/core, (3) critical
+business apps, (4) endpoints. Scan every restored image before it
+reconnects</td>
+<td>IT</td>
+<td>Restore tracker</td>
+</tr>
+<tr>
+<td>12</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Reset all user and service passwords after identity is clean.
+Enforce MFA. Watch closely for re-entry for 30 days</td>
+<td>IAM</td>
+<td>Reset completion %</td>
+</tr>
+<tr>
+<td>13</td>
+<td><span class="ph p6">Post</span></td>
+<td>PIR: initial access vector, detection gaps, backup lessons, and the
+ransom decision record</td>
+<td>IC</td>
+<td>T-10</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF there is encryption on a server hosting shared drives →
+<strong>isolate the server</strong>, then block the source account.
+Encryption usually runs from a remote workstation using that
+account.</li>
+<li>IF there is any sign of domain-wide deployment (GPO or scheduled
+task pushed domain-wide) → <strong>escalate to crisis team</strong> and
+consider pre-emptive network segmentation of the whole site.</li>
+<li>IF ransom payment is being considered → <strong>LEG, EXE and
+insurers only</strong>. Check sanctions lists (e.g. OFAC in the US), and
+never let IR staff negotiate directly.</li>
+<li>IF a decryptor for this family exists publicly (e.g. No More Ransom
+project) → test it on copies first. </li>
+</ul>
+<p> <strong>Preserve first:</strong> memory images, a ransom
+note, an encrypted file plus the original if one exists, the binary
+sample (password-protected zip), and the EDR timeline export. Extend
+SIEM, AD and firewall log retention now.<br />
+<strong>IOCs / IOAs:</strong> shadow-copy deletion;
+<code>bcdedit /set recoveryenabled no</code>; mass SMB writes from one
+host; new services with random names; <code>rclone.exe</code> or renamed
+copies; archive tools in <code>C:\PerfLogs</code> or
+<code>C:\Users\Public</code>; the ransom-note filename pattern. </p>
+<p> TO: Executive crisis team · FROM: Incident Commander ·
+TLP:AMBER<br />
+At [time] we confirmed ransomware on [n] systems at [site]. We have
+isolated the affected systems and blocked the spread between networks.
+Backups are [intact / being verified]. Impact: [services] are
+unavailable. Next: scoping, protecting backups, and a recovery plan by
+[time]. Decision needed: approve engaging external IR retainer [name].
+Next update: [time]. </p>
+<p> <strong>Situation.</strong> Monday 02:40. EDR raises
+"Ransomware behaviour" on file server FS-01. Within ten minutes,
+helpdesk tickets report <code>.lockbit</code>-style extensions on shared
+drives.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>02:40</td>
+<td>EDR alert on FS-01. Files are being renamed</td>
+<td>SOC1 confirms the note, opens T-02 and pages the IC (step 1–2)</td>
+</tr>
+<tr>
+<td>02:52</td>
+<td>Source traced to workstation WS-HR-07 using account
+<code>svc_backup</code></td>
+<td>IR isolates FS-01 and WS-HR-07. NET blocks east-west SMB (steps
+3–4)</td>
+</tr>
+<tr>
+<td>03:15</td>
+<td>Backup console shows jobs deleted at 01:55</td>
+<td>IT disconnects the offline copy and rotates backup-admin credentials
+(step 5)</td>
+</tr>
+<tr>
+<td>05:30</td>
+<td>Scoping finds VPN login with <code>svc_backup</code> from abroad 3
+days earlier, and a 40 GB upload to cloud storage</td>
+<td>LEG and PRV engaged for a double-extortion assessment (IR-42)</td>
+</tr>
+<tr>
+<td>Day 2–5</td>
+<td>DCs rebuilt, apps restored in tiers</td>
+<td>Business back on day 5. No ransom paid</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> The root cause was a VPN account with no
+MFA and a reused password. Actions taken: MFA on all VPN accounts,
+<code>svc_backup</code> restricted from interactive login, and backups
+moved to immutable storage. </p>
+<p></p>
+<ul>
+<li>No active encryption, C2 or attacker-created persistence for 30
+days. All affected hosts rebuilt or verified clean.</li>
+<li>Credentials reset, krbtgt rotated (if applicable), MFA enforced on
+remote access, backups verified restorable.</li>
+<li><strong>Metrics:</strong> time from first encryption to isolation
+(target &lt; 30 min), hosts affected, recovery time for each tier, and
+data volume exfiltrated. </li>
+</ul>
+<h2 id="ir-02--ransomware-precursor-pre-encryption-activity-pb">IR-02 ·
+Ransomware Precursor: Pre-Encryption Activity </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Malware / Intrusion | SEV-2 (SEV-1 if
+a DC is touched) | T1003 · T1087 · T1021 · T1562.001 · T1219 | IR |
+IR-01, IR-16, IR-22, IR-27 | </p>
+<p> Catch the attacker in the days between getting in and
+deploying ransomware, which is the most valuable window in the whole
+attack, and evict them before encryption starts. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR</td>
+<td>Credential dumping behaviour (LSASS access); security tool
+tampering; Cobalt Strike / Sliver-like beacon verdict</td>
+<td>High</td>
+</tr>
+<tr>
+<td>AD / SIEM</td>
+<td>Mass LDAP enumeration; AdFind / BloodHound-style queries; new Domain
+Admin membership</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Internal port scanning; new remote-management tools (AnyDesk, Atera,
+ScreenConnect) not in the approved list</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Threat intel</td>
+<td>Initial-access broker listing or partner warning naming your
+organisation</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EDR telemetry (process, network, identity); AD change logs</td>
+<td>Map of the intrusion: entry point, hosts touched, accounts used</td>
+</tr>
+<tr>
+<td>List of approved remote-management tools</td>
+<td>Eviction plan executed in one coordinated window</td>
+</tr>
+<tr>
+<td>Privileged-group membership baseline</td>
+<td>Hardened privileged access; new detections for each behaviour
+seen</td>
+</tr>
+</tbody>
+</table>
+<p> [Alert: credential dumping, tool tampering or unapproved
+remote tool]</p>
+<p>[SOC2 validates: is the process tree malicious, and is the user or
+admin behaviour legitimate?]</p>
+<p>[Is it confirmed as attacker activity?] [Benign admin activity:
+document it and tune the rule]</p>
+<p>[Declare SEV-2 · quietly scope without alerting the
+attacker]</p>
+<p>[Map all footholds: hosts, accounts, remote tools, C2]</p>
+<p>[Is ransomware staging visible (GPO, binary shares, backup
+deletion)?] [Go to IR-01 now and contain immediately]</p>
+<p>[Coordinated eviction: isolate, disable, block C2, remove tools all
+at once]</p>
+<p>[Monitor for re-entry · harden privileged access] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Review the EDR process tree. Is the parent process legitimate?
+Confirm with the admin team whether they ran the tool</td>
+<td>SOC2</td>
+<td>T-02 verdict</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-2. Tell the IC to limit visible actions until scope is
+known, because early piecemeal blocks tip off the attacker</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Hunt every host for the same IOCs: beacon hashes, named pipes, C2
+domains, remote-tool installers</td>
+<td>SOC2</td>
+<td>Foothold list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review privileged-group changes, new accounts and Kerberos ticket
+anomalies over the last 30 days</td>
+<td>IAM</td>
+<td>Account list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify the initial access: VPN logs, phishing, exposed RDP,
+edge-device exploit (IR-21)</td>
+<td>SOC2</td>
+<td>Entry-point finding</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Collect memory from beaconing hosts before eviction</td>
+<td>FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p3">Contain</span></td>
+<td>In one window: isolate foothold hosts, disable compromised accounts,
+block C2 at the proxy/DNS, uninstall unapproved remote tools</td>
+<td>IR + IAM + NET</td>
+<td>T-05 approvals</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove persistence. Reset passwords for affected accounts and
+service accounts. Reset krbtgt twice if DC access was seen</td>
+<td>IAM</td>
+<td>Reset log</td>
+</tr>
+<tr>
+<td>9</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Rebuild the beaconing hosts. Block unapproved remote-management
+tools by application control</td>
+<td>IT</td>
+<td>Allow-list change</td>
+</tr>
+<tr>
+<td>10</td>
+<td><span class="ph p6">Post</span></td>
+<td>Create detections for every behaviour seen. Run a follow-up hunt at
++7 and +30 days</td>
+<td>SOC2</td>
+<td>Detection tickets</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the attacker holds Domain Admin → treat the directory as
+compromised. <strong>Escalate to SEV-1</strong> and plan an identity
+recovery (IR-18).</li>
+<li>IF you cannot scope fully within 24 h and staging is visible →
+<strong>stop scoping and evict now</strong>. Partial eviction is better
+than encryption.</li>
+<li>IF the entry was through a vendor's remote tool → engage VND and
+review IR-43. </li>
+</ul>
+<p> <strong>Preserve:</strong> memory of beaconing hosts, EDR
+timelines, AD replication metadata, VPN logs (entry), remote-tool
+installation logs.<br />
+<strong>IOCs / IOAs:</strong> LSASS handle access by non-system
+processes; <code>ntdsutil</code>/<code>vssadmin</code> on DCs; AdFind or
+SharpHound output files; new services pointing to
+<code>C:\ProgramData\*.exe</code>; AnyDesk or ScreenConnect installed
+outside the approved deployment tool. </p>
+<p> TO: IT Operations leads · TLP:RED (named recipients
+only)<br />
+We are tracking an active intrusion. Please make <strong>no</strong>
+unannounced changes to [hosts/accounts] and do not discuss this on email
+or chat. A coordinated action window is planned for [time]. The IC will
+brief you on the bridge at [time]. </p>
+<p> <strong>Situation.</strong> Thursday 14:10. EDR flags "LSASS
+memory access" on jump server JMP-02. The admin team says no maintenance
+was running.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14:10</td>
+<td>Alert on JMP-02, run under account <code>adm_jsmith</code></td>
+<td>SOC2 confirms <code>jsmith</code> is on leave, so the activity is
+malicious (step 1)</td>
+</tr>
+<tr>
+<td>15:30</td>
+<td>Hunt finds the same beacon on 3 more servers, plus AnyDesk on
+one</td>
+<td>Foothold list built. No visible action taken yet (step 3)</td>
+</tr>
+<tr>
+<td>17:00</td>
+<td>Entry traced to a phished admin 9 days earlier. MFA fatigue
+approved</td>
+<td>IR-13 run in parallel for the account</td>
+</tr>
+<tr>
+<td>20:00</td>
+<td>Eviction window: 4 hosts isolated, 2 accounts disabled, C2
+blocked</td>
+<td>Coordinated containment (step 7)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> The intrusion was stopped before any
+ransomware was deployed. Changes made: number matching for MFA, and
+admin tiering so admin accounts cannot log in to workstations. </p>
+<p></p>
+<ul>
+<li>All footholds removed and no beacon traffic for 30 days. Compromised
+and service accounts reset.</li>
+<li>A detection exists for each behaviour observed.</li>
+<li><strong>Metrics:</strong> dwell time (entry → detection), time from
+detection to eviction, number of footholds. </li>
+</ul>

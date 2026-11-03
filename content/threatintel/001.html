@@ -1,0 +1,243 @@
+<h1 id="part-0--the-intelligence-system-part">Part 0 — The Intelligence
+System </h1>
+<p><span class="pn">The cycle, models and standards the 24 procedures
+rely on</span></p>
+<h1 id="how-to-use-this-book">How to Use This Book</h1>
+<p>Cyber threat intelligence (CTI) is the discipline of turning raw data
+about threats into <strong>decisions and actions</strong>. A feed of a
+million indicators is not intelligence; a one-line assessment that tells
+your patching team which vulnerability to fix first, with the reasoning
+behind it, is. This book is the operating manual for a CTI function: how
+to run the recurring tasks and how to handle the scenarios that land on
+an analyst's desk.</p>
+<p>It is split into <strong>runbooks</strong> (repeatable task-level
+procedures, TI-R01 to TI-R10) and <strong>playbooks</strong>
+(scenario-level, end-to-end, TI-P01 to TI-P14). Runbooks are the
+machinery — enrich an indicator, grade a source, operationalise a
+blocklist. Playbooks orchestrate those runbooks to answer a real
+question — "a new ransomware group is hitting our sector; what do we
+do?"</p>
+<p> The golden rule of intelligence: <strong>start from the
+requirement, not the data.</strong> Every procedure begins with what
+decision or action it serves, and ends with a product delivered to
+someone who will act on it. Intelligence that changes nobody's behaviour
+is trivia, however interesting. </p>
+<h2 id="anatomy-of-every-procedure">Anatomy of every procedure</h2>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Header card</strong></td>
+<td>Type (runbook/playbook), the intelligence it produces, audience,
+cadence, related procedures</td>
+</tr>
+<tr>
+<td><strong>Objective</strong></td>
+<td>The decision or action this procedure serves</td>
+</tr>
+<tr>
+<td><strong>PIR / triggers &amp; inputs</strong></td>
+<td>The requirement it answers, and what starts it and what it
+needs</td>
+</tr>
+<tr>
+<td><strong>Process flow</strong></td>
+<td>A flowchart through the intelligence cycle, with decision
+points</td>
+</tr>
+<tr>
+<td><strong>Procedure</strong></td>
+<td>Numbered steps by cycle phase, each with the role/tool and the
+output</td>
+</tr>
+<tr>
+<td><strong>Analytic method</strong></td>
+<td>The technique used to reason (models, structured analysis)</td>
+</tr>
+<tr>
+<td><strong>Sourcing &amp; grading</strong></td>
+<td>How sources are rated and combined (Admiralty), and TLP
+handling</td>
+</tr>
+<tr>
+<td><strong>Pivots &amp; enrichment</strong></td>
+<td>Where to go next to develop the lead</td>
+</tr>
+<tr>
+<td><strong>Confidence &amp; caveats</strong></td>
+<td>The honesty layer: how sure we are, and what would change the
+assessment</td>
+</tr>
+<tr>
+<td><strong>Intelligence product</strong></td>
+<td>The deliverable, and the dissemination-and-action step</td>
+</tr>
+<tr>
+<td><strong>Worked example</strong></td>
+<td>A realistic run of the procedure</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reading-the-process-flow">Reading the process flow</h2>
+<p> [Start: a requirement or trigger]</p>
+<p>[A step in the intelligence cycle]</p>
+<p>[A decision: does the evidence meet the bar?] [alternative path
+if "No"]</p>
+<p>[The main path continues]</p>
+<p>[End: a product disseminated and an action taken] </p>
+<p>Procedure steps are tagged by intelligence-cycle phase:
+<span class="ph p1">Direct</span> <span class="ph p2">Collect</span>
+<span class="ph p3">Analyse</span> <span class="ph p4">Produce</span>
+<span class="ph p5">Disseminate</span>
+<span class="ph p6">Feedback</span>.</p>
+<h1 id="the-intelligence-cycle">The Intelligence Cycle</h1>
+<p> All CTI work follows the <strong>intelligence
+cycle</strong>, a loop that keeps intelligence tied to real needs.
+<strong>Direction</strong> sets the questions (the requirements).
+<strong>Collection</strong> gathers relevant data.
+<strong>Processing</strong> normalises and enriches it.
+<strong>Analysis</strong> turns it into assessments.
+<strong>Dissemination</strong> delivers products to the people who need
+them. <strong>Feedback</strong> checks whether the product helped, and
+refines the requirements. Skipping "Direction" is the most common
+failure: teams collect feeds nobody asked for and produce reports nobody
+reads. </p>
+<p>
+<svg viewBox="0 0 720 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="9.5">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4c3d9a"/></marker></defs>
+<rect width="720" height="175" fill="#fff"/>
+<text x="360" y="20" text-anchor="middle" font-weight="900" font-size="12" fill="#120f2b">The
+intelligence cycle — every procedure runs on it</text>
+<g font-weight="800" fill="#fff" text-anchor="middle">
+<rect x="6" y="46" width="108" height="52" rx="6" fill="#2c74b3"/><text x="60" y="68">1
+DIRECTION</text><text x="60" y="84" font-weight="400" font-size="7.3" fill="#dbe8f3">the
+questions (PIRs)</text>
+<rect x="128" y="46" width="108" height="52" rx="6" fill="#4c3d9a"/><text x="182" y="68">2
+COLLECTION</text><text x="182" y="84" font-weight="400" font-size="7.3" fill="#e2ddf5">gather
+the data</text>
+<rect x="250" y="46" width="108" height="52" rx="6" fill="#6d28d9"/><text x="304" y="68">3
+PROCESSING</text><text x="304" y="84" font-weight="400" font-size="7.3" fill="#ece6fc">normalise,
+enrich</text>
+<rect x="372" y="46" width="108" height="52" rx="6" fill="#7c3aed"/><text x="426" y="68">4
+ANALYSIS</text><text x="426" y="84" font-weight="400" font-size="7.3" fill="#efe6fd">assess
+&amp; judge</text>
+<rect x="494" y="46" width="108" height="52" rx="6" fill="#9a6b00"/><text x="548" y="68">5
+DISSEMINATE</text><text x="548" y="84" font-weight="400" font-size="7.3" fill="#faf0d8">deliver
+product</text>
+<rect x="616" y="46" width="98" height="52" rx="6" fill="#1f7a45"/><text x="665" y="68">6
+FEEDBACK</text><text x="665" y="84" font-weight="400" font-size="7.3" fill="#dff6e8">did
+it help?</text> </g>
+<g stroke="#4c3d9a" stroke-width="1.6"><line x1="114" y1="72" x2="126" y2="72" marker-end="url(#ar)"/><line x1="236" y1="72" x2="248" y2="72" marker-end="url(#ar)"/><line x1="358" y1="72" x2="370" y2="72" marker-end="url(#ar)"/><line x1="480" y1="72" x2="492" y2="72" marker-end="url(#ar)"/><line x1="602" y1="72" x2="614" y2="72" marker-end="url(#ar)"/></g>
+<path d="M665,100 L665,132 L60,132 L60,100" fill="none" stroke="#4c3d9a" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+<text x="360" y="128" text-anchor="middle" font-size="8" fill="#4c3d9a">feedback
+refines the requirements — the cycle never stops</text>
+<text x="360" y="158" text-anchor="middle" font-size="8.5" fill="#524a78">The
+three tiers — strategic, operational, tactical — all run this same loop
+at different altitudes.</text> </svg></p>
+<div class="cap">Figure 0.1: The intelligence cycle. Direction first, action last.</div>
+<h2 id="the-three-tiers-of-intelligence">The three tiers of
+intelligence</h2>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Audience</th>
+<th>Question it answers</th>
+<th>Example product</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Strategic</strong></td>
+<td>Executives, board, CISO</td>
+<td><em>Who might target us and why, and how is the landscape
+changing?</em></td>
+<td>A quarterly threat-landscape assessment for the sector</td>
+</tr>
+<tr>
+<td><strong>Operational</strong></td>
+<td>SOC lead, IR, hunt team</td>
+<td><em>Which actors/campaigns are active against us, and how do they
+operate?</em></td>
+<td>An actor profile with TTPs mapped to ATT&amp;CK</td>
+</tr>
+<tr>
+<td><strong>Tactical</strong></td>
+<td>SOC analysts, detection engineers</td>
+<td><em>What specific indicators and behaviours do I block, detect or
+hunt?</em></td>
+<td>An IOC package and detection recommendations</td>
+</tr>
+</tbody>
+</table>
+<h1 id="the-analysts-models">The Analyst's Models</h1>
+<p> Four models recur across the procedures. The <strong>Cyber
+Kill Chain</strong> describes an intrusion as stages (recon → weaponise
+→ deliver → exploit → install → C2 → actions on objectives) — useful for
+placing where an activity sits. The <strong>Diamond Model</strong>
+frames every event as four linked corners — <em>adversary, capability,
+infrastructure, victim</em> — and pivoting from one corner to another is
+the core of infrastructure analysis. <strong>MITRE ATT&amp;CK</strong>
+is the shared language of adversary tactics and techniques, and the
+backbone of actor profiling. <strong>F3EAD</strong> (Find, Fix, Finish,
+Exploit, Analyse, Disseminate) links intelligence to operations, so that
+an incident feeds intelligence and intelligence drives the next action.
+</p>
+<p>
+<svg viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10">
+<rect width="560" height="210" fill="#fff"/>
+<text x="280" y="20" text-anchor="middle" font-weight="900" font-size="11" fill="#120f2b">The
+Diamond Model — pivot from any corner to the others</text>
+<g stroke="#6d28d9" stroke-width="1.6" fill="#f6f2fe"><polygon points="280,40 400,110 280,180 160,110"/></g>
+<g text-anchor="middle" font-weight="800" fill="#3b2f8c">
+<rect x="232" y="30" width="96" height="22" rx="4" fill="#7c3aed"/><text x="280" y="45" fill="#fff">ADVERSARY</text>
+<rect x="360" y="99" width="110" height="22" rx="4" fill="#2c74b3"/><text x="415" y="114" fill="#fff">INFRASTRUCTURE</text>
+<rect x="232" y="169" width="96" height="22" rx="4" fill="#9a6b00"/><text x="280" y="184" fill="#fff">VICTIM</text>
+<rect x="94" y="99" width="104" height="22" rx="4" fill="#1f7a45"/><text x="146" y="114" fill="#fff">CAPABILITY</text>
+</g>
+<text x="280" y="205" text-anchor="middle" font-size="8" fill="#524a78">Know
+one corner (e.g. an IP), pivot to the others (who owns it, what malware
+it served, who else it hit).</text> </svg></p>
+<div class="cap">Figure 0.2: The Diamond Model, the engine of pivoting used throughout Part A.</div>
+<h1 id="sourcing-confidence-and-handling">Sourcing, Confidence and
+Handling</h1>
+<h2 id="grading-sources--the-admiralty-system">Grading sources — the
+Admiralty System</h2>
+<p> Never treat all sources as equal. The <strong>Admiralty
+(NATO) System</strong> grades each piece of information on two axes:
+<strong>source reliability</strong> A–F (A = completely reliable … F =
+cannot be judged) and <strong>information credibility</strong> 1–6 (1 =
+confirmed … 6 = cannot be judged). So a report from a proven vendor that
+matches other evidence might be "B2"; an unverified forum post is "F6".
+Recording the grade with every indicator or claim keeps analysis honest
+and lets you weight conflicting inputs. </p>
+<h2 id="expressing-confidence">Expressing confidence</h2>
+<p> Analysts must separate <strong>what they know</strong>
+(facts, observed data) from <strong>what they assess</strong>
+(judgements). Use consistent confidence language — <strong>high /
+moderate / low confidence</strong> — and state <em>why</em>, and what
+would raise or lower it. Estimative words matter: "almost certainly" is
+not "likely" is not "possible". Always flag intelligence gaps and
+alternative explanations. Overconfident intelligence gets people to make
+bad decisions; honest confidence is what earns trust. </p>
+<h2 id="handling--the-traffic-light-protocol-tlp">Handling — the Traffic
+Light Protocol (TLP)</h2>
+<p> Every product carries a <strong>TLP</strong> label
+controlling how far it may be shared (TLP 2.0): <strong>TLP:RED</strong>
+(named recipients only), <strong>TLP:AMBER</strong> (the recipient's
+organisation, and clients on a need-to-know with TLP:AMBER+STRICT
+limiting to the org only), <strong>TLP:GREEN</strong> (the community,
+not public), and <strong>TLP:CLEAR</strong> (freely shareable). Respect
+the TLP of intelligence you receive, and label everything you produce.
+Mishandling a source's TLP can cut off the source for good. </p>
+<p> Three habits run through every procedure. <strong>Requirement
+first</strong> — know the question before you collect. <strong>Grade and
+caveat</strong> — rate your sources and state your confidence honestly.
+<strong>Handle correctly</strong> — label with TLP and protect your
+sources. Get these right and your intelligence will be trusted and used;
+get them wrong and it will be ignored. </p>

@@ -1,0 +1,1048 @@
+<h2
+id="ir-46--customer-facing-account-takeover--fraud-at-scale-pb">IR-46 ·
+Customer-Facing Account Takeover / Fraud at Scale </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Product / Fraud | SEV-2 | T1110.004 ·
+T1078 · T1539 | APP + fraud + SOC2 | IR-15, IR-19, IR-44 | </p>
+<p> Protect <em>customer</em> accounts on your product or
+platform from mass takeover (credential stuffing, fraud) without
+shutting out legitimate users, and stop financial or data loss to
+customers. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fraud / product analytics</td>
+<td>A spike in failed logins, account lockouts, password resets, or
+chargebacks</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>WAF / bot management</td>
+<td>High-volume automated login attempts from botnets/proxies</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Customer support</td>
+<td>Many customers report unauthorised access or transactions</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authentication and fraud logs for the customer platform</td>
+<td>Attack throttled; compromised customer accounts secured</td>
+</tr>
+<tr>
+<td>Bot-management/WAF controls</td>
+<td>Fraud losses limited; affected customers supported</td>
+</tr>
+<tr>
+<td>The list of confirmed compromised accounts</td>
+<td>Product hardening (MFA, bot defence, monitoring)</td>
+</tr>
+</tbody>
+</table>
+<p> [Mass customer account-takeover / fraud pattern]</p>
+<p>[Confirm the pattern and separate attackers from real users]</p>
+<p>[Throttle/challenge the attack (bot management, rate limits, step-up
+auth)]</p>
+<p>[Identify compromised accounts (successful logins from attack
+sources)]</p>
+<p>[Secure compromised accounts: reset, revoke sessions, step-up
+verification]</p>
+<p>[Did customers lose money or data?] [No loss: monitor and
+harden]</p>
+<p>[Support affected customers · reimburse per policy · notify
+(IR-39)]</p>
+<p>[Harden: MFA, bot defence, anomaly detection · close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the pattern (credential stuffing, fraud ring) and
+distinguish attacker traffic from legitimate users</td>
+<td>SOC2 / fraud</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Throttle and challenge the attack: enable bot management, rate
+limits, CAPTCHAs, and step-up authentication for risky logins</td>
+<td>APP / NET</td>
+<td>Control changes</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Identify accounts with successful logins from the attack
+sources</td>
+<td>SOC2</td>
+<td>Compromised list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Force resets, revoke sessions, and require step-up verification for
+the affected accounts</td>
+<td>APP</td>
+<td>Account actions</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Assess customer harm: fraudulent transactions, data accessed,
+loyalty-point theft</td>
+<td>fraud / APP</td>
+<td>Harm assessment</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Support and, per policy, reimburse affected customers. Notify if
+personal data was accessed (IR-39)</td>
+<td>fraud / PRV</td>
+<td>Customer support</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Harden the product: MFA, breached-password checks, device
+fingerprinting, and fraud analytics</td>
+<td>APP</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF login volumes threaten availability → coordinate with
+<strong>IR-19</strong>.</li>
+<li>IF attackers use passwords from other breaches → offer/enforce MFA
+and breached-password screening.</li>
+<li>IF customer financial data or funds are affected → involve fraud,
+LEG and possibly card networks. </li>
+</ul>
+<p> <strong>Preserve:</strong> authentication logs,
+WAF/bot-management logs, the compromised-account list, and fraud
+records.<br />
+<strong>IOCs / IOAs:</strong> thousands of logins from many IPs with one
+attempt each; logins from data-centre/proxy ASNs; a spike in resets or
+new-device logins; scripted user agents. </p>
+<p> TO: Affected customers · FROM: [Company]<br />
+We detected attempts to access customer accounts using passwords stolen
+from other websites. To protect you, we have reset your password. Please
+set a new, unique password and turn on [MFA]. If you notice any
+unauthorised activity, contact us at [support]. Your [payment details]
+were not exposed. </p>
+<p> <strong>Situation.</strong> The customer portal sees 200,000
+login attempts in an hour from thousands of IPs, with a 2% success
+rate.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12:00</td>
+<td>Credential-stuffing confirmed</td>
+<td>Bot management and step-up auth enabled (steps 1–2)</td>
+</tr>
+<tr>
+<td>12:30</td>
+<td>~4,000 accounts had successful logins</td>
+<td>Forced reset and session revocation for those (steps 3–4)</td>
+</tr>
+<tr>
+<td>13:30</td>
+<td>A small number had loyalty points redeemed</td>
+<td>Customers reimbursed; MFA promoted (steps 5–6)</td>
+</tr>
+<tr>
+<td>D+2</td>
+<td>Breached-password screening enabled</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The attack throttled, compromised customer accounts secured,
+customer harm limited, and the product hardened.</li>
+<li><strong>Metrics:</strong> attack success rate, accounts compromised,
+customer loss, and MFA adoption after the incident. </li>
+</ul>
+<h2
+id="ir-47--otics-intrusion-suspicious-activity-in-the-plant-network-pb">IR-47
+· OT/ICS Intrusion (Suspicious Activity in the Plant Network) </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK (ICS) |
+Owner | Related | |---|---|---|---|---| | OT / ICS | SEV-1 | T0883 ·
+T0886 · T0859 · T0855 | OT + IC + IR | IR-02, IR-48, IR-50 | </p>
+<p> Investigate and contain an intrusion in the OT/plant network
+<strong>without endangering the physical process or people</strong>. In
+OT, safety and availability outrank containment speed, and the OT
+operations lead authorises every action that touches the process.
+</p>
+<p> Safety first, always. No isolation, reboot, block or scan
+touches a live control device without the OT operations lead's approval.
+A wrong containment action in OT can cause a physical incident far worse
+than the intrusion. Prefer moving the process to a safe or manual state
+over abrupt technical containment. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OT monitoring (passive IDS)</td>
+<td>A new device on the OT network; engineering commands from an
+unexpected source; traffic to the internet from Level 2/3</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Engineers</td>
+<td>Unexplained changes to setpoints, logic, or HMI behaviour</td>
+<td>High</td>
+</tr>
+<tr>
+<td>IT↔︎OT boundary</td>
+<td>Signs an attacker crossed from IT into OT (IR-02)</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OT asset inventory and network map (Purdue levels)</td>
+<td>Scope of the intrusion in OT; process-safe containment</td>
+</tr>
+<tr>
+<td>Passive OT monitoring data (no active scanning)</td>
+<td>Attacker access removed without process disruption</td>
+</tr>
+<tr>
+<td>OT operations lead and plant engineers on the team</td>
+<td>Hardened IT/OT boundary and OT monitoring</td>
+</tr>
+</tbody>
+</table>
+<p> [Suspicious activity in the OT network]</p>
+<p>[Engage the OT operations lead · form a joint IT/OT team]</p>
+<p>[Is the physical process affected or at risk?] [Not affected:
+investigate passively]</p>
+<p>[OT ops decides: move to safe/manual state as needed]</p>
+<p>[Scope passively (no active scans) · map attacker access]</p>
+<p>[Contain the IT/OT boundary first (the entry path)]</p>
+<p>[Remove attacker access with OT-approved, process-safe
+actions]</p>
+<p>[Restore normal operation · harden boundary &amp; monitoring ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-1 and engage the OT operations lead immediately. Form a
+joint IT/OT/IR team</td>
+<td>IC / OT</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Assess process impact: are setpoints, logic or safety functions
+affected? OT ops leads this judgement</td>
+<td>OT</td>
+<td>Impact assessment</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If the process is at risk, OT ops moves it to a safe or manual state
+per operating procedures</td>
+<td>OT</td>
+<td>Safe-state record</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Scope <strong>passively</strong> using OT monitoring data. Do not
+run active scans against control devices</td>
+<td>SOC2 / OT</td>
+<td>Scope (passive)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Contain the entry path first, usually the IT/OT boundary or remote
+access (IR-02, IR-21), which is safe to act on</td>
+<td>NET / IR</td>
+<td>Boundary containment</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Remove attacker access using OT-approved, process-safe actions,
+scheduled in maintenance windows where possible</td>
+<td>OT / IR</td>
+<td>Eradication log</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Restore normal operation and validate the process with engineers
+before returning to automatic control</td>
+<td>OT</td>
+<td>Validation</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Harden the IT/OT boundary, expand passive OT monitoring, and
+rehearse the joint IT/OT response</td>
+<td>OT / SOC2</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a safety system (SIS) is involved or targeted → treat as the
+highest priority; safety engineers lead (see IR-48).</li>
+<li>IF the attacker reached Level 1 controllers → do
+<strong>not</strong> rush to isolate them; OT ops decides based on
+process safety.</li>
+<li>IF the intrusion came from IT → contain the IT side and the boundary
+(IR-02), which is where fast action is safe. </li>
+</ul>
+<p> <strong>Preserve:</strong> passive OT network captures, OT
+monitoring alerts, engineering-workstation logs, historian data, and any
+recorded setpoint/logic changes.<br />
+<strong>IOCs / IOAs:</strong> an unknown device on the OT LAN;
+engineering software connecting from an unusual host; write commands to
+controllers outside a maintenance window; Level 2/3 systems reaching the
+internet. </p>
+<p> TO: Plant management &amp; OT operations · FROM: IC ·
+TLP:RED<br />
+We have detected suspicious activity in the [plant] control network.
+Safety is our first priority, and no action will be taken on control
+equipment without the OT operations lead's approval. We are
+investigating passively. Please advise on the current process state and
+whether a move to manual/safe operation is warranted. Next update:
+[time]. </p>
+<p> <strong>Situation.</strong> OT monitoring flags the
+engineering workstation communicating with an external IP and issuing an
+out-of-hours logic read.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20:00</td>
+<td>Alert raised; OT ops lead engaged</td>
+<td>Joint team formed; process confirmed stable (steps 1–2)</td>
+</tr>
+<tr>
+<td>20:30</td>
+<td>Entry traced to the IT/OT jump host (IR-02)</td>
+<td>Boundary/remote access contained (step 5)</td>
+</tr>
+<tr>
+<td>21:30</td>
+<td>Passive scope: only the EWS was touched, no logic changed</td>
+<td>No process action needed (step 4)</td>
+</tr>
+<tr>
+<td>D1 (window)</td>
+<td>EWS rebuilt during a planned window; boundary hardened</td>
+<td>Closed at SEV-1, no process impact</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Attacker access removed with no process disruption, the entry path
+closed, and the process validated by engineers.</li>
+<li><strong>Metrics:</strong> whether the process was affected, time to
+contain the entry path, and actions taken safely within windows.
+</li>
+</ul>
+<h2 id="ir-48--ot-ransomware--safety-impacting-event-pb">IR-48 · OT
+Ransomware / Safety-Impacting Event </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK (ICS) |
+Owner | Related | |---|---|---|---|---| | OT / Safety | SEV-1 | T0828 ·
+T0827 · T0880 · T0816 | OT + IC + EXE | IR-01, IR-05, IR-47 | </p>
+<p> Preserve human safety and the safe state of the physical
+process first, then protect operations, when ransomware or a destructive
+event affects (or threatens) the OT environment. Data and IT recovery
+come after safety. </p>
+<p> The order is non-negotiable: <strong>people, then the process,
+then equipment, then data.</strong> If IT systems are hit, the safest
+response may be a controlled shutdown or a switch to manual operation,
+decided by OT operations and safety engineers, not a rushed IT-style
+isolation. Never disable or interfere with safety systems (SIS) as part
+of any response. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OT/IT monitoring</td>
+<td>Ransomware on OT-adjacent systems (HMIs, historians, EWS);
+encryption on plant Windows hosts</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Engineers</td>
+<td>Loss of view or control; HMIs unavailable; abnormal process
+behaviour</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Safety systems</td>
+<td>A safety trip, or indications a safety function is affected</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Safe-shutdown and manual-operation procedures; the OT asset map</td>
+<td>The process in a safe state; people protected</td>
+</tr>
+<tr>
+<td>OT operations, safety engineers, IC, and EXE on the team</td>
+<td>Contained event; validated safe recovery</td>
+</tr>
+<tr>
+<td>Offline OT backups (PLC logic, HMI/SCADA configs)</td>
+<td>Restored operations; hardened IT/OT separation</td>
+</tr>
+</tbody>
+</table>
+<p> [Ransomware/destructive event affecting OT]</p>
+<p>[Declare SEV-1 · OT ops + safety engineers lead · IC
+coordinates]</p>
+<p>[Is safety or the physical process at risk right now?] [IT-side
+only so far: protect the IT/OT boundary]</p>
+<p>[OT ops: bring the process to a safe state / manual
+operation]</p>
+<p>[Isolate the IT/OT boundary to stop spread into OT]</p>
+<p>[Scope OT impact passively · protect OT backups]</p>
+<p>[Recover OT from clean, offline backups · validate safety before
+restart]</p>
+<p>[Harden IT/OT separation · PIR with safety review · close]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Declare SEV-1. OT operations and safety engineers lead the process
+decisions; the IC coordinates the wider response and EXE</td>
+<td>IC / OT</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Assess safety and process risk immediately. Protect people
+first</td>
+<td>OT / safety</td>
+<td>Safety assessment</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>If the process is at risk, bring it to a safe state or switch to
+manual operation per procedures</td>
+<td>OT</td>
+<td>Safe-state record</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Isolate the IT/OT boundary to prevent ransomware spreading from IT
+into OT (this is safe to do quickly)</td>
+<td>NET / OT</td>
+<td>Boundary isolation</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Scope OT impact using passive data. Protect OT backups (PLC logic,
+HMI/SCADA configs)</td>
+<td>OT / SOC2</td>
+<td>Impact + backup status</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Recover OT systems from clean, offline backups. Validate safety and
+process integrity with engineers <strong>before</strong> restart</td>
+<td>OT</td>
+<td>Recovery + validation</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>PIR including a safety review. Harden IT/OT separation, OT backups,
+and monitoring</td>
+<td>OT / IC</td>
+<td>T-10</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF a safety system is affected → the highest priority; safety
+engineers lead, and consider a full safe shutdown.</li>
+<li>IF ransomware is only in IT so far → isolate the IT/OT boundary
+immediately to keep OT clean, and run IR-01 on the IT side.</li>
+<li>IF restart is proposed → it happens only after engineers validate
+the process and safety, never to meet a business deadline. </li>
+</ul>
+<p> <strong>Preserve:</strong> OT monitoring data, HMI/historian
+logs, the ransomware sample from OT-adjacent Windows hosts, and
+safety-system event logs (without interfering with the SIS).<br />
+<strong>IOCs / IOAs:</strong> encryption on HMIs/historians/EWS; loss of
+view/control; the IT/OT boundary carrying unexpected traffic; the same
+ransomware family seen in IT (IR-01). </p>
+<p> TO: Plant management, EXE, safety lead · FROM: IC ·
+TLP:RED<br />
+A ransomware event is affecting systems connected to the [plant]. Our
+first priority is safety. OT operations is assessing whether to move the
+process to a safe state or manual operation. We have isolated the IT/OT
+boundary to protect control systems. No restart will occur until safety
+and process integrity are validated. Next update: [time]. </p>
+<p> <strong>Situation.</strong> Ransomware from the corporate
+network reaches plant-floor HMIs; operators lose their process view on
+one line.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03:10</td>
+<td>HMIs on Line 2 encrypting; operators lose view</td>
+<td>SEV-1; OT ops and safety engineers lead (steps 1–2)</td>
+</tr>
+<tr>
+<td>03:20</td>
+<td>Line 2 moved to a safe manual state per procedure</td>
+<td>Step 3</td>
+</tr>
+<tr>
+<td>03:30</td>
+<td>IT/OT boundary isolated to protect other lines</td>
+<td>Step 4</td>
+</tr>
+<tr>
+<td>Day 1–2 (window)</td>
+<td>HMIs rebuilt from offline images; PLC logic verified intact</td>
+<td>Safety validated before restart (step 6)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>People kept safe, the process brought to a safe state, spread into
+OT stopped, and operations restored only after safety validation.</li>
+<li><strong>Metrics:</strong> whether safety was maintained, downtime,
+spread contained at the boundary, and restart only after validation.
+</li>
+</ul>
+<h2 id="ir-49--ai--llm-application-security-incident-pb">IR-49 · AI /
+LLM Application Security Incident </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK / OWASP |
+Owner | Related | |---|---|---|---|---| | AI / Application | SEV-2 |
+OWASP LLM Top 10 (prompt injection, data leakage) | APP + SOC2 | IR-24,
+IR-25, IR-33 | </p>
+<p> Contain an incident involving an AI or LLM feature, such as
+prompt injection, sensitive-data leakage through the model, or abuse of
+a connected tool/agent, and prevent it from exposing data or taking
+unintended actions. </p>
+<h3 id="triggers-3">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application logs</td>
+<td>An LLM feature returning sensitive data, or performing actions it
+should not</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Users/researchers</td>
+<td>A prompt-injection or jailbreak that bypasses controls; data leakage
+reported</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Monitoring</td>
+<td>An AI agent making unexpected tool/API calls or accessing unexpected
+data</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-3">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLM/app logs (prompts, outputs, tool calls); the system
+architecture</td>
+<td>The feature contained; abusive path blocked</td>
+</tr>
+<tr>
+<td>The data and tools the model can access</td>
+<td>Assessment of data exposed or actions taken</td>
+</tr>
+<tr>
+<td>Guardrail/config for the model</td>
+<td>Hardened prompts, guardrails, and least-privilege for tools</td>
+</tr>
+</tbody>
+</table>
+<p> [AI/LLM abuse or data-leak indicator]</p>
+<p>[Identify the feature, the input, and what the model
+did/returned]</p>
+<p>[Contain: disable the feature, or restrict its data/tool
+access]</p>
+<p>[Did it leak data or take real-world actions?] [No impact: fix
+the prompt/guardrail]</p>
+<p>[Scope data exposed (IR-24) or actions taken via connected
+tools]</p>
+<p>[Fix guardrails · least-privilege the model's tools/data]</p>
+<p>[Add input/output filtering &amp; monitoring · close] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the feature, the malicious input (prompt
+injection/jailbreak), and what the model returned or did</td>
+<td>APP / SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable the feature or restrict what data and tools the model can
+access</td>
+<td>APP</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review logs for data leaked in outputs and for actions taken through
+connected tools/agents</td>
+<td>SOC2</td>
+<td>Impact review</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If data was exposed (training data, other users' data, secrets) →
+run IR-24; if actions were taken → assess and reverse them</td>
+<td>APP / SOC2</td>
+<td>Exposure/action list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Fix the guardrails (input validation, output filtering,
+system-prompt hardening) and apply least privilege to the model's tools
+and data</td>
+<td>APP</td>
+<td>Fix log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add prompt-injection and data-leak monitoring, human-in-the-loop for
+sensitive actions, and red-team testing of the AI feature</td>
+<td>APP / SOC2</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the model can trigger real-world actions (payments, emails,
+changes) → treat tool abuse like the matching incident (IR-11, IR-37)
+and require human approval for sensitive actions.</li>
+<li>IF training data or other users' data leaked → <strong>IR-24 /
+IR-39</strong>.</li>
+<li>IF connected to sensitive systems → apply least privilege urgently,
+so the model cannot reach what it does not need. </li>
+</ul>
+<p> <strong>Preserve:</strong> prompt/response logs, tool-call
+logs, the model configuration and system prompt, and the offending
+inputs.<br />
+<strong>IOCs / IOAs:</strong> inputs containing injection phrases or
+instructions to ignore rules; outputs containing secrets or other users'
+data; tool calls to unexpected endpoints; an agent looping or escalating
+access. </p>
+<p> TO: Product &amp; AI engineering · FROM: SOC<br />
+The [AI feature] was manipulated on [date] via [prompt
+injection/jailbreak], resulting in [data leak / unintended action]. We
+have [disabled it / restricted its access]. Please review the system
+prompt and guardrails, apply least privilege to its tools and data, and
+add filtering. We will re-enable after testing. </p>
+<p> <strong>Situation.</strong> A support chatbot with database
+access is tricked by prompt injection into returning another customer's
+order details.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11:00</td>
+<td>A researcher reports the leak with the exact prompt</td>
+<td>Feature's database access restricted (steps 1–2)</td>
+</tr>
+<tr>
+<td>11:40</td>
+<td>Logs show a handful of similar successful prompts</td>
+<td>Data exposure scoped (steps 3–4)</td>
+</tr>
+<tr>
+<td>13:00</td>
+<td>Output filtering added; the model limited to the current user's
+data</td>
+<td>Guardrails fixed; least privilege applied (step 5)</td>
+</tr>
+<tr>
+<td>D+2</td>
+<td>Prompt-injection monitoring and red-teaming added</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The feature contained, data/action impact scoped, guardrails and
+least privilege applied, and AI-specific monitoring added.</li>
+<li><strong>Metrics:</strong> data exposed, actions taken, time to
+contain, and guardrail coverage after the fix. </li>
+</ul>
+<h2
+id="ir-50--unknown-alert-triage-and-major-incident-coordination-pb">IR-50
+· Unknown Alert Triage and Major-Incident Coordination </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Coordination | Varies |
+(Meta-playbook) | SOC1 / IC | All playbooks | </p>
+<p> Give the SOC a default path when an alert does not obviously
+match another playbook (triage and route it), and give the IC a
+framework to run any large, multi-team incident (the coordination layer
+above the technical playbooks). </p>
+<h3 id="part-1--triage-of-an-unknown-alert">Part 1 — Triage of an
+unknown alert</h3>
+<p> [Alert received that doesn't match a specific
+playbook]</p>
+<p>[Gather the 5 Ws: who, what, where, when, and how reliable]</p>
+<p>[Is it a true positive?] [False positive: document, tune the
+rule, close]</p>
+<p>[Classify: which family does it fit (malware, identity, network,
+cloud...)?] [Genuinely novel: escalate to Tier 2/IR]</p>
+<p>[Route to the matching playbook (IR-01…IR-49)]</p>
+<p>[Set severity · assign owner · begin that playbook] </p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Capture the 5 Ws: who (user/account), what (action/signal), where
+(host/app/cloud), when (time), and the source's reliability</td>
+<td>SOC1</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Enrich: reputation of any IOC, related alerts ±24 h, asset
+criticality, and whether a change/maintenance explains it</td>
+<td>SOC1</td>
+<td>Enrichment</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Decide true vs. false positive. If false, document and raise a
+tuning request</td>
+<td>SOC1</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Classify into a family and route to the matching playbook, setting a
+provisional severity</td>
+<td>SOC1</td>
+<td>Routing</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p1">Triage</span></td>
+<td>If genuinely novel or complex, escalate to Tier 2/IR and, if broad,
+invoke Part 2</td>
+<td>SOC2 / IC</td>
+<td>Escalation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="part-2--major-incident-coordination-the-ics-framework">Part 2 —
+Major-incident coordination (the IC's framework)</h3>
+<p> Invoke major-incident coordination when: multiple systems or
+teams are involved, the incident is SEV-1/2, there is business, legal or
+safety impact, or the incident will run beyond one shift. The IC owns
+coordination; the technical playbooks own the "how". </p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Setup</span></td>
+<td>Assign the IC and a scribe. Open the war room (out-of-band if
+compromise is suspected) and the incident record (T-01)</td>
+<td>IC</td>
+<td>T-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Organise</span></td>
+<td>Assign roles (RACI): technical lead(s), comms, legal/privacy, and a
+liaison to executives</td>
+<td>IC</td>
+<td>Role sheet</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Organise</span></td>
+<td>Run the right technical playbook(s) in parallel, each with an owner
+reporting to the IC</td>
+<td>leads</td>
+<td>Playbook status</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Battle rhythm</span></td>
+<td>Set an update cadence (T-03 sitreps) and brief executives (T-04) on
+schedule. Track decisions and actions</td>
+<td>IC / scribe</td>
+<td>Sitreps</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Battle rhythm</span></td>
+<td>Make and record decisions at the right time (use the escalation
+triggers in Part 0). Manage handovers between shifts</td>
+<td>IC</td>
+<td>Decision log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Stand-down</span></td>
+<td>Confirm closure criteria across all workstreams. Stand down the team
+and move to recovery/monitoring</td>
+<td>IC</td>
+<td>Closure record</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Run the post-incident review (T-10) within 5–10 business days.
+Assign and track improvement actions</td>
+<td>IC</td>
+<td>T-10</td>
+</tr>
+</tbody>
+</table>
+<p> The IC's job is not to fix the incident personally. It is to
+keep the response organised: the right people in the room, decisions
+made on time, communications flowing, evidence preserved, and everyone
+clear on who owns what. A calm, well-run coordination layer is what
+turns a chaotic scramble into a controlled response. </p>
+<p> <strong>Situation.</strong> An out-of-hours EDR alert (IR-01
+ransomware) quickly proves to be enterprise-wide, crossing IT and
+OT.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>02:40</td>
+<td>SOC1 triages the alert (Part 1) and routes it to IR-01</td>
+<td>Provisional SEV-1 set (Part 1)</td>
+</tr>
+<tr>
+<td>02:55</td>
+<td>Multiple systems confirmed; IC invokes major-incident
+coordination</td>
+<td>War room opened; roles assigned (Part 2, steps 1–2)</td>
+</tr>
+<tr>
+<td>03:10</td>
+<td>IR-01 (IT) and IR-48 (OT) run in parallel, each with an owner</td>
+<td>Battle rhythm set: hourly sitreps (steps 3–4)</td>
+</tr>
+<tr>
+<td>Day 5</td>
+<td>All workstreams meet closure criteria</td>
+<td>Stand-down; PIR scheduled (steps 6–7)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Every alert is triaged and routed within target times, and every
+major incident has a clear IC, battle rhythm, decision log and
+post-incident review.</li>
+<li><strong>Metrics:</strong> triage time, routing accuracy, sitrep
+cadence adherence, and PIR completion rate. </li>
+</ul>

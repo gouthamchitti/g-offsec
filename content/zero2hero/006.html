@@ -1,0 +1,278 @@
+<h1 id="chapter-6--siem-edr-and-the-detection-stack">Chapter 6 — SIEM,
+EDR and the Detection Stack</h1>
+<p> <strong>Week 2.</strong> Maya can now find evidence — but
+there are thousands of hosts. "You can't watch every machine by hand,"
+Ravi says. "So we bring the evidence to one place, and we teach the
+machine to raise its hand when it sees the patterns you've learned.
+That's the SIEM and the EDR. Master them and you scale from one analyst
+to ten thousand endpoints." </p>
+<h2 id="61-the-subject-turning-telemetry-into-detection-at-scale">6.1
+The subject: turning telemetry into detection at scale</h2>
+<p>Chapter 5 showed <em>where</em> evidence lives. This chapter shows
+how a team collects it centrally and turns it into alerts a human can
+act on, across an entire company. The tools have acronyms, but they all
+serve one idea: <strong>collect broadly, detect the patterns you
+understand, and put a prioritised, enriched alert in front of an analyst
+with the context to decide.</strong></p>
+<h3 id="the-alphabet-of-the-detection-stack">The alphabet of the
+detection stack</h3>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Full name</th>
+<th>What it does</th>
+<th>Where it sits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SIEM</strong></td>
+<td>Security Information and Event Management</td>
+<td>Central log collection, correlation, alerting, search,
+dashboards</td>
+<td>The SOC's brain</td>
+</tr>
+<tr>
+<td><strong>EDR</strong></td>
+<td>Endpoint Detection and Response</td>
+<td>Deep endpoint telemetry + on-host detection + response (isolate,
+kill)</td>
+<td>Every endpoint</td>
+</tr>
+<tr>
+<td><strong>XDR</strong></td>
+<td>Extended Detection and Response</td>
+<td>Correlates endpoint + network + identity + cloud + email</td>
+<td>Above EDR</td>
+</tr>
+<tr>
+<td><strong>NDR</strong></td>
+<td>Network Detection and Response</td>
+<td>Detection from network traffic/metadata</td>
+<td>The network</td>
+</tr>
+<tr>
+<td><strong>SOAR</strong></td>
+<td>Security Orchestration, Automation and Response</td>
+<td>Automates enrichment and response via playbooks</td>
+<td>Alongside SIEM</td>
+</tr>
+<tr>
+<td><strong>UEBA</strong></td>
+<td>User and Entity Behaviour Analytics</td>
+<td>Baselines behaviour, flags anomalies</td>
+<td>In/beside SIEM</td>
+</tr>
+<tr>
+<td><strong>TIP</strong></td>
+<td>Threat Intelligence Platform</td>
+<td>Manages indicators and context</td>
+<td>Feeds the SIEM</td>
+</tr>
+<tr>
+<td><strong>DLP</strong></td>
+<td>Data Loss Prevention</td>
+<td>Stops sensitive data leaving</td>
+<td>Endpoint/network/cloud</td>
+</tr>
+<tr>
+<td><strong>NAC</strong></td>
+<td>Network Access Control</td>
+<td>Gates devices onto the network</td>
+<td>The network edge</td>
+</tr>
+<tr>
+<td><strong>MDR</strong></td>
+<td>Managed Detection and Response</td>
+<td>A vendor runs detection/response for you 24×7</td>
+<td>Outsourced SOC</td>
+</tr>
+<tr>
+<td><strong>SOC</strong></td>
+<td>Security Operations Centre</td>
+<td>The people + process + technology</td>
+<td>The whole function</td>
+</tr>
+</tbody>
+</table>
+<p> Don't be intimidated by the acronyms — they overlap and
+vendors blur them. The mental model is simple: <strong>EDR watches
+endpoints, NDR watches the network, the SIEM (or XDR) joins everything
+and correlates, SOAR automates the busywork, and the SOC is the humans
+who decide.</strong> Everything else is a feature of one of these.
+</p>
+<h2 id="62-the-siem-the-socs-brain">6.2 The SIEM: the SOC's brain</h2>
+<p>A <strong>SIEM</strong> ingests logs from everywhere (Chapter 5's
+sources), <strong>normalises</strong> them into a common schema,
+<strong>correlates</strong> across sources and time, raises
+<strong>alerts</strong> from rules, and lets analysts
+<strong>search</strong> and build <strong>dashboards</strong>. The three
+you'll meet most:</p>
+<ul>
+<li><strong>Splunk</strong> — searched with <strong>SPL</strong> (Search
+Processing Language).</li>
+<li><strong>Microsoft Sentinel</strong> — searched with
+<strong>KQL</strong> (Kusto Query Language).</li>
+<li><strong>IBM QRadar</strong> — uses <strong>AQL</strong> and
+"offences"; parses via <strong>DSMs</strong>.</li>
+<li>Open source: <strong>Elastic (ELK)</strong> and
+<strong>Wazuh</strong> — great for a lab.</li>
+</ul>
+<h3 id="what-a-siem-pipeline-actually-does">What a SIEM pipeline
+actually does</h3>
+<ol type="1">
+<li><strong>Collect</strong> — agents/forwarders/syslog bring logs
+in.</li>
+<li><strong>Parse &amp; normalise</strong> — map raw fields to common
+names (host, user, src_ip, process, hash) so a rule works across
+sources. (Splunk's CIM, Sentinel's ASIM, the Elastic Common
+Schema.)</li>
+<li><strong>Enrich</strong> — add context: asset criticality, user
+department, geo-IP, threat-intel reputation.</li>
+<li><strong>Correlate &amp; detect</strong> — rules and analytics create
+alerts; the best rules <strong>join</strong> sources ("failed logons
+then a success then a new admin group membership").</li>
+<li><strong>Alert &amp; triage</strong> — prioritised, deduplicated
+alerts reach analysts; cases open.</li>
+<li><strong>Respond &amp; improve</strong> — actions taken; tuning and
+new rules fed back.</li>
+</ol>
+<h3
+id="a-first-taste-of-detection-queries-read-dont-memorise-the-syntax">A
+first taste of detection queries (read, don't memorise the syntax)</h3>
+<p>Brute force then success (concept, Splunk-style):</p>
+<pre><code>index=win EventCode=4625 | stats count by src_ip,user
+| where count &gt; 20
+| join user,src_ip [ search index=win EventCode=4624 ]</code></pre>
+<p>Office spawning a shell (Sentinel-style KQL, conceptual):</p>
+<pre><code>DeviceProcessEvents
+| where InitiatingProcessFileName in~ (&quot;winword.exe&quot;,&quot;excel.exe&quot;,&quot;outlook.exe&quot;)
+| where FileName in~ (&quot;powershell.exe&quot;,&quot;cmd.exe&quot;,&quot;wscript.exe&quot;,&quot;mshta.exe&quot;)</code></pre>
+<p>The syntax differs by platform; the <strong>logic</strong> is
+universal, and the logic is what you're learning.</p>
+<p> A good detection has five parts, and you should be able to
+state all five for any rule: <strong>the behaviour</strong> (what
+malicious thing it catches), <strong>the data source</strong> (which
+log/event it needs — so first check you even collect it), <strong>the
+logic</strong> (the condition), <strong>the severity and
+response</strong> (what an analyst should do), and <strong>the
+false-positive notes</strong> (what benign thing also trips it, and how
+to tune it out). A rule without false-positive notes will drown the SOC.
+</p>
+<h2 id="63-edr-the-endpoints-watcher-and-hand">6.3 EDR: the endpoint's
+watcher and hand</h2>
+<p><strong>EDR</strong> puts a smart agent on every endpoint. It
+provides: <strong>rich telemetry</strong> (process trees,
+file/registry/network events — the Sysmon-style data, but managed),
+<strong>on-host detection</strong> (behavioural analytics and indicators
+of attack that fire even offline), <strong>threat hunting</strong>
+across the fleet (ask "where has this hash/command been seen?"), and
+<strong>response</strong> (isolate the host from the network, kill a
+process, collect a file, run a remediation) from the console. EPP
+(Endpoint Protection Platform) is the prevention layer
+(antivirus/next-gen AV); EDR is the detection-and-response layer; modern
+agents do both. (You met this in depth with CylancePROTECT and
+CrowdStrike Falcon if you've read the SME material.)</p>
+<p><strong>Why both SIEM and EDR?</strong> EDR sees the endpoint deeply
+but not the whole network or identity picture; the SIEM sees everything
+but shallowly. Together — the EDR's depth feeding the SIEM's breadth —
+an endpoint detection and a network detection on adjacent hosts become
+<strong>one incident</strong>. That correlation is the whole point.</p>
+<h2
+id="64-ioas-iocs-and-the-pyramid-of-pain-the-heart-of-detection-thinking">6.4
+IOAs, IOCs and the Pyramid of Pain (the heart of detection
+thinking)</h2>
+<p>Two ways to describe malicious activity, and knowing the difference
+shapes how you detect:</p>
+<ul>
+<li><strong>Indicator of Compromise (IOC)</strong> — an
+<em>artefact</em> that shows badness: a file <strong>hash</strong>, an
+<strong>IP</strong> or <strong>domain</strong>, a <strong>file
+name</strong>, a <strong>registry key</strong>. Concrete and shareable,
+but <strong>easy for the attacker to change</strong> — a new build has a
+new hash; a new server has a new IP.</li>
+<li><strong>Indicator of Attack (IOA)</strong> — a <em>behaviour</em>
+that shows an attack in progress: "a document spawned PowerShell that
+downloaded and ran a file," "a process read LSASS memory," "one host
+opened SMB to fifty others." Behaviours are <strong>harder for the
+attacker to change</strong> because they're tied to <em>what the attack
+must do</em>, not to a specific file.</li>
+</ul>
+<p>The <strong>Pyramid of Pain</strong> (David Bianco) ranks indicators
+by how much it hurts the attacker when you detect on them:</p>
+<p>
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="11">
+<rect width="600" height="300" fill="#fff"/>
+<polygon points="300,20 360,70 240,70" fill="#c0392b"/><text x="300" y="55" text-anchor="middle" fill="#fff" font-weight="900">TTPs</text>
+<polygon points="240,72 360,72 400,120 200,120" fill="#e67e22"/><text x="300" y="102" text-anchor="middle" fill="#fff" font-weight="900">Tools</text>
+<polygon points="200,122 400,122 440,168 160,168" fill="#f0a202"/><text x="300" y="150" text-anchor="middle" fill="#fff" font-weight="900">Network/Host
+Artefacts</text>
+<polygon points="160,170 440,170 470,214 130,214" fill="#7fb0d8"/><text x="300" y="197" text-anchor="middle" fill="#0d1b2e" font-weight="900">Domain
+Names</text>
+<polygon points="130,216 470,216 500,258 100,258" fill="#aac9e0"/><text x="300" y="242" text-anchor="middle" fill="#0d1b2e" font-weight="900">IP
+Addresses</text>
+<polygon points="100,260 500,260 520,292 80,292" fill="#d6e4f0"/><text x="300" y="282" text-anchor="middle" fill="#0d1b2e" font-weight="900">Hash
+Values</text>
+<text x="545" y="45" fill="#c0392b" font-weight="900" font-size="10">most
+pain</text> <text x="545" y="285" fill="#55657d" font-size="10">least
+pain</text> <text x="30" y="45" fill="#2b3a52" font-size="9">hardest
+for</text><text x="30" y="58" fill="#2b3a52" font-size="9">attacker
+to</text><text x="30" y="71" fill="#2b3a52" font-size="9">change
+(IOAs)</text> <text x="30" y="270" fill="#2b3a52" font-size="9">trivial
+to</text><text x="30" y="283" fill="#2b3a52" font-size="9">change
+(IOCs)</text> </svg></p>
+<div class="cap">Figure 6.1 — The Pyramid of Pain. Detecting on hashes/IPs barely inconveniences an attacker; detecting on their behaviours (TTPs) forces them to change how they operate.</div>
+<p><strong>TTPs</strong> are <strong>Tactics, Techniques and
+Procedures</strong> — the attacker's <em>behaviour</em>. Detecting at
+the top of the pyramid (behaviour) is the goal because the attacker
+would have to change <em>how they attack</em>, not just recompile a
+file. This is why the whole scenario library in Part 3 emphasises
+<strong>behavioural detection (IOAs)</strong> over chasing hashes — and
+why we organise it by <strong>MITRE ATT&amp;CK</strong> (Part 5), the
+industry catalogue of attacker behaviours.</p>
+<p> Beginners collect IOCs (block this hash, this IP) and feel
+productive, but the attacker changes them in minutes. Experts still use
+IOCs for speed, but invest in <strong>IOAs/TTPs</strong> because a
+behavioural detection catches the <em>next</em> variant too. When you
+design or read a detection, ask "where on the Pyramid of Pain is this?"
+A hash rule is fine as a quick block; a behaviour rule is what actually
+raises the attacker's cost. </p>
+<h2 id="65-the-soc-people-and-process-around-the-tools">6.5 The SOC:
+people and process around the tools</h2>
+<p>Technology detects; <strong>people decide</strong>. A SOC is usually
+tiered: <strong>L1</strong> triages alerts against playbooks and
+escalates; <strong>L2</strong> investigates deeper; <strong>L3 / hunters
+/ engineers</strong> hunt proactively, handle major incidents and build
+detections. It runs on <strong>playbooks</strong> (what to do for each
+alert type), <strong>metrics</strong> (mean time to detect/respond), and
+a feedback loop where every incident improves the detections. Part 8
+covers the disciplines (hunting, IR, intel) and Part 9 covers leading
+it.</p>
+<p></p>
+<ul>
+<li>Stack: <strong>EDR</strong> (endpoint depth) · <strong>NDR</strong>
+(network) · <strong>SIEM/XDR</strong> (correlate all) ·
+<strong>SOAR</strong> (automate) · <strong>UEBA/TIP/DLP/NAC</strong>
+(features) · <strong>SOC</strong> (the humans).</li>
+<li>SIEM pipeline: <strong>collect → parse/normalise → enrich →
+correlate/detect → alert/triage → respond/improve</strong>.</li>
+<li>Query languages: <strong>Splunk SPL, Sentinel KQL, QRadar
+AQL</strong>; open source <strong>Elastic, Wazuh</strong>.</li>
+<li>A good detection states: <strong>behaviour · data source · logic ·
+severity/response · false-positive notes</strong>.</li>
+<li><strong>IOC</strong> = artefact (hash/IP/domain — easy to change);
+<strong>IOA</strong> = behaviour (hard to change).</li>
+<li><strong>Pyramid of Pain</strong>: hashes/IPs (least pain) → domains
+→ artefacts → tools → <strong>TTPs (most pain)</strong>. Detect on
+<strong>behaviour</strong>. </li>
+</ul>
+<p></p>
+<p class="q">Q1. Why keep both a SIEM and an EDR rather than choosing one?</p>
+<p class="a">EDR gives deep endpoint visibility and response but not the full network/identity picture; the SIEM correlates across all sources but shallowly. Together, an endpoint detection and a network or identity detection combine into one incident — the correlation neither can do alone.</p>
+<p class="q">Q2. An attacker keeps changing the malware's file hash. Why does this defeat hash-based detection but not behaviour-based detection?</p>
+<p class="a">A hash identifies one exact file, so any change produces a new hash your blocklist doesn't know. But the malware still has to *do* the same things (inject, beacon, dump credentials), and a behaviour (IOA) detection catches that regardless of the file — higher on the Pyramid of Pain, so it catches the next variant too.</p>
+<p class="q">Q3. State the five parts of a good detection rule.</p>
+<p class="a">The behaviour it catches, the data source it needs (confirm you collect it), the logic/condition, the severity and analyst response, and the false-positive notes with tuning guidance. Missing the last part floods the SOC with noise.</p>
+<p class="q">Q4. What does normalisation do in a SIEM and why does it matter for detection?</p>
+<p class="a">It maps raw fields from many sources into common names (host, user, src_ip, process, hash) so one rule works across log types and vendors. Without it you'd write a separate rule per source, and correlation across sources would be impossible.</p>

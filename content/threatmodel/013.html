@@ -1,0 +1,670 @@
+<h2 id="sc-05--content-management--publishing-platform-pb">SC-05 ·
+Content Management / Publishing Platform </h2>
+<p> <strong>PressRoom</strong> runs a large media
+organisation's public websites on a content-management system:
+journalists and editors author articles in an admin back-end, content is
+published through a workflow, and millions of readers consume it via a
+CDN. <strong>What's at stake:</strong> integrity of published content
+(defacement or fake stories damage credibility instantly), availability
+under traffic spikes, and the admin back-end as a high-value target.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(CMS) | CMS + CDN + admin back-end | STRIDE | Content integrity, editor
+accounts | SC-01, SC-08 | </p>
+<p>
+<svg viewBox="0 0 710 205" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="205" fill="#fff"/>
+<defs><marker id="e5" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="90" height="160" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="53" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="108" y="26" width="150" height="160" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="183" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Edge
+/ DMZ</text>
+<rect x="268" y="26" width="170" height="160" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="353" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="448" y="26" width="140" height="160" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="518" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+zone</text>
+<rect x="598" y="26" width="104" height="160" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="650" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Editorial
+(mgmt)</text>
+<rect x="16" y="95" width="72" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="52" y="112" text-anchor="middle" fill="#992d2d">Readers</text>
+<rect x="118" y="70" width="130" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="183" y="86" text-anchor="middle" fill="#7a3d00">CDN
++ WAF</text>
+<rect x="118" y="118" width="130" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="183" y="134" text-anchor="middle" fill="#7a3d00">Reverse
+proxy</text>
+<circle cx="318" cy="86" r="21" fill="#fff" stroke="#1565a8"/><text x="318" y="89" text-anchor="middle" font-size="6.5">Delivery</text>
+<circle cx="390" cy="140" r="21" fill="#fff" stroke="#1565a8"/><text x="390" y="143" text-anchor="middle" font-size="6.5">CMS
+admin</text>
+<line x1="462" y1="78" x2="574" y2="78" stroke="#1f7a45" stroke-width="1.3"/><line x1="462" y1="98" x2="574" y2="98" stroke="#1f7a45" stroke-width="1.3"/><text x="518" y="93" text-anchor="middle" fill="#1d7a43">Content
+DB</text>
+<line x1="462" y1="145" x2="574" y2="145" stroke="#1f7a45" stroke-width="1.3"/><line x1="462" y1="163" x2="574" y2="163" stroke="#1f7a45" stroke-width="1.3"/><text x="518" y="158" text-anchor="middle" fill="#1d7a43">Media
+store</text>
+<rect x="606" y="95" width="88" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="650" y="112" text-anchor="middle" font-size="7">Editors
+(SSO)</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e5)">
+<line x1="88" y1="108" x2="116" y2="100"/><line x1="248" y1="100" x2="298" y2="90"/><line x1="339" y1="90" x2="460" y2="88"/><line x1="606" y1="108" x2="411" y2="135" stroke-dasharray="3,2"/><line x1="390" y1="119" x2="461" y2="95"/></g>
+</svg></p>
+<div class="cap">Figure SC-05: CMS — public delivery via CDN, the admin back-end reached only by editors via SSO through the management path.</div>
+<p> Reader traffic is served almost entirely from the
+<strong>CDN/edge</strong>, shielding origin. The <strong>CMS admin
+back-end</strong> — the high-value target — is separated from public
+delivery and reachable only by editors through SSO on the management
+path, never exposed on the public internet. Content and media stores sit
+in the private data zone. Ideally publishing is decoupled (a
+static/headless render step) so a compromise of authoring cannot
+directly alter live pages without passing the workflow. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: content integrity,
+editor accounts, availability. In scope: reader path, admin path,
+publishing workflow, plugins/themes.</li>
+<li><span class="ph p2">Model</span> Draw edge/app/data/editorial zones;
+mark the admin boundary and the publish flow.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element; focus on
+admin compromise, plugin/theme vulnerabilities, and content-integrity
+abuse.</li>
+<li><span class="ph p4">Rate</span> Defacement/fake-content and admin
+takeover rate High (reputational impact).</li>
+<li><span class="ph p5">Mitigate</span> Isolate and MFA the admin, vet
+plugins, decouple publishing, CDN/WAF for availability.</li>
+<li><span class="ph p6">Validate</span> Verify admin isolation and
+plugin patching; re-model on CMS/plugin changes. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Editor/admin account takeover</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>SSO + MFA; admin off the public internet; least privilege by
+role</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Vulnerable CMS plugin/theme → web shell</td>
+<td>T/E</td>
+<td>High</td>
+<td>High</td>
+<td>Vet/minimise plugins; patch fast (Volume 5); admin isolation; FIM on
+web root</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Content tampering / defacement</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Publishing workflow + approval; decoupled/static delivery; integrity
+monitoring</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Injection / XSS in content or comments</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Parameterised queries; output encoding; CSP; sanitise author
+input</td>
+</tr>
+<tr>
+<td>5</td>
+<td>DoS / traffic spike on a breaking story</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>CDN caching, WAF, autoscaling origin</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Media-upload abuse (malicious files)</td>
+<td>T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Validate type by content; serve from a separate domain; no
+execution</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Repudiation of who published what</td>
+<td>R</td>
+<td>Low</td>
+<td>Medium</td>
+<td>Audit the publishing workflow</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Admin:</em> SSO+MFA,
+network isolation, role least privilege, audit. <em>Supply chain:</em>
+minimise and vet plugins/themes, rapid patching, file-integrity
+monitoring. <em>Integrity:</em> approval workflow, decoupled/static
+delivery so authoring compromise ≠ live defacement. <em>Delivery:</em>
+CDN+WAF, caching, autoscaling. <em>Content:</em> encoding, CSP, upload
+validation. Map to OWASP ASVS. </p>
+<p> <strong>Before:</strong> decide admin isolation, SSO/MFA and
+a decoupled publishing model up front. <strong>During:</strong> review
+each new plugin/integration; keep the CMS and plugins patched.
+<strong>After:</strong> monitor for content-integrity changes and admin
+anomalies; before major stories, verify CDN/scaling; re-model on CMS
+upgrades. </p>
+<p> Plugins/themes are the dominant real-world CMS risk — a
+stale plugin is the usual entry (link to SC-25 web-shell handling /
+Volume 5). Residual risk: a compromised editor with legitimate publish
+rights can still post bad content, so pair with workflow approval and
+monitoring. </p>
+<h2 id="sc-06--government-citizen-services-portal-pb">SC-06 · Government
+Citizen-Services Portal </h2>
+<p> <strong>GovServe</strong> lets citizens apply for benefits,
+licences and permits, upload identity documents, and check application
+status; it integrates with several back-end government registers and an
+identity-verification service. <strong>What's at stake:</strong> large
+volumes of citizens' personal and identity data, fraud against public
+funds, strict legal/privacy obligations, and equitable, reliable
+availability — plus a high political and public-trust profile that makes
+it an attractive target. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(public sector) | Portal + gov identity + register integrations | STRIDE
++ LINDDUN + PASTA-lite | Identity data, applications, funds | SC-02,
+SC-03, SC-25 | </p>
+<p>
+<svg viewBox="0 0 710 210" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="210" fill="#fff"/>
+<defs><marker id="e6" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="82" height="165" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="49" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="100" y="26" width="140" height="165" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="170" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="250" y="26" width="180" height="165" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="340" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="440" y="26" width="150" height="165" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="515" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+zone</text>
+<rect x="600" y="26" width="102" height="165" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="651" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Gov
+back-ends</text>
+<rect x="16" y="98" width="66" height="28" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="116" text-anchor="middle" fill="#992d2d">Citizens</text>
+<rect x="110" y="72" width="120" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="170" y="88" text-anchor="middle" fill="#7a3d00">WAF
++ LB</text>
+<rect x="110" y="120" width="120" height="24" rx="3" fill="#fff" stroke="#f97316"/><text x="170" y="136" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="300" cy="86" r="20" fill="#fff" stroke="#1565a8"/><text x="300" y="89" text-anchor="middle" font-size="6.5">Portal</text>
+<circle cx="380" cy="86" r="20" fill="#fdefe0" stroke="#f97316"/><text x="380" y="89" text-anchor="middle" font-size="6.5" fill="#7a3d00">Gov
+ID</text>
+<circle cx="340" cy="155" r="20" fill="#fff" stroke="#1565a8"/><text x="340" y="158" text-anchor="middle" font-size="6.5">Case
+mgmt</text>
+<line x1="456" y1="80" x2="576" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="456" y1="100" x2="576" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="516" y="95" text-anchor="middle" fill="#1d7a43">Applications
+DB</text>
+<line x1="456" y1="150" x2="576" y2="150" stroke="#1f7a45" stroke-width="1.3"/><line x1="456" y1="168" x2="576" y2="168" stroke="#1f7a45" stroke-width="1.3"/><text x="516" y="163" text-anchor="middle" fill="#1d7a43">Documents</text>
+<rect x="608" y="80" width="86" height="24" rx="3" fill="#fff" stroke="#6d28d9"/><text x="651" y="96" text-anchor="middle" font-size="7">Registers</text>
+<rect x="608" y="128" width="86" height="24" rx="3" fill="#fff" stroke="#6d28d9"/><text x="651" y="144" text-anchor="middle" font-size="7">ID
+verify svc</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e6)">
+<line x1="82" y1="112" x2="108" y2="110"/><line x1="230" y1="108" x2="280" y2="90"/><line x1="320" y1="86" x2="360" y2="86"/><line x1="360" y1="150" x2="454" y2="90"/><line x1="576" y1="92" x2="606" y2="92" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-06: Citizen-services portal — integrates a government identity service and back-end registers through controlled conduits.</div>
+<p> Citizen traffic reaches only the DMZ; the portal and
+case-management services sit in the app zone; applications and uploaded
+identity <strong>documents</strong> live in the private data zone.
+Integrations to <strong>government registers</strong> and the
+<strong>identity-verification service</strong> are external trust
+boundaries reached only through controlled, authenticated, allow-listed
+conduits from the app zone. Because identity data is involved, LINDDUN
+runs alongside STRIDE. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: identity data,
+application integrity, public funds. Run STRIDE + LINDDUN; PASTA-lite
+for fraud paths.</li>
+<li><span class="ph p2">Model</span> Draw zones and the external
+register/ID conduits; mark every place identity data flows.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element; LINDDUN for
+privacy; abuse cases for benefit fraud and identity spoofing.</li>
+<li><span class="ph p4">Rate</span> Identity-data disclosure and benefit
+fraud rate highest.</li>
+<li><span class="ph p5">Mitigate</span> Strong identity proofing,
+per-citizen authZ, encryption, fraud checks, minimisation; map to
+public-sector standards.</li>
+<li><span class="ph p6">Validate</span> Independent assurance (common in
+gov); re-model on new register integrations. </li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Identity spoofing / fraudulent applications</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>Strong identity proofing (gov ID service); fraud analytics; document
+checks</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cross-citizen data access (IDOR)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Per-citizen server-side authorization on every
+record/application</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Identity-data / document disclosure</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encryption, minimisation, controlled document store, scoped
+logging</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Register/ID-conduit abuse</td>
+<td>E/T</td>
+<td>Low</td>
+<td>High</td>
+<td>Mutual auth, allow-listed calls, least privilege, monitoring</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Privacy: excessive collection / linkability (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Collect only what's needed; purpose limitation; separation</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Injection/XSS/upload abuse</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Standard web controls; validate uploads by content</td>
+</tr>
+<tr>
+<td>7</td>
+<td>DoS / availability (equity of access)</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>WAF/CDN, autoscaling, graceful degradation</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Repudiation of an application/decision</td>
+<td>R</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Tamper-evident audit of submissions and decisions</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Identity:</em>
+strong proofing via the gov ID service, fraud analytics, document
+verification. <em>Authorization:</em> per-citizen, deny-by-default.
+<em>Data/privacy:</em> encryption, minimisation, purpose limitation,
+controlled document handling. <em>Integration:</em> hardened register/ID
+conduits. <em>Availability &amp; assurance:</em> CDN/WAF, autoscaling,
+tamper-evident audit. Map to national public-sector security and privacy
+standards (verify which apply). </p>
+<p> <strong>Before:</strong> design identity proofing,
+per-citizen authZ and data minimisation in; involve privacy/legal and
+plan independent assurance. <strong>During:</strong> re-model each
+register integration and each new service; verify authZ and audit.
+<strong>After:</strong> monitor for fraud patterns and anomalous access;
+meet ongoing assurance obligations; re-model as services expand. </p>
+<p> Assumes the identity-verification and register services
+enforce their own controls (model the conduits). Residual risk:
+benefit/identity fraud is a persistent, well-resourced threat that
+technical controls only partly address — pair with fraud analytics and
+process checks. High public profile raises DoS/hacktivism likelihood.
+</p>
+<h2 id="sc-07--online-learning-platform-lms-pb">SC-07 · Online Learning
+Platform (LMS) </h2>
+<p> <strong>LearnSphere</strong> is a learning-management
+platform used by schools and universities: students access courses,
+submit assignments and sit online exams; instructors manage content and
+grades; it holds student records and integrates with video and
+proctoring services. <strong>What's at stake:</strong> student personal
+data (often minors — extra care), academic integrity (grade tampering,
+exam cheating), and availability around exam periods. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(EdTech) | Web app + media + proctoring integration | STRIDE + LINDDUN |
+Student records, grades, exams | SC-04, SC-08 | </p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="e7" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="88" height="155" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="52" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="106" y="26" width="140" height="155" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="176" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="256" y="26" width="176" height="155" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="344" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="442" y="26" width="146" height="155" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="515" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+zone</text>
+<rect x="598" y="26" width="104" height="155" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="650" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">External</text>
+<rect x="16" y="92" width="72" height="28" rx="3" fill="#fff" stroke="#b83b3b"/><text x="52" y="110" text-anchor="middle" fill="#992d2d">Students</text>
+<rect x="116" y="90" width="120" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="176" y="107" text-anchor="middle" fill="#7a3d00">WAF
++ gateway</text>
+<circle cx="306" cy="82" r="20" fill="#fff" stroke="#1565a8"/><text x="306" y="85" text-anchor="middle" font-size="6.5">LMS
+core</text>
+<circle cx="384" cy="82" r="20" fill="#fff" stroke="#1565a8"/><text x="384" y="85" text-anchor="middle" font-size="6.5">Exams</text>
+<circle cx="344" cy="150" r="20" fill="#fdefe0" stroke="#f97316"/><text x="344" y="153" text-anchor="middle" font-size="6.5" fill="#7a3d00">Auth</text>
+<line x1="458" y1="76" x2="574" y2="76" stroke="#1f7a45" stroke-width="1.3"/><line x1="458" y1="96" x2="574" y2="96" stroke="#1f7a45" stroke-width="1.3"/><text x="516" y="91" text-anchor="middle" fill="#1d7a43">Records/grades</text>
+<line x1="458" y1="146" x2="574" y2="146" stroke="#1f7a45" stroke-width="1.3"/><line x1="458" y1="164" x2="574" y2="164" stroke="#1f7a45" stroke-width="1.3"/><text x="516" y="159" text-anchor="middle" fill="#1d7a43">Content/media</text>
+<rect x="606" y="80" width="88" height="24" rx="3" fill="#fff" stroke="#6d28d9"/><text x="650" y="96" text-anchor="middle" font-size="7">Video/proctor</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e7)">
+<line x1="88" y1="106" x2="114" y2="103"/><line x1="236" y1="103" x2="286" y2="86"/><line x1="326" y1="82" x2="364" y2="82"/><line x1="384" y1="102" x2="350" y2="130"/><line x1="404" y1="82" x2="456" y2="82"/><line x1="404" y1="86" x2="604" y2="90" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-07: LMS — grades/records in the private data zone; video/proctoring integrated as external services.</div>
+<p> Student/instructor traffic enters via the DMZ; LMS core,
+exams and auth services sit in the app zone; <strong>student records and
+grades</strong> live in the private data zone with tight authorization
+(grade integrity is a top concern). Video and
+<strong>proctoring</strong> are external services reached over
+controlled conduits; sensitive proctoring data (webcam feeds) crosses a
+trust boundary and needs privacy care. LINDDUN applies because minors'
+data may be involved. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: student records,
+grade integrity, exam integrity, minors' privacy. STRIDE + LINDDUN.</li>
+<li><span class="ph p2">Model</span> Draw zones and the video/proctoring
+conduits; mark grade and exam flows.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element; abuse cases
+for grade tampering and exam cheating; LINDDUN for student/minor
+data.</li>
+<li><span class="ph p4">Rate</span> Grade tampering, cross-student
+access and exam fraud rate high.</li>
+<li><span class="ph p5">Mitigate</span> Role-based authZ, grade-change
+audit, exam controls, encryption, minimisation.</li>
+<li><span class="ph p6">Validate</span> Verify authZ and audit;
+load-test for exam peaks; re-model on new integrations. </li>
+</ol>
+<h3 id="top-threats-stride--linddun-1">Top threats (STRIDE +
+LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Grade tampering (student or takeover of instructor)</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Role-based write authZ; tamper-evident grade-change audit;
+approval</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cross-student record access (IDOR)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Per-student server-side authorization</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Exam cheating / integrity abuse</td>
+<td>T</td>
+<td>High</td>
+<td>Medium</td>
+<td>Exam controls, proctoring, randomisation; treat as logic abuse</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Student/minor data disclosure (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encryption, minimisation, extra care for minors, consent</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Account takeover (weak student passwords)</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>MFA option; secure sessions; rate limiting</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Proctoring/video data exposure</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt, minimise retention, controlled third-party handling
+(DPA)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>DoS at exam time</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Autoscaling, CDN, queueing, capacity planning</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Injection/XSS in course content</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Standard web controls; sanitise author input</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Integrity:</em>
+role-based write authorization, grade-change audit and approval, exam
+controls. <em>Authorization:</em> per-student/role, deny-by-default.
+<em>Privacy (LINDDUN):</em> minimisation, encryption, minor-specific
+safeguards and consent, controlled proctoring data with a DPA.
+<em>Availability:</em> scale for exam peaks. <em>Identity:</em> MFA,
+secure sessions. Map to OWASP ASVS and applicable education-privacy law
+(verify). </p>
+<p> <strong>Before:</strong> design grade integrity, per-student
+authZ and minor-data safeguards in; assess proctoring-vendor privacy.
+<strong>During:</strong> re-model new integrations (new
+proctoring/video); verify authZ and audit. <strong>After:</strong>
+monitor grade-change and access anomalies; load-test before exam
+seasons; re-model on platform changes. </p>
+<p> Minors' data raises the privacy bar (extra consent and
+safeguards — verify jurisdiction). Residual risk: exam cheating is
+partly a process problem beyond technical controls; proctoring
+introduces its own privacy and third-party risk (SC-13/IR-44). </p>
+<h2 id="sc-08--social--community-platform-pb">SC-08 · Social / Community
+Platform </h2>
+<p> <strong>Commons</strong> is a large community platform:
+users create profiles, post content, comment, message each other and
+follow topics, with moderation and reporting features. <strong>What's at
+stake:</strong> user personal data at scale, user-generated content as a
+huge injection/abuse surface, account takeover leading to impersonation
+and spam, and platform-abuse (harassment, disinformation) that is as
+much a safety issue as a security one. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(social) | Web/app + media + messaging + feeds | STRIDE + LINDDUN +
+abuse cases | User PII, content, messages | SC-05, SC-07 | </p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="e8" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="86" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="51" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="104" y="26" width="140" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="174" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Edge
+/ DMZ</text>
+<rect x="254" y="26" width="190" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="349" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="454" y="26" width="160" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="534" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+zone</text>
+<rect x="624" y="26" width="78" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="663" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mod/mgmt</text>
+<rect x="14" y="90" width="74" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="51" y="107" text-anchor="middle" fill="#992d2d">Users</text>
+<rect x="112" y="88" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="174" y="105" text-anchor="middle" fill="#7a3d00">CDN
++ WAF + LB</text>
+<circle cx="300" cy="80" r="19" fill="#fff" stroke="#1565a8"/><text x="300" y="83" text-anchor="middle" font-size="6">Feed/API</text>
+<circle cx="372" cy="80" r="19" fill="#fff" stroke="#1565a8"/><text x="372" y="83" text-anchor="middle" font-size="6">Messaging</text>
+<circle cx="336" cy="145" r="19" fill="#fff" stroke="#1565a8"/><text x="336" y="148" text-anchor="middle" font-size="6">Media</text>
+<line x1="470" y1="74" x2="598" y2="74" stroke="#1f7a45" stroke-width="1.3"/><line x1="470" y1="94" x2="598" y2="94" stroke="#1f7a45" stroke-width="1.3"/><text x="534" y="89" text-anchor="middle" fill="#1d7a43">Users/content
+DB</text>
+<line x1="470" y1="142" x2="598" y2="142" stroke="#1f7a45" stroke-width="1.3"/><line x1="470" y1="160" x2="598" y2="160" stroke="#1f7a45" stroke-width="1.3"/><text x="534" y="155" text-anchor="middle" fill="#1d7a43">Media/object
+store</text>
+<rect x="630" y="90" width="66" height="24" rx="3" fill="#fff" stroke="#6d28d9"/><text x="663" y="106" text-anchor="middle" font-size="6.5">Moderators</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e8)">
+<line x1="88" y1="103" x2="110" y2="101"/><line x1="236" y1="100" x2="282" y2="86"/><line x1="319" y1="80" x2="353" y2="80"/><line x1="391" y1="80" x2="468" y2="82"/></g>
+</svg></p>
+<div class="cap">Figure SC-08: Social platform — heavy user-generated content flowing through the app tier into shared data and media stores.</div>
+<p> Standard tiered zoning with heavy reliance on CDN/edge for
+scale. The dominant characteristic is that <strong>untrusted
+user-generated content</strong> (posts, comments, media, messages) flows
+through the whole app tier — every path is an injection/abuse surface.
+Media is served from a separate object store/domain so uploaded content
+cannot execute in the app's origin. Moderation tooling sits in a
+management zone with elevated, audited access to user content. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: user PII,
+content/message confidentiality and integrity, account safety. STRIDE +
+LINDDUN + heavy abuse cases.</li>
+<li><span class="ph p2">Model</span> Draw zones; mark every place
+user-generated content enters and is rendered/served.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element
+(XSS/injection everywhere content flows); abuse cases for harassment,
+spam, scraping, impersonation; LINDDUN for PII.</li>
+<li><span class="ph p4">Rate</span> Stored XSS, account takeover and
+mass data scraping rate high.</li>
+<li><span class="ph p5">Mitigate</span> Rigorous output encoding/CSP,
+account protection, rate limiting/anti-abuse, privacy controls.</li>
+<li><span class="ph p6">Validate</span> Verify content sanitisation and
+anti-abuse; re-model on new content types. </li>
+</ol>
+<h3 id="top-threats-stride--linddun-2">Top threats (STRIDE +
+LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Stored XSS via user content</td>
+<td>T/I</td>
+<td>High</td>
+<td>High</td>
+<td>Context-aware output encoding; strict CSP; sanitise rich
+content</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Account takeover → impersonation/spam</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>MFA; breached-password check; anomaly detection; rate limiting</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Mass data scraping / enumeration</td>
+<td>I</td>
+<td>High</td>
+<td>Medium</td>
+<td>Rate limiting, auth on bulk endpoints, bot management, minimal
+public data</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Cross-user access to private content/DMs (IDOR)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Per-user server-side authorization on all content and messages</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Media-upload abuse (malware, illegal content)</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Content validation, scanning, separate serving domain,
+moderation</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Privacy: over-exposure / linkability (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Privacy defaults, granular controls, minimisation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Platform abuse (harassment, disinformation)</td>
+<td>—</td>
+<td>High</td>
+<td>High</td>
+<td>Reporting, moderation, anti-abuse (safety, beyond pure
+security)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Spam/bot account creation</td>
+<td>S</td>
+<td>High</td>
+<td>Medium</td>
+<td>Anti-automation, verification, abuse analytics</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Content safety:</em>
+output encoding + CSP everywhere content renders, rich-content
+sanitisation, media validation and separate serving domain.
+<em>Accounts:</em> MFA, breached-password screening, anomaly detection,
+anti-automation. <em>Abuse:</em> rate limiting, bot management,
+reporting and moderation tooling. <em>Authorization:</em> per-user for
+private content/DMs. <em>Privacy (LINDDUN):</em> privacy-by-default,
+granular controls, minimisation. Map to OWASP ASVS plus a
+trust-and-safety program. </p>
+<p> <strong>Before:</strong> design output-encoding/CSP, per-user
+authZ, privacy defaults and anti-abuse in from the start.
+<strong>During:</strong> re-model each new content type (new media,
+embeds, live features) as a fresh injection surface; verify
+sanitisation. <strong>After:</strong> monitor for XSS attempts, mass
+scraping, and account-takeover; run trust-and-safety operations;
+re-model as features grow. </p>
+<p> User-generated content makes XSS and abuse perpetual —
+treat every new content feature as a new attack surface. Residual risk:
+platform abuse (harassment, disinformation) is a safety problem that
+overlaps but exceeds security; scraping is hard to fully prevent, so
+minimise exposed data. Third-party embeds/integrations widen the
+boundary. </p>

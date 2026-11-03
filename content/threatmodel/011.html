@@ -1,0 +1,404 @@
+<h1 id="part-c--web-application-scenarios-part">Part C — Web Application
+Scenarios </h1>
+<p><span class="pn">Scenarios SC-01 to SC-08</span></p>
+<h2 id="sc-01--e-commerce-platform-pb">SC-01 · E-Commerce Platform
+</h2>
+<p> <strong>MerchantHub</strong> is a mid-sized online
+retailer. Customers browse a catalogue, add items to a cart, check out
+with a saved card, and track orders; staff manage products, prices,
+refunds and stock through an admin console. It processes tens of
+thousands of orders a day and stores customer accounts, order history
+and payment tokens. <strong>What's at stake:</strong> customer payment
+data (PCI), personal data, the integrity of prices and orders, and 24×7
+availability during peak sales — a breach or an outage is direct revenue
+and reputational loss. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application |
+3-tier + DMZ + payment integration | STRIDE + attack tree + abuse cases
+| Payment tokens, PII, orders | SC-02, SC-09, SC-15 | </p>
+<p>
+<svg viewBox="0 0 710 235" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="235" fill="#fff"/>
+<defs><marker id="e1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs></p>
+<!-- zones -->
+
+<p><rect x="8" y="30" width="86" height="180" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="51" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="104" y="30" width="150" height="180" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="179" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="264" y="30" width="180" height="180" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="354" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="454" y="30" width="140" height="180" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="524" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Data
+zone (private)</text>
+<rect x="604" y="30" width="98" height="180" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="653" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">External
+/ mgmt</text></p>
+<!-- nodes -->
+
+<p><rect x="18" y="105" width="66" height="30" rx="3" fill="#fff" stroke="#b83b3b"/><text x="51" y="124" text-anchor="middle" fill="#992d2d">Shoppers</text>
+<rect x="116" y="70" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="178" y="87" text-anchor="middle" fill="#7a3d00">WAF
++ Load balancer</text>
+<rect x="116" y="120" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="178" y="137" text-anchor="middle" fill="#7a3d00">Web
+/ CDN edge</text>
+<circle cx="312" cy="90" r="22" fill="#fff" stroke="#1565a8"/><text x="312" y="93" text-anchor="middle" font-size="7">Storefront</text>
+<circle cx="396" cy="90" r="22" fill="#fff" stroke="#1565a8"/><text x="396" y="93" text-anchor="middle" font-size="7">Checkout</text>
+<circle cx="354" cy="165" r="22" fill="#fff" stroke="#1565a8"/><text x="354" y="168" text-anchor="middle" font-size="7">Admin
+API</text>
+<line x1="470" y1="80" x2="580" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="470" y1="100" x2="580" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="524" y="95" text-anchor="middle" fill="#1d7a43">Orders/PII
+DB</text>
+<line x1="470" y1="150" x2="580" y2="150" stroke="#1f7a45" stroke-width="1.3"/><line x1="470" y1="168" x2="580" y2="168" stroke="#1f7a45" stroke-width="1.3"/><text x="524" y="163" text-anchor="middle" fill="#1d7a43">Cache/session</text>
+<rect x="612" y="70" width="82" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="653" y="87" text-anchor="middle" font-size="7">Payment
+provider</text>
+<rect x="612" y="120" width="82" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="653" y="137" text-anchor="middle" font-size="7">Admin
+(bastion)</text></p>
+<!-- flows -->
+
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e1)">
+<line x1="84" y1="120" x2="114" y2="120"/><line x1="240" y1="110" x2="290" y2="95"/><line x1="334" y1="90" x2="374" y2="90"/><line x1="418" y1="95" x2="468" y2="90"/><line x1="418" y1="150" x2="468" y2="155"/><line x1="418" y1="85" x2="610" y2="82" stroke-dasharray="3,2"/></g>
+<text x="500" y="205" text-anchor="middle" font-size="7" fill="#4a5a6e">Checkout → payment provider is tokenised (card data never stored in our DB).</text>
+</svg>
+<div class="cap">Figure SC-01: E-commerce 3-tier architecture — WAF/LB in the DMZ, services in the app zone, data private, payment offloaded to a provider.</div>
+<p> Four zones. The <strong>internet</strong> reaches only the
+<strong>DMZ</strong> (WAF + load balancer + CDN edge) — nothing else is
+internet-routable. The DMZ forwards only HTTP(S) to the
+<strong>application zone</strong> (storefront, checkout, admin API). The
+app zone alone reaches the <strong>data zone</strong> (orders/PII
+database and session cache) which has <em>no</em> internet route.
+Payment card data is offloaded to an external <strong>payment
+provider</strong> so it never lands in the data zone (shrinking PCI
+scope). Admin access is only via a <strong>bastion</strong> in the
+management path with MFA — the admin API is never exposed to the
+internet. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: payment tokens,
+customer PII, order/price integrity, availability at peak. In scope:
+shopper↔︎DMZ, DMZ↔︎app, app↔︎data, app↔︎payment provider, admin path.</li>
+<li><span class="ph p2">Model</span> Draw the four zones and flows
+above; mark trust boundaries at internet↔︎DMZ, DMZ↔︎app, app↔︎data, and
+app↔︎provider.</li>
+<li><span class="ph p3">Enumerate</span> Apply STRIDE per element,
+focusing on the boundary crossings; add abuse cases for checkout logic
+(coupons, price, quantity) and build an attack tree for "obtain card
+data / place fraudulent orders".</li>
+<li><span class="ph p4">Rate</span> Score each threat likelihood×impact;
+payment and account-takeover threats rate highest.</li>
+<li><span class="ph p5">Mitigate</span> Map each to a control (below),
+create backlog items, keep card data out of scope via tokenisation.</li>
+<li><span class="ph p6">Validate</span> Verify controls (WAF rules,
+per-object authZ tests, PCI scope) before peak season; re-model when the
+payment or admin design changes. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Account takeover (credential stuffing, weak session)</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>MFA option, breached-password check, secure cookies, rate
+limiting</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Broken access control / IDOR on orders &amp; admin API</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Server-side per-object authZ; admin API off the internet</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Injection (SQL) into product/order queries</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Parameterised queries; least-privilege DB</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Payment/price/coupon logic abuse</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Server-side price &amp; discount validation; idempotent payment
+step</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Card-data disclosure</td>
+<td>I</td>
+<td>Low</td>
+<td>High</td>
+<td>Tokenise via provider; never store PANs; TLS; scoped logging</td>
+</tr>
+<tr>
+<td>6</td>
+<td>XSS in reviews/product content</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Output encoding; CSP</td>
+</tr>
+<tr>
+<td>7</td>
+<td>DoS at peak / bot scalping</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>CDN/WAF, rate limits, autoscaling, bot management</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Admin console compromise</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Bastion + MFA; admin tiering; audit logging</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Place fraudulent orders / steal card data
+(OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Take over a customer account (OR): credential stuffing · session
+theft (XSS) · password-reset flaw</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>Abuse checkout logic (OR): tamper price/quantity · replay payment
+confirmation · reuse a coupon</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>Reach card data (AND): compromise the app 2. AND exfiltrate from the
+provider integration [hard — tokenised]</li>
+</ol></li>
+<li><ol start="4" type="1">
+<li>Compromise the admin API (OR): exposed endpoint · IDOR · stolen
+admin credential </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls.</strong> <em>Identity:</em> MFA,
+breached-password screening, secure session cookies, rate limiting.
+<em>Authorization:</em> deny-by-default, per-object checks, admin API
+network-restricted. <em>Input/output:</em> parameterised queries, output
+encoding, CSP, WAF. <em>Payments:</em> tokenisation (keep card data out
+of scope), server-side price/discount validation, idempotent payment.
+<em>Availability:</em> CDN, WAF, autoscaling, bot management.
+<em>Admin:</em> bastion + MFA, tiering, audit. Map to OWASP ASVS and PCI
+DSS. </p>
+<p> <strong>Before:</strong> design the four zones with card data
+offloaded to the provider from day one; decide MFA and admin-network
+isolation in the design. <strong>During:</strong> as features (new
+payment method, marketplace sellers) are added, re-model the new flows
+and re-check PCI scope; add per-object authZ tests to CI.
+<strong>After:</strong> feed WAF/bot and account-takeover monitoring to
+the SOC; before each peak season, re-validate availability controls and
+re-run the model for any new integrations. </p>
+<p> Assumes card data is fully tokenised at the provider
+(verify — any place a PAN touches your systems pulls them into PCI
+scope). Residual risk: sophisticated account-takeover and coupon-fraud
+evolve, so pair design controls with monitoring; third-party plugins
+(payment, reviews, analytics) extend the trust boundary and need their
+own review (SC-49/IR-40). </p>
+<h2 id="sc-02--online-banking-portal-pb">SC-02 · Online Banking Portal
+</h2>
+<p> <strong>NorthBank Online</strong> lets retail customers
+view balances, move money between accounts, pay bills and manage payees.
+It authenticates with multi-factor login, integrates with the bank's
+core banking system and a payments network, and is subject to strict
+financial regulation. <strong>What's at stake:</strong> direct financial
+loss from fraudulent transfers, exposure of highly sensitive financial
+data, and regulatory and trust consequences — this is a top-tier,
+crown-jewel system where PASTA-level depth is justified. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Web application
+(regulated) | 3-tier + DMZ + core-banking integration | PASTA + STRIDE +
+attack tree | Accounts, balances, transfers, PII | SC-01, SC-21, SC-25 |
+</p>
+<p>
+<svg viewBox="0 0 710 235" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="235" fill="#fff"/>
+<defs><marker id="e2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="30" width="82" height="180" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="49" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="100" y="30" width="150" height="180" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="175" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">DMZ</text>
+<rect x="260" y="30" width="180" height="180" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="350" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Application
+zone</text>
+<rect x="450" y="30" width="140" height="180" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="520" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Secure
+core zone</text>
+<rect x="600" y="30" width="102" height="180" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="651" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">External</text>
+<rect x="16" y="105" width="66" height="30" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="124" text-anchor="middle" fill="#992d2d">Customer</text>
+<rect x="112" y="72" width="126" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="175" y="89" text-anchor="middle" fill="#7a3d00">WAF
++ LB</text>
+<rect x="112" y="120" width="126" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="175" y="137" text-anchor="middle" fill="#7a3d00">API
+gateway</text>
+<circle cx="310" cy="88" r="21" fill="#fff" stroke="#1565a8"/><text x="310" y="91" text-anchor="middle" font-size="6.5">Portal</text>
+<circle cx="392" cy="88" r="21" fill="#fdefe0" stroke="#f97316"/><text x="392" y="86" text-anchor="middle" font-size="6.5" fill="#7a3d00">Auth/</text><text x="392" y="94" text-anchor="middle" font-size="6.5" fill="#7a3d00">MFA</text>
+<circle cx="350" cy="160" r="21" fill="#fff" stroke="#1565a8"/><text x="350" y="163" text-anchor="middle" font-size="6.5">Payments</text>
+<line x1="466" y1="80" x2="576" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="466" y1="100" x2="576" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="520" y="95" text-anchor="middle" fill="#1d7a43">Core
+banking</text>
+<line x1="466" y1="150" x2="576" y2="150" stroke="#1f7a45" stroke-width="1.3"/><line x1="466" y1="168" x2="576" y2="168" stroke="#1f7a45" stroke-width="1.3"/><text x="520" y="163" text-anchor="middle" fill="#1d7a43">Fraud/audit</text>
+<rect x="608" y="90" width="86" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="651" y="107" text-anchor="middle" font-size="7">Payments
+network</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e2)">
+<line x1="82" y1="120" x2="110" y2="120"/><line x1="238" y1="110" x2="288" y2="92"/><line x1="331" y1="88" x2="371" y2="88"/><line x1="392" y1="109" x2="356" y2="140"/><line x1="371" y1="160" x2="464" y2="90"/><line x1="576" y1="100" x2="606" y2="103" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-02: Banking portal — MFA/auth in the app zone, core banking in a secure zone, payments network external.</div>
+<p> Five zones with the core banking system in its own
+<strong>secure core zone</strong>, reachable only from the
+payments/portal services through a tightly controlled, authenticated
+conduit — never from the DMZ or internet. Authentication/MFA is a
+distinct trusted service. A dedicated <strong>fraud/audit</strong> store
+records every transaction for non-repudiation. The payments network is
+an external trust boundary. This mirrors regulated-banking segmentation:
+the money-moving core is the deepest, most protected zone. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> PASTA stage 1–2: business objective
+is safe funds movement under regulation; scope the portal, auth,
+payments and core-banking conduit.</li>
+<li><span class="ph p2">Model</span> Decompose into the zones above;
+mark every boundary, especially app↔︎core and app↔︎payments network.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element plus PASTA
+attack simulation for "fraudulent transfer"; abuse cases for payee
+changes, transfer limits and session handling; attack tree for account
+takeover → transfer.</li>
+<li><span class="ph p4">Rate</span> Weight impact heavily (financial +
+regulatory); transfer-fraud and auth-bypass threats are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Strong/phishing-resistant MFA,
+transaction signing/step-up, fraud analytics, strict core conduit; map
+to regulatory controls.</li>
+<li><span class="ph p6">Validate</span> Independent review (regulated),
+verify controls, and re-model on any change to auth, payments or the
+core integration. </li>
+</ol>
+<h3 id="top-threats-stride-1">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Account takeover → fraudulent transfer</td>
+<td>S/E</td>
+<td>High</td>
+<td>High</td>
+<td>Phishing-resistant MFA; step-up + transaction signing for transfers;
+fraud analytics</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Session hijack / token replay (AiTM)</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Token binding; short sessions; re-auth on sensitive actions</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Payee/limit tampering (logic abuse)</td>
+<td>T/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Server-side validation; confirmation + cooling-off on new
+payees</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Broken access control across accounts (IDOR)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Per-account authZ on every request</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Core-banking conduit abuse</td>
+<td>E/T</td>
+<td>Low</td>
+<td>High</td>
+<td>Mutual auth, allow-listed calls, least privilege, monitoring</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Repudiation of a transaction</td>
+<td>R</td>
+<td>Medium</td>
+<td>High</td>
+<td>Tamper-evident audit; transaction signing</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Data disclosure (balances, PII)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>TLS, encryption at rest, scoped access, no sensitive data in
+logs</td>
+</tr>
+<tr>
+<td>8</td>
+<td>DoS on the portal</td>
+<td>D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>WAF/CDN, rate limits, resilient design</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Move money out of a victim's account
+(AND)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Gain access (OR): phish credentials + defeat MFA (AiTM) · steal a
+live session · SIM-swap-assisted reset</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>AND authorise a transfer (OR): add a mule payee then transfer ·
+raise the transfer limit · replay/forge a signed transaction</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>AND evade fraud detection (OR): small amounts · known-device
+spoofing · timing </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls.</strong> <em>Identity:</em>
+phishing-resistant MFA, device binding, re-auth for sensitive actions.
+<em>Transaction integrity:</em> server-side validation, transaction
+signing, new-payee confirmation and cooling-off, limit controls.
+<em>Fraud:</em> real-time analytics on transfers (feeds IR-11/IR-37).
+<em>Core:</em> mutual-auth, allow-listed, least-privilege conduit with
+monitoring. <em>Assurance:</em> tamper-evident audit for
+non-repudiation; encryption everywhere. Map to regulatory and
+PCI/PSD-style requirements (verify). </p>
+<p> <strong>Before:</strong> design MFA, transaction signing and
+the secure core conduit into the architecture; involve fraud and
+compliance in the model. <strong>During:</strong> re-model each new
+money-movement feature (new payment rail, open-banking API) and each
+auth change; verify fraud controls with test transfers.
+<strong>After:</strong> feed transfer and login anomalies to fraud/SOC
+monitoring; conduct periodic independent reviews as regulation requires,
+and re-model on core-system upgrades. </p>
+<p> Assumes the core banking system enforces its own controls
+(model it separately). Residual risk: social-engineering-driven fraud
+(authorised push payments) bypasses technical auth — combine with
+customer-facing warnings and behavioural fraud detection.
+Open-banking/third-party API access widens the boundary and needs its
+own model (SC-11/SC-13). </p>

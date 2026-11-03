@@ -1,0 +1,598 @@
+<h1 id="part-f--cloud-identity-and-ot-part">Part F — Cloud, Identity and
+OT </h1>
+<p><span class="pn">Hunts HH-27 to HH-30</span></p>
+<h2
+id="hh-27--cloud-identity-anomalies-impossible-travel-risky-sign-ins-pb">HH-27
+· Cloud Identity Anomalies (Impossible Travel, Risky Sign-ins)
+</h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Initial Access /
+Credential Access | T1078.004 · T1621 · T1556 | Cloud identity |
+Foundational | Weekly | HH-05, HH-28 | </p>
+<p> Find compromised cloud identities by hunting sign-in
+anomalies — impossible travel, sign-ins from anonymising infrastructure,
+token replay, and MFA anomalies — across your identity provider and SaaS
+estate. </p>
+<p> An attacker is using stolen cloud credentials or tokens, seen
+as sign-ins that are geographically impossible, come from
+VPN/Tor/hosting ASNs, replay a session token without fresh MFA, or show
+MFA method changes shortly after sign-in. </p>
+<p> <strong>T1078.004</strong> Cloud Accounts ·
+<strong>T1621</strong> MFA Request Generation · <strong>T1556</strong>
+Modify Authentication Process. The signal is the <em>anomaly against the
+user's normal cloud sign-in behaviour</em>. </p>
+<p> IdP sign-in logs (IP, ASN, geo, device, MFA result,
+token/session details), directory audit logs, and risky-sign-in
+detections; a per-user baseline. </p>
+<p> [Hypothesis: cloud identities are compromised]</p>
+<p>[Hunt impossible travel, anon-infra sign-ins, token replay, MFA
+changes]</p>
+<p>[Any anomalies?] [None: record assurance]</p>
+<p>[Enrich and confirm against travel/device baselines]</p>
+<p>[Suspicious sign-in remains?] [Benign travel/VPN: baseline
+it]</p>
+<p>[Pivot: what the session did (mail, files, config)]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-12 · detection + Conditional Access] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather sign-ins with IP/ASN/geo/device/MFA and token details for the
+window</td>
+<td>IdP logs</td>
+<td>Sign-in set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag impossible travel, anonymising ASNs, token reuse without MFA,
+and MFA-method additions after sign-in</td>
+<td>Baseline/intel</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude genuine travel, corporate VPN egress, and known devices</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Review what each suspicious session did: mailbox rules, file access,
+admin actions</td>
+<td>Audit logs</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm with the user where possible. Raise IR-12 if malicious</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection feeding Conditional Access risk policies</td>
+<td>Detection eng.</td>
+<td>Rule/policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>signin_logs
+| summarize locs=make_set(geo), asns=make_set(asn), t0=min(time), t1=max(time),
+            mfa_bypass=countif(mfa_result==&quot;skipped_token&quot;) by user, bin(time,1h)
+| extend impossible = geo_distance(locs) / hours(t1-t0) &gt; 900   // km/h implausible
+| where impossible or asns has_any (anonymizing_asns) or mfa_bypass &gt; 0
+| project user, locs, asns, mfa_bypass</code></pre>
+<p></p>
+<p> Pivot to the session's actions (mailbox rules/consent →
+HH-28; data access → IR-24), the credential source (phishing IR-10,
+stealer IR-04), and other accounts from the same infrastructure. </p>
+<p> Real travel, corporate/consumer VPNs, mobile carrier IP
+shifts, and legitimate new devices. Confirm with the user; maintain
+baselines; treat anonymising-ASN plus token replay as high-confidence.
+</p>
+<p> <strong>Outputs:</strong> risky-sign-in findings,
+verdicts. <strong>Detection:</strong> risk-based rule feeding
+Conditional Access (block/step-up on anomalies). <strong>Gap:</strong>
+SaaS apps not federated/logged centrally. </p>
+<p> <strong>Situation.</strong> Weekly cloud-identity hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Score sign-ins for anomalies</td>
+<td>8 candidates</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>5 genuine travel/VPN</td>
+<td>3 remain</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>One token replayed from a hosting ASN with no MFA</td>
+<td>Compromise (AiTM)</td>
+</tr>
+<tr>
+<td>+65 min</td>
+<td>IR-12 raised; Conditional Access tightened</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A token-replay account takeover found and
+fed into Conditional Access. </p>
+<h2 id="hh-28--oauth-consent-and-mailbox-rule-abuse-pb">HH-28 · OAuth
+Consent and Mailbox-Rule Abuse </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Persistence /
+Collection | T1528 · T1114.003 · T1098.003 | Cloud identity · Email |
+Intermediate | Weekly | HH-27, IR-14 | </p>
+<p> Find attacker persistence and collection in cloud email —
+malicious OAuth app grants and hidden inbox/forwarding rules — that
+survive password resets and quietly steal mail. </p>
+<p> An attacker has established cloud persistence by obtaining
+OAuth consent for an app with mail/file scopes, or by creating inbox
+rules that forward, delete or hide messages, which continue even after a
+password change. </p>
+<p> <strong>T1528</strong> Steal Application Access Token ·
+<strong>T1114.003</strong> Email Forwarding Rule ·
+<strong>T1098.003</strong> Additional Cloud Roles. Consent and rules
+persist independently of the password, so they must be hunted directly.
+</p>
+<p> Directory audit logs (consent grants, app registrations),
+mailbox audit (rule creation, forwarding), and service-principal
+sign-in/API activity; a baseline of approved apps. </p>
+<p> [Hypothesis: OAuth/mailbox-rule persistence]</p>
+<p>[Hunt new consents (mail/file scopes) + new forwarding/hiding
+rules]</p>
+<p>[Any candidates?] [None: record assurance]</p>
+<p>[Filter approved apps and legitimate user rules]</p>
+<p>[Suspicious grant/rule remains?] [Benign: baseline it]</p>
+<p>[Pivot: publisher, scopes, API activity, rule target]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-14/IR-12 · detection + restrict consent] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather OAuth consent grants and app registrations, and
+inbox-rule/forwarding creation events</td>
+<td>Audit logs</td>
+<td>Candidate set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag apps from unverified publishers with
+mail/file/<code>offline_access</code> scopes, and rules that forward
+externally, delete, or move to hidden folders</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Review the app's API activity (mail read/exported) and the rule's
+effect; identify affected users</td>
+<td>Audit/Graph</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-14 (app) / IR-12 (account)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for risky consents and suspicious rules; restrict user
+consent</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>union
+ (audit_logs | where operation==&quot;Consent to application&quot; and (scopes has_any (&quot;Mail.Read&quot;,&quot;Mail.ReadWrite&quot;,&quot;Files.Read.All&quot;,&quot;offline_access&quot;)) and publisher_verified==false),
+ (mailbox_audit | where operation in (&quot;New-InboxRule&quot;,&quot;Set-InboxRule&quot;,&quot;Set-Mailbox&quot;) 
+                 and (params has_any (&quot;ForwardTo&quot;,&quot;RedirectTo&quot;,&quot;DeleteMessage&quot;) or params has &quot;RSS Feeds&quot;))
+| project time, user, kind=operation, detail=coalesce(app_name, rule_params)</code></pre>
+<p></p>
+<p> Pivot to the app's data access (IR-14/IR-24), the account
+that consented (compromised? HH-27/IR-12), and other users who consented
+to the same app or received similar rules. </p>
+<p> Approved business apps and legitimate user forwarding
+rules. Maintain an approved-app list and baseline normal rule use;
+unverified-publisher mail-scope apps and external-forwarding/hiding
+rules are the leads. </p>
+<p> <strong>Outputs:</strong> consent/rule findings,
+verdicts. <strong>Detection:</strong> alerts on risky consents and
+suspicious inbox rules; restrict user consent to verified publishers.
+<strong>Gap:</strong> tenants without mailbox-audit or consent logging
+enabled. </p>
+<p> <strong>Situation.</strong> Weekly consent/rule hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt new consents + forwarding/hiding rules</td>
+<td>18 candidates</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>15 were approved apps / benign rules</td>
+<td>3 remain</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>An unverified app with <code>Mail.Read</code> consented by 5 users;
+one inbox rule deletes "IT" mail</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>IR-14 raised; app revoked; consent restricted</td>
+<td>Detections added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> OAuth and mailbox-rule persistence found
+and removed, with consent locked down. </p>
+<h2 id="hh-29--cloud-control-plane-abuse-and-key-misuse-pb">HH-29 ·
+Cloud Control-Plane Abuse and Key Misuse </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Multiple (cloud) |
+T1078.004 · T1580 · T1098 · T1496 | Cloud control plane | Intermediate |
+Weekly | HH-27, IR-28, IR-29 | </p>
+<p> Detect abuse of cloud API credentials and the control plane —
+reconnaissance, new identities/keys, permission changes, and resource
+abuse (such as crypto-mining) — using cloud audit logs. </p>
+<p> An attacker with a leaked key or compromised cloud identity
+is operating in the control plane: enumerating resources, creating new
+users/keys/roles, changing permissions, or spinning up costly resources.
+This appears as anomalous API calls by source, identity or region.
+</p>
+<p> <strong>T1078.004</strong> Cloud Accounts ·
+<strong>T1580</strong> Cloud Infrastructure Discovery ·
+<strong>T1098</strong> Account Manipulation · <strong>T1496</strong>
+Resource Hijacking. </p>
+<p> Cloud audit logs (CloudTrail / Azure Activity + Entra audit
+/ GCP Audit Logs) with identity, source IP, region and API action;
+billing/usage data; a baseline of normal API behaviour per identity.
+</p>
+<p> [Hypothesis: cloud control-plane abuse]</p>
+<p>[Hunt anomalous API activity: recon, IAM changes, resource creation,
+new regions]</p>
+<p>[Any anomalies?] [None: record assurance]</p>
+<p>[Filter automation/IaC and known admin activity]</p>
+<p>[Suspicious API activity remains?] [Benign automation: baseline
+it]</p>
+<p>[Pivot: identity, source, IAM changes, resources, cost]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-28/IR-29 · detection + guardrails] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather control-plane API calls with identity, source IP, region and
+action for the window</td>
+<td>Cloud audit</td>
+<td>API activity</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag discovery bursts (<code>List*</code>/<code>Describe*</code>),
+IAM changes
+(<code>CreateUser</code>/<code>CreateAccessKey</code>/<code>AttachPolicy</code>),
+resource creation in unusual regions, and calls from new IPs/ASNs</td>
+<td>Baseline</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude IaC pipelines and known admin automation</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Review the identity, source, IAM changes made, resources created,
+and cost impact</td>
+<td>Cloud/billing</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-28 (key) / IR-29 (takeover)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for control-plane anomalies; apply guardrails (SCP/Policy)
+and least privilege</td>
+<td>Detection eng.</td>
+<td>Rule + guardrail</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>cloud_audit
+| where action has_any (&quot;CreateUser&quot;,&quot;CreateAccessKey&quot;,&quot;AttachUserPolicy&quot;,&quot;PutUserPolicy&quot;,&quot;CreateRole&quot;,
+                        &quot;RunInstances&quot;,&quot;CreateFunction&quot;) 
+     or (action startswith &quot;List&quot; or action startswith &quot;Describe&quot;)
+| summarize actions=make_set(action), regions=make_set(region), src=make_set(source_ip) by identity, bin(time,1h)
+| where src has_any (untrusted_asns) or array_length(regions)&gt;3 or actions has_any (iam_write_actions)
+| where identity !in (known_automation)</code></pre>
+<p></p>
+<p> Pivot to the credential source (leaked key IR-28,
+compromised identity IR-29/HH-27), the persistence created (new
+keys/roles), resources spun up (cost/mining), and any data accessed
+(IR-24). </p>
+<p> Infrastructure-as-code deployments, autoscaling, and
+admin automation generate many control-plane calls. Baseline these
+identities; anomalies are unusual source, region, or IAM-write bursts by
+non-automation identities. </p>
+<p> <strong>Outputs:</strong> control-plane abuse findings,
+verdicts. <strong>Detection:</strong> anomaly rules for IAM changes and
+discovery bursts; guardrails and least privilege. <strong>Gap:</strong>
+accounts without control-plane logging enabled. </p>
+<p> <strong>Situation.</strong> Weekly cloud control-plane
+hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt anomalous API activity</td>
+<td>10 candidates</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>8 were IaC/automation</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+55 min</td>
+<td>One key ran <code>ListBuckets</code> then
+<code>CreateAccessKey</code> from a hosting IP</td>
+<td>Malicious (leaked key)</td>
+</tr>
+<tr>
+<td>+80 min</td>
+<td>IR-28 raised; key disabled; guardrails applied</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Control-plane abuse from a leaked key
+caught early, before resource or data damage. </p>
+<h2 id="hh-30--otics-anomaly-hunt-passive-pb">HH-30 · OT/ICS Anomaly
+Hunt (Passive) </h2>
+<p> | ATT&amp;CK tactic (ICS) | Techniques | Data domain |
+Difficulty | Frequency | Related | |---|---|---|---|---|---| | Discovery
+/ Lateral / Impair | T0842 · T0846 · T0855 · T0856 | OT (passive) |
+Advanced | Quarterly | HH-05, HH-18, IR-47 | </p>
+<p> Hunt for intrusion indicators in the OT/plant network using
+<strong>passive</strong> data only — never active scanning — surfacing
+new devices, unexpected engineering activity, and traffic that should
+not exist, while keeping the process safe. </p>
+<p> Passive only. This hunt never sends packets to control devices
+and never runs active scans, which can disrupt or crash fragile OT
+equipment. All analysis uses passively captured network data and
+existing logs, and any confirmed finding is handed to the OT operations
+lead (IR-47), who authorises every response action. </p>
+<p> An attacker who reached the OT network is enumerating or
+interacting with control systems, seen passively as a new/unknown
+device, engineering-protocol commands from an unexpected source, Level
+2/3 systems talking to the internet, or IT-to-OT traffic that should not
+cross the boundary. </p>
+<p> <strong>T0842</strong> Network Sniffing ·
+<strong>T0846</strong> Remote System Discovery · <strong>T0855</strong>
+Unauthorized Command Message · <strong>T0856</strong> Spoof Reporting
+Message (ATT&amp;CK for ICS). </p>
+<p> Passive OT network monitoring (span/tap) and the OT asset
+inventory; engineering-workstation, HMI and historian logs; IT/OT
+boundary firewall logs. No active scanning of any kind. </p>
+<p> [Hypothesis: intrusion indicators in the OT
+network]</p>
+<p>[Engage OT ops · review passive data only]</p>
+<p>[Hunt: new devices, unexpected eng. commands, OT→internet,
+IT→OT]</p>
+<p>[Any anomalies?] [None: record assurance + note visibility
+gaps]</p>
+<p>[Validate against known maintenance/engineering activity]</p>
+<p>[Unexplained anomaly remains?] [Benign maintenance: baseline
+it]</p>
+<p>[Hand to IR-47 (OT ops leads response) · improve OT monitoring]
+</p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Scope</span></td>
+<td>Engage the OT operations lead and agree the passive-only approach
+and scope</td>
+<td>OT team</td>
+<td>Scope + approval</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>From passive monitoring, list devices, protocols and flows; compare
+against the OT asset inventory</td>
+<td>Passive OT data</td>
+<td>Asset/flow view</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Hunt: unknown devices, engineering-protocol writes from unexpected
+sources, Level 2/3 systems reaching the internet, and IT-to-OT flows
+that violate the boundary</td>
+<td>Passive data</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Validate anomalies against known maintenance and engineering
+activity with the OT team</td>
+<td>OT team</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>For unexplained anomalies, hand to IR-47 — OT operations leads any
+response</td>
+<td>OT/IR</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Improve passive OT detections and boundary monitoring for what was
+found or missed</td>
+<td>OT/SOC</td>
+<td>Rule + gap list</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>// passive OT flow analysis (no active probing)
+ot_passive_flows
+| where dst_zone==&quot;internet&quot; and src_level in (&quot;L2&quot;,&quot;L3&quot;)            // OT reaching the internet
+   or (protocol in (&quot;modbus&quot;,&quot;dnp3&quot;,&quot;s7&quot;,&quot;ethernet-ip&quot;) and command_type==&quot;write&quot; and src not in (engineering_stations))
+   or (src_zone==&quot;IT&quot; and dst_zone==&quot;OT&quot; and not allowed_conduit)     // boundary violation
+   or (device_id !in (ot_asset_inventory))                            // unknown device
+| project time, src, dst, protocol, command_type, note</code></pre>
+<p></p>
+<p> Pivot (still passively) to how any unauthorised source
+reached OT (IT/OT boundary — HH-05/IR-21), the engineering workstation's
+activity, and whether the boundary was crossed from IT. All active
+response is OT-led (IR-47). </p>
+<p> Legitimate maintenance, vendor engineering sessions, and
+commissioning activity produce unusual-looking OT traffic. Validate
+every anomaly with the OT team against planned work before treating it
+as malicious. </p>
+<p> <strong>Outputs:</strong> OT anomaly findings, verdicts,
+and a visibility-gap list. <strong>Detection:</strong> improved passive
+OT monitoring rules (new-device, unexpected-command, OT-to-internet,
+boundary-violation). <strong>Gap:</strong> OT segments without passive
+monitoring (a priority to close). </p>
+<p> <strong>Situation.</strong> Quarterly passive OT hunt with
+the OT operations team.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>OT ops engaged; passive data reviewed</td>
+<td>Scope agreed</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>An unknown device appears on the OT LAN; the EWS reached an external
+IP</td>
+<td>2 anomalies</td>
+</tr>
+<tr>
+<td>+90 min</td>
+<td>The device was unplanned; the EWS activity was out-of-hours</td>
+<td>Suspicious</td>
+</tr>
+<tr>
+<td>+2 h</td>
+<td>Handed to IR-47 (OT ops leads); passive monitoring expanded</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> OT-network anomalies surfaced safely
+without touching the process, handed to OT-led response, and passive
+visibility improved. </p>

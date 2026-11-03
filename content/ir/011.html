@@ -1,0 +1,639 @@
+<h2 id="ir-25--web-application--web-shell-compromise-pb">IR-25 · Web
+Application / Web Shell Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Application | SEV-2 | T1190 ·
+T1505.003 · T1059 · T1136 | APP + IR | IR-21, IR-24, IR-26 | </p>
+<p> Remove the attacker's access to the web server (web shell,
+backdoor account), fix the vulnerability that let them in, and determine
+whether they reached the database or moved deeper. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WAF / EDR</td>
+<td>A web server process spawning a shell
+(<code>w3wp</code>/<code>php-fpm</code> →
+<code>cmd</code>/<code>bash</code>); a web shell accessed</td>
+<td>High</td>
+</tr>
+<tr>
+<td>File integrity monitoring</td>
+<td>New or modified files in the web root (<code>.aspx</code>,
+<code>.php</code>, <code>.jsp</code>)</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Logs</td>
+<td>POST requests to an unusual file, followed by command-like
+parameters</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web server, WAF and application logs; the web root file listing</td>
+<td>Web shell and backdoors removed; vulnerability fixed</td>
+</tr>
+<tr>
+<td>Source code / deployment pipeline access</td>
+<td>Confirmation of database/backend access</td>
+</tr>
+<tr>
+<td>Database audit logs</td>
+<td>Rotated secrets; hardened app and WAF</td>
+</tr>
+</tbody>
+</table>
+<p> [Web shell / web-server-spawns-shell alert]</p>
+<p>[Locate the web shell and any backdoor accounts]</p>
+<p>[Isolate or take the server out of the pool · preserve the web root
+and logs]</p>
+<p>[Identify the vulnerability used (upload, injection, deserialization,
+CVE)]</p>
+<p>[Did the attacker reach the database or other systems?]
+[Contained to the web tier: eradicate]</p>
+<p>[Scope backend access (IR-24 for data) · rotate DB and app
+secrets]</p>
+<p>[Fix the vulnerability · rebuild the server · add WAF rule ·
+close] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Confirm the web shell: file location, contents, first access time.
+Note the process and account it runs as</td>
+<td>APP / SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Take the server out of the load-balancer pool or isolate it.
+Preserve the web root and all logs before changes</td>
+<td>IR</td>
+<td>Preservation record</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review access logs for the initial exploit: file-upload abuse,
+injection, deserialization, or a known CVE</td>
+<td>APP</td>
+<td>Vulnerability finding</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Enumerate all attacker artefacts: additional shells, new accounts,
+scheduled tasks, modified pages</td>
+<td>FOR</td>
+<td>Artefact list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Check database and backend access: queries run, data read, and
+connections to other systems</td>
+<td>APP / SOC2</td>
+<td>Backend scope</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Fix the vulnerability (patch, code fix, disable the upload path).
+Rebuild the server from a clean image</td>
+<td>APP / IT</td>
+<td>Fix + rebuild</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rotate database credentials, application secrets and API keys the
+server held</td>
+<td>APP / IAM</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Add a WAF rule for the exploit, file-integrity monitoring on the web
+root, and a check in the deployment pipeline</td>
+<td>APP / SOC2</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the database was accessed → <strong>IR-24</strong> and
+LEG/PRV.</li>
+<li>IF the same code runs on other servers → check and patch all of
+them, and hunt for shells across the fleet.</li>
+<li>IF the vulnerability is a public CVE under active exploitation →
+treat as SEV-1 and prioritise patching everywhere (link to Vulnerability
+Management). </li>
+</ul>
+<p> <strong>Preserve:</strong> the web shell file, web/WAF/app
+logs, the server image, and database audit logs.<br />
+<strong>IOCs / IOAs:</strong> a web-server process spawning a command
+interpreter; a new small script file in the web root; POSTs to that file
+with encoded commands; outbound connections from the web server. </p>
+<p> TO: Application owner &amp; DevOps · FROM: IR lead<br />
+A web shell was found on [server] in [path], first accessed [time], via
+[vulnerability]. The server is out of the pool. Please prepare a clean
+redeploy and a code fix for [vulnerability]. We are rotating the
+database and app secrets now; expect them to change by [time]. </p>
+<p> <strong>Situation.</strong> EDR alerts that
+<code>w3wp.exe</code> spawned <code>cmd.exe</code> on a public web
+server.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13:15</td>
+<td>An <code>.aspx</code> web shell found in the upload folder</td>
+<td>Server removed from the pool, web root preserved (steps 1–2)</td>
+</tr>
+<tr>
+<td>14:00</td>
+<td>Root cause: an unrestricted file-upload feature</td>
+<td>Vulnerability identified (step 3)</td>
+</tr>
+<tr>
+<td>15:00</td>
+<td>The shell had queried the customer database</td>
+<td>IR-24 opened; DB credentials rotated (steps 5, 7)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Server rebuilt, upload validation fixed, WAF rule added</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Web shell and backdoors removed, the vulnerability fixed, secrets
+rotated, and backend access scoped.</li>
+<li><strong>Metrics:</strong> time from exploit to detection, whether
+the database was reached, and other servers affected. </li>
+</ul>
+<h2 id="ir-26--database-breach--mass-data-access-pb">IR-26 · Database
+Breach / Mass Data Access </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Data | SEV-1 | T1213 · T1005 · T1078 ·
+T1041 | IC + APP + SOC2 | IR-24, IR-25, IR-39 | </p>
+<p> Stop the unauthorised access to the data store, determine
+precisely which records were read or copied, and preserve the
+query-level evidence needed to scope the breach accurately. </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database activity monitoring</td>
+<td>Bulk <code>SELECT *</code> or full-table exports; access from an
+unusual host or account</td>
+<td>High</td>
+</tr>
+<tr>
+<td>DLP / NDR</td>
+<td>Large query results leaving the database tier</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Application logs</td>
+<td>An API returning far more records than normal; enumeration of record
+IDs</td>
+<td>Medium–High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database audit logs (queries, volumes, source); the data model</td>
+<td>The account/path closed; the exact records accessed</td>
+</tr>
+<tr>
+<td>The account and application that accessed the data</td>
+<td>Rotated credentials; a defensible breach scope</td>
+</tr>
+<tr>
+<td>Data classification for the affected tables</td>
+<td>Notification decision (IR-39); hardened access</td>
+</tr>
+</tbody>
+</table>
+<p> [Bulk / anomalous database access alert]</p>
+<p>[Identify the account, source host and queries run]</p>
+<p>[Revoke the account's access · block the source · isolate the app
+host if compromised]</p>
+<p>[Reconstruct exactly which tables/records were read from query
+logs]</p>
+<p>[Does it include regulated or sensitive data?] [Non-sensitive:
+eradicate and close]</p>
+<p>[Engage LEG/PRV · quantify affected records · preserve
+evidence]</p>
+<p>[Fix the access path (compromised app, creds, or injection)]</p>
+<p>[Rotate credentials · least-privilege · notification (IR-39) ·
+close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the account, source host, application and the queries that
+triggered the alert</td>
+<td>APP / SOC2</td>
+<td>T-02</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Revoke or restrict the account, block the source host, and isolate
+the application server if it is the entry point</td>
+<td>IAM / NET</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Reconstruct the accessed data from database audit logs: which
+tables, which rows, how many, over what period</td>
+<td>APP</td>
+<td>Access reconstruction</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Classify the data: personal, payment, health, credentials, or trade
+secrets</td>
+<td>Data owner</td>
+<td>Classification</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Engage LEG/PRV and preserve the query logs and evidence under chain
+of custody</td>
+<td>LEG / FOR</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine the access path: compromised app (IR-25), stolen
+credentials (IR-04/IR-16), injection, or misconfigured exposure</td>
+<td>SOC2</td>
+<td>Root cause</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Fix the path, rotate database credentials and app secrets, and apply
+least-privilege and row limits</td>
+<td>APP / IAM</td>
+<td>Fix log</td>
+</tr>
+<tr>
+<td>8</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enable database activity monitoring and query-rate limits. Decide
+notifications with PRV (IR-39)</td>
+<td>APP / PRV</td>
+<td>Hardening + decision</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF credentials or password hashes were in the accessed tables →
+force resets for those users (IR-15/IR-10 logic).</li>
+<li>IF access was via a public misconfiguration (an exposed database) →
+treat as SEV-1 and check how long it was exposed.</li>
+<li>IF you cannot reconstruct exactly what was accessed → LEG may
+require you to assume the worst case for notification. </li>
+</ul>
+<p> <strong>Preserve:</strong> database audit/query logs,
+connection logs, the application logs, and the source host image.<br />
+<strong>IOCs / IOAs:</strong> <code>SELECT *</code> on large tables;
+access outside business hours; a service account querying tables it
+never normally touches; sequential ID enumeration through the API.
+</p>
+<p> TO: Legal &amp; Privacy · FROM: IC · TLP:RED<br />
+Unauthorised bulk access to [database] occurred between [dates] via
+[path]. Tables accessed: [list]. Estimated records: [number], including
+[data categories]. Access is now blocked and evidence preserved. We need
+a notification assessment. Next update: [time]. </p>
+<p> <strong>Situation.</strong> Database activity monitoring
+flags a service account exporting the full <code>customers</code> table
+at 03:00.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>03:10</td>
+<td>The export ran from the web-app server, not the batch host</td>
+<td>Account restricted, web-app host isolated (steps 1–2)</td>
+</tr>
+<tr>
+<td>08:00</td>
+<td>Query logs show <code>customers</code> and
+<code>payment_tokens</code> fully read</td>
+<td>Data classified as PII + payment (steps 3–4)</td>
+</tr>
+<tr>
+<td>09:00</td>
+<td>Root cause: SQL injection in a reporting endpoint (IR-25)</td>
+<td>LEG/PRV engaged; evidence preserved (step 5)</td>
+</tr>
+<tr>
+<td>D+2</td>
+<td>Endpoint fixed, DB credentials rotated, DAM enabled</td>
+<td>Notification proceeding (IR-39)</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Access closed, the accessed records defensibly quantified, evidence
+preserved, and the path fixed.</li>
+<li><strong>Metrics:</strong> records accessed, time exposed, time to
+contain, and notification timeliness. </li>
+</ul>
+<h2 id="ir-27--rogue-device--unauthorised-network-access-pb">IR-27 ·
+Rogue Device / Unauthorised Network Access </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Network / Access | SEV-3 | T1200 ·
+T1557 · T1046 · T1602 | NET + SOC2 | IR-22, IR-41, IR-48 | </p>
+<p> Locate and remove an unknown or unauthorised device on the
+network, determine whether it was malicious (a sniffer, a rogue access
+point, an attacker's implant) or merely unmanaged, and close the access
+method it used. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NAC / switch logs</td>
+<td>An unknown MAC/device on a port; a device failing 802.1X but still
+connected</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>NDR</td>
+<td>ARP spoofing / poisoning; a rogue DHCP server; unexpected internal
+scanning</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Wireless IDS</td>
+<td>A rogue or "evil-twin" access point broadcasting a corporate
+SSID</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Switch/NAC logs (port, MAC, VLAN); a network map</td>
+<td>The device located physically and logically</td>
+</tr>
+<tr>
+<td>Wireless survey tools for rogue APs</td>
+<td>The device removed; the port/access disabled</td>
+</tr>
+<tr>
+<td>Physical access to the location</td>
+<td>The access method closed; NAC enforced</td>
+</tr>
+</tbody>
+</table>
+<p> [Unknown device / ARP spoof / rogue AP detected]</p>
+<p>[Identify the device: MAC, switch port, VLAN, location]</p>
+<p>[Disable the switch port or quarantine via NAC]</p>
+<p>[Is it malicious (sniffer, rogue AP, implant) vs. unmanaged staff
+device?] [Unmanaged known device: onboard or remove per
+policy]</p>
+<p>[Physically locate and seize the device (preserve as
+evidence)]</p>
+<p>[Did it capture traffic or credentials?] [No capture: close
+after removal]</p>
+<p>[Rotate exposed credentials · run IR-22 if movement
+occurred]</p>
+<p>[Enforce NAC / 802.1X · port security · close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify the device: MAC address, vendor OUI, switch and port, VLAN,
+and the physical location of that port</td>
+<td>NET</td>
+<td>Device record</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable the switch port or move the device to a quarantine VLAN via
+NAC</td>
+<td>NET</td>
+<td>Port change</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Assess intent: is it a sniffer, a rogue AP, an implant (e.g. a small
+single-board computer), or an employee's unmanaged laptop?</td>
+<td>SOC2 / NET</td>
+<td>Assessment</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If malicious, physically locate and seize it with
+facilities/security, preserving it as evidence</td>
+<td>IR / physical security</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine what it did: traffic capture, ARP poisoning, credential
+relay, or scanning</td>
+<td>SOC2</td>
+<td>Activity finding</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>If it captured or relayed credentials, rotate them. If it enabled
+movement, run IR-22</td>
+<td>IAM / IR</td>
+<td>Remediation</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Enforce 802.1X/NAC and port security (limit MACs per port, disable
+unused ports). Add rogue-AP monitoring</td>
+<td>NET</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the device is an evil-twin AP capturing credentials → treat
+associated accounts as exposed and reset them.</li>
+<li>IF it is in a secure or OT area → <strong>raise severity</strong>,
+involve OT/physical security (IR-48), and treat it as targeted.</li>
+<li>IF it is simply an employee's personal device on the wrong network →
+handle via policy, not as a security incident, but still close the
+access gap. </li>
+</ul>
+<p> <strong>Preserve:</strong> the physical device (bagged,
+photographed), switch/NAC logs, NDR captures of its traffic, and
+wireless survey results.<br />
+<strong>IOCs / IOAs:</strong> an unknown OUI on a wall port; gratuitous
+ARP replies (poisoning); a second DHCP server offering leases; a
+duplicate corporate SSID from an unknown BSSID. </p>
+<p> TO: Facilities &amp; Physical Security · FROM: SOC<br />
+We have detected an unauthorised device connected at [building/floor],
+network port [ID]. We have disabled the port. Please help us physically
+locate the device at that location and secure it without powering it off
+if possible. Contact [SOC] before disconnecting it. </p>
+<p> <strong>Situation.</strong> NDR detects ARP poisoning on a
+floor VLAN; a device is intercepting traffic between users and the
+gateway.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:20</td>
+<td>The device MAC is traced to port GE1/0/14 in the 3rd-floor comms
+cabinet</td>
+<td>Port disabled (steps 1–2)</td>
+</tr>
+<tr>
+<td>10:40</td>
+<td>It is a small unauthorised single-board computer wired into the
+cabinet</td>
+<td>Seized with security, bagged as evidence (steps 3–4)</td>
+</tr>
+<tr>
+<td>11:30</td>
+<td>It had captured some cleartext internal HTTP traffic</td>
+<td>Affected app credentials rotated (step 6)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>802.1X enforced on access ports; unused ports disabled</td>
+<td>Closed at SEV-3</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>The device is removed and preserved, its activity scoped, exposed
+credentials rotated, and NAC enforced.</li>
+<li><strong>Metrics:</strong> time from detection to physical removal,
+whether credentials were captured, and access ports now protected by
+NAC. </li>
+</ul>

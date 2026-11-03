@@ -1,0 +1,700 @@
+<h2 id="sc-43--building-management-system-bms-pb">SC-43 · Building
+Management System (BMS) </h2>
+<p> <strong>SmartTower</strong> is a building management system
+controlling HVAC, lighting, elevators, access control and
+fire/life-safety across a commercial building, often on a converged
+network with IT. <strong>What's at stake:</strong> occupant comfort and
+safety (HVAC, elevators, fire systems), energy, and the fact that BMS
+devices are frequently internet-exposed and weakly secured — a common,
+easy entry point that can also bridge into the corporate network.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT (buildings) |
+BMS controllers + supervisory + IT convergence | STRIDE +
+consequence-driven | HVAC/elevator/access/fire control | SC-41, SC-27,
+SC-47 | </p>
+<p> Life-safety leads where fire, elevators and access control are
+involved. Worst cases: disabled life-safety systems, unsafe
+elevator/HVAC operation, or physical access bypass. BMS is often the
+<em>soft</em> OT — internet-exposed, default-credentialed — so it's both
+a safety concern and a bridgehead into IT. Never let security actions
+disable life-safety functions. </p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="o43" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="120" height="162" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Internet
+/ vendor</text>
+<rect x="138" y="24" width="120" height="162" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="198" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IT
+/ DMZ</text>
+<rect x="268" y="24" width="150" height="162" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="343" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">BMS
+supervisory</text>
+<rect x="428" y="24" width="150" height="162" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="503" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">BMS
+controllers</text>
+<rect x="588" y="24" width="114" height="162" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="645" y="37" text-anchor="middle" font-weight="700" fill="#274a67">Field
+devices</text>
+<rect x="16" y="90" width="104" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="68" y="107" text-anchor="middle">Remote/vendor
+access</text>
+<rect x="146" y="90" width="104" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="198" y="107" text-anchor="middle" fill="#7a3d00">Segmented
+gateway</text>
+<circle cx="318" cy="80" r="17" fill="#fff" stroke="#1565a8"/><text x="318" y="83" text-anchor="middle" font-size="6">BMS
+HMI</text>
+<rect x="440" y="66" width="120" height="20" rx="3" fill="#fff" stroke="#1f7a45"/><text x="500" y="80" text-anchor="middle" font-size="6.5">HVAC/lighting
+ctrl</text>
+<rect x="440" y="96" width="120" height="20" rx="3" fill="#fff" stroke="#1f7a45"/><text x="500" y="110" text-anchor="middle" font-size="6.5">Elevator/access
+ctrl</text>
+<rect x="440" y="140" width="120" height="20" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="500" y="154" text-anchor="middle" font-size="6.5" fill="#7a3d00">Fire/life-safety</text>
+<rect x="596" y="90" width="98" height="26" rx="3" fill="#fff" stroke="#34597a"/><text x="645" y="107" text-anchor="middle" font-size="6.5">Sensors/actuators</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o43)">
+<line x1="120" y1="103" x2="144" y2="103"/><line x1="250" y1="103" x2="300" y2="86"/><line x1="335" y1="80" x2="438" y2="76"/><line x1="560" y1="90" x2="594" y2="98"/></g>
+<text x="360" y="191" text-anchor="middle" font-size="6.8" fill="#992d2d">BMS
+is often internet-exposed with default creds — segment it, remove
+exposure, isolate life-safety.</text> </svg></p>
+<div class="cap">Figure SC-43: BMS — HVAC, elevators, access and fire control; often the soft, exposed OT and a bridge into IT.</div>
+<p> The priorities are to <strong>remove internet exposure and
+default credentials</strong> (BMS's chronic weaknesses) and to
+<strong>segment the BMS from corporate IT</strong> so it isn't a bridge
+in either direction. <strong>Life-safety systems (fire) are
+isolated</strong> and must keep functioning independently. Vendor remote
+access (common for BMS maintenance) is brokered, MFA'd and monitored,
+not a permanent open door. Access-control and elevator systems are
+treated as safety/physical-security critical. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from
+"life-safety disabled / unsafe operation / physical-access bypass / IT
+bridge". Engage facilities and safety.</li>
+<li><span class="ph p2">Model</span> Draw IT convergence, BMS
+supervisory/controllers and life-safety; mark exposure points and the
+IT/BMS boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with consequence lens;
+focus on internet exposure, default creds, IT↔︎BMS bridging, life-safety
+and access control.</li>
+<li><span class="ph p4">Rate</span> Life-safety impact and IT-bridge
+risk rate high.</li>
+<li><span class="ph p5">Mitigate</span> Remove exposure, change
+defaults, segment from IT, isolate life-safety, broker vendor access,
+passive monitoring.</li>
+<li><span class="ph p6">Validate</span> Facilities/safety sign off;
+verify no internet exposure and life-safety isolation; response via
+IR-47. </li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Internet-exposed BMS with default creds</td>
+<td>S/E</td>
+<td>High</td>
+<td>High</td>
+<td>Remove exposure; change defaults; brokered access only</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Life-safety (fire) system disabled/tampered</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>Isolate life-safety; independent operation; never override</td>
+</tr>
+<tr>
+<td>3</td>
+<td>BMS ↔︎ corporate-IT bridging (either direction)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment BMS from IT; controlled gateway</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Physical-access/elevator control abuse</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Protect access-control/elevator systems; monitor; role
+separation</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Vendor remote-access abuse</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Broker, MFA, time-limit, monitor vendor access</td>
+</tr>
+<tr>
+<td>6</td>
+<td>HVAC manipulation (comfort/energy/equipment)</td>
+<td>T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Bounds/alarms; monitoring</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Insecure building protocols (BACnet, etc.)</td>
+<td>S/T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Segmentation; passive monitoring</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Exposure:</em> get
+BMS off the internet, remove default credentials, broker vendor access —
+this closes the most common real BMS attacks. <em>Segmentation:</em>
+isolate BMS from corporate IT (both directions). <em>Life-safety:</em>
+isolated, independent fire systems never overridden. <em>Physical
+security:</em> protect access-control/elevator systems.
+<em>Monitoring:</em> passive. Response via IR-47. Map to NIST 800-82 and
+building-automation guidance. </p>
+<p> <strong>Before:</strong> design BMS segmentation,
+no-internet-exposure, credential management and life-safety isolation.
+<strong>During:</strong> re-model each new integration or vendor
+connection; verify exposure and defaults. <strong>After:</strong>
+monitor BMS and vendor access; periodically scan (externally) to confirm
+no internet exposure; re-model on building-system changes. </p>
+<p> BMS is frequently the easiest OT to breach
+(internet-exposed, default creds) and can bridge to IT — the
+highest-value actions are removing exposure and segmenting it. Residual
+risk: life-safety systems must operate independently of anything cyber
+can disable; vendor access is a persistent soft spot — broker and
+monitor it. </p>
+<h2 id="sc-44--smart-grid--advanced-metering-ami-pb">SC-44 · Smart Grid
+/ Advanced Metering (AMI) </h2>
+<p> <strong>MeterNet</strong> is a utility's advanced metering
+infrastructure: millions of smart meters communicate over a
+mesh/cellular network through data concentrators to a head-end system,
+enabling remote reads, billing and remote disconnect. <strong>What's at
+stake:</strong> the <em>scale</em> (millions of endpoints), the ability
+to remotely disconnect power (a mass-outage risk if abused), consumer
+privacy from fine-grained usage data, and meters as a huge, physically
+accessible attack surface. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT (smart grid) |
+Meters → concentrators → head-end + remote disconnect | STRIDE + LINDDUN
++ consequence-driven | Disconnect capability, usage data | SC-39, SC-47,
+SC-11 | </p>
+<p> The consequence that dominates is <strong>mass remote
+disconnect</strong> — abused at scale, it is an outage weapon — so the
+disconnect command path is the crown jewel to protect. Consumer privacy
+(fine-grained usage reveals behaviour) makes LINDDUN essential. Meters
+are physically accessible in the field, so assume tampering.
+Availability of the grid overall is paramount. </p>
+<p>
+<svg viewBox="0 0 710 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="190" fill="#fff"/>
+<defs><marker id="o44" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="150" height="158" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="83" y="37" text-anchor="middle" font-weight="700" fill="#274a67">Field:
+smart meters (millions)</text>
+<rect x="168" y="24" width="140" height="158" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="238" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">Data
+concentrators</text>
+<rect x="318" y="24" width="120" height="158" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="378" y="37" text-anchor="middle" font-weight="700" fill="#b45309">AMI
+network / IDMZ</text>
+<rect x="448" y="24" width="150" height="158" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="523" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Head-end
+system</text>
+<rect x="608" y="24" width="94" height="158" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="655" y="37" text-anchor="middle" font-weight="700" fill="#5b21b6">Billing/MDM</text>
+<rect x="16" y="90" width="134" height="26" rx="3" fill="#fff" stroke="#34597a"/><text x="83" y="107" text-anchor="middle">Meters
+(+ disconnect relay)</text>
+<circle cx="238" cy="90" r="18" fill="#fff" stroke="#1f7a45"/><text x="238" y="93" text-anchor="middle" font-size="6">Concentr.</text>
+<rect x="330" y="90" width="96" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="378" y="107" text-anchor="middle" fill="#7a3d00">Broker
+/ FW</text>
+<circle cx="500" cy="80" r="18" fill="#fff" stroke="#1565a8"/><text x="500" y="83" text-anchor="middle" font-size="6">Head-end</text>
+<rect x="452" y="120" width="130" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="517" y="135" text-anchor="middle" font-size="6.5" fill="#7a3d00">Disconnect
+cmd control</text>
+<rect x="616" y="90" width="78" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="655" y="107" text-anchor="middle" font-size="6.5">Usage
+data</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o44)">
+<line x1="150" y1="103" x2="170" y2="98"/><line x1="256" y1="94" x2="328" y2="100"/><line x1="426" y1="100" x2="482" y2="86"/><line x1="518" y1="80" x2="614" y2="98"/></g>
+<text x="360" y="187" text-anchor="middle" font-size="6.8" fill="#992d2d">The
+remote-disconnect command path is the crown jewel — abuse at scale =
+mass outage.</text> </svg></p>
+<div class="cap">Figure SC-44: AMI — millions of field meters up to a head-end; the mass-disconnect capability must be tightly guarded.</div>
+<p> Segregation focuses on the <strong>disconnect command
+path</strong>: it is guarded end to end (strong authorization, rate
+limits, out-of-band approval for mass operations) so it cannot be
+triggered at scale by a compromise. The <strong>AMI network is
+isolated</strong> from enterprise/billing through an IDMZ.
+<strong>Meters are cryptographically identified</strong> (per-device
+keys) and their firmware is signed, since they are physically accessible
+and numerous. <strong>Usage data is protected</strong> for privacy
+(LINDDUN). The head-end is a high-value target protected like a control
+centre. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "mass
+disconnect / grid disruption" and "privacy breach". STRIDE + LINDDUN.
+Engage grid engineers.</li>
+<li><span class="ph p2">Model</span> Draw
+meters→concentrators→head-end→billing and the disconnect path; mark
+scale and the disconnect crown jewel.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE at scale; LINDDUN for
+usage data; attack tree for "mass disconnect"; meter tampering; head-end
+compromise.</li>
+<li><span class="ph p4">Rate</span> Mass disconnect and head-end
+compromise are Critical; privacy high.</li>
+<li><span class="ph p5">Mitigate</span> Guard the disconnect path (rate
+limits, approval), isolate AMI, per-meter crypto/signed firmware,
+protect usage data.</li>
+<li><span class="ph p6">Validate</span> Verify mass-disconnect
+safeguards and head-end protection; response via IR-47/48. </li>
+</ol>
+<h3 id="top-threats-stride--linddun-consequence-driven">Top threats
+(STRIDE + LINDDUN, consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Mass remote-disconnect abuse (outage weapon)</td>
+<td>E/D</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Strong authZ on disconnect; rate limits; out-of-band approval for
+bulk ops</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Head-end system compromise (controls all meters)</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Harden/isolate head-end; least privilege; monitoring</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Meter tampering / cloning (physical access)</td>
+<td>S/T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Per-meter keys; tamper resistance; anomaly detection</td>
+</tr>
+<tr>
+<td>4</td>
+<td>AMI-network → enterprise bridging</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Isolate AMI; IDMZ; segmentation</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Malicious meter firmware (fleet-wide)</td>
+<td>T</td>
+<td>Low</td>
+<td>High</td>
+<td>Signed firmware; secure update; rollback protection</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Privacy: fine-grained usage exposure (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt, minimise, aggregate, access-control usage data</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Comms interception/tampering (mesh/cellular)</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Encrypt + authenticate AMI comms</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Disconnect path
+(crown jewel):</em> strong authorization, rate limiting, and out-of-band
+approval for mass operations so no single compromise causes a mass
+outage. <em>Head-end:</em> hardened, isolated, least-privilege,
+monitored. <em>Meters:</em> per-device keys, tamper resistance, signed
+firmware/secure update. <em>Network:</em> isolated AMI,
+encrypted/authenticated comms. <em>Privacy (LINDDUN):</em> encrypt,
+minimise, aggregate usage data. Response via IR-47/48. Map to
+grid-security standards (verify). </p>
+<p> <strong>Before:</strong> design the disconnect-path
+safeguards, head-end isolation, per-meter crypto and privacy controls.
+<strong>During:</strong> re-model firmware-update and
+disconnect-workflow changes; verify mass-operation approval.
+<strong>After:</strong> monitor the disconnect path and head-end; watch
+for meter anomalies; re-model on AMI expansion. </p>
+<p> The defining risk is scale: a remote-disconnect capability
+over millions of meters is an outage weapon if the command path is
+compromised — guard it with rate limits and out-of-band approval for
+bulk actions. Residual risk: physically accessible meters will be
+tampered with, so rely on per-meter crypto and anomaly detection;
+fine-grained usage data is a privacy liability (LINDDUN). </p>
+<h2 id="sc-45--pharmaceutical-batch-manufacturing-gmp-pb">SC-45 ·
+Pharmaceutical Batch Manufacturing (GMP) </h2>
+<p> <strong>PharmaBatch</strong> manufactures medicines under
+Good Manufacturing Practice (GMP): a batch-control system and PLCs run
+regulated production steps, with electronic batch records and strict
+data-integrity requirements (e.g. FDA 21 CFR Part 11). <strong>What's at
+stake:</strong> patient safety (a compromised process could produce
+unsafe medicine), product quality, and <strong>data integrity</strong>
+of batch records — in this regulated world, integrity and audit trails
+are as critical as availability. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT (pharma, GMP) |
+Batch control + PLCs + electronic records + MES | STRIDE +
+consequence-driven | Batch records, process integrity, safety | SC-41,
+SC-03, SC-36 | </p>
+<p> Patient safety and <strong>data integrity</strong> lead. Worst
+cases: unsafe product from a manipulated process, or falsified/lost
+batch records that mask a quality failure. GMP makes record integrity
+and complete, tamper-evident audit trails a regulatory must (21 CFR Part
+11). Security controls must not disrupt validated processes; changes go
+through validated change control. </p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="o45" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="120" height="162" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Enterprise
+/ MES</text>
+<rect x="138" y="24" width="110" height="162" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="193" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IDMZ</text>
+<rect x="258" y="24" width="160" height="162" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="338" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Batch
+control + records</text>
+<rect x="428" y="24" width="150" height="162" rx="5" fill="#e7f2ec" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="503" y="37" text-anchor="middle" font-weight="700" fill="#1d7a43">L1
+PLCs</text>
+<rect x="588" y="24" width="114" height="162" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="645" y="37" text-anchor="middle" font-weight="700" fill="#274a67">Process
+equipment</text>
+<rect x="16" y="92" width="104" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="68" y="109" text-anchor="middle">MES
+/ ERP</text>
+<rect x="146" y="92" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="193" y="109" text-anchor="middle" fill="#7a3d00">Broker
+/ FW</text>
+<circle cx="308" cy="78" r="17" fill="#fff" stroke="#1565a8"/><text x="308" y="81" text-anchor="middle" font-size="6">Batch
+HMI</text>
+<rect x="270" y="120" width="130" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="335" y="135" text-anchor="middle" font-size="6.5" fill="#7a3d00">e-Batch
+records (Part 11)</text>
+<rect x="440" y="70" width="120" height="22" rx="3" fill="#fff" stroke="#1f7a45"/><text x="500" y="85" text-anchor="middle" font-size="6.5">Batch/process
+PLCs</text>
+<rect x="440" y="120" width="120" height="22" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="500" y="135" text-anchor="middle" font-size="6.5" fill="#7a3d00">Safety
+system</text>
+<rect x="596" y="90" width="98" height="26" rx="3" fill="#fff" stroke="#34597a"/><text x="645" y="107" text-anchor="middle" font-size="6.5">Reactors/lines</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o45)">
+<line x1="120" y1="105" x2="136" y2="105"/><line x1="240" y1="105" x2="290" y2="84"/><line x1="325" y1="80" x2="438" y2="82"/><line x1="560" y1="82" x2="594" y2="90"/></g>
+<text x="360" y="191" text-anchor="middle" font-size="6.8" fill="#992d2d">Batch-record
+integrity (Part 11) and process safety are co-equal crown jewels;
+changes via validated control.</text> </svg></p>
+<div class="cap">Figure SC-45: Pharma GMP — process control plus electronic batch records; integrity and audit trails are regulatory-critical.</div>
+<p> Standard Purdue OT segregation (enterprise/MES → IDMZ → batch
+control → PLCs → equipment), with two GMP-specific emphases:
+<strong>electronic batch records</strong> are protected for integrity
+with tamper-evident, time-synced audit trails (Part 11), and the
+<strong>safety system</strong> is isolated. Access is role-based with
+e-signatures for record actions. Crucially, <strong>any change is made
+through validated change control</strong> — you cannot casually patch a
+validated GMP system, so compensating controls (segmentation,
+monitoring) carry more weight. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from "unsafe
+product / falsified or lost batch records". Engage QA, validation and
+process engineers.</li>
+<li><span class="ph p2">Model</span> Draw the OT levels plus the
+e-records system; mark integrity and safety boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with a data-integrity
+emphasis; abuse cases for record falsification and process manipulation;
+safety.</li>
+<li><span class="ph p4">Rate</span> Record integrity, process
+manipulation (safety) rate Critical.</li>
+<li><span class="ph p5">Mitigate</span> Record integrity/audit (Part
+11), safety isolation, segmentation, role-based access + e-sign,
+validated change control.</li>
+<li><span class="ph p6">Validate</span> QA/validation sign off; verify
+audit-trail completeness and safety isolation; response via IR-48.
+</li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven-1">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Batch-record falsification / tampering</td>
+<td>T/R</td>
+<td>Medium</td>
+<td>Critical (safety/regulatory)</td>
+<td>Tamper-evident audit trails, e-signatures, integrity controls (Part
+11)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Process manipulation → unsafe product</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (safety)</td>
+<td>PLC bounds; safety-system isolation; alarms; change control</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IT→OT pivot / ransomware halting batches</td>
+<td>E/D</td>
+<td>Medium</td>
+<td>High</td>
+<td>IDMZ, segmentation, backups (SC-33), IR-48</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Unauthorised record access / disclosure</td>
+<td>I/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Role-based access; least privilege; audit</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Compromised EWS altering batch logic</td>
+<td>E/T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden/isolate EWS; validated change control; monitor</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Loss of records/availability</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Backups, redundancy, recovery</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Repudiation of who did what</td>
+<td>R</td>
+<td>Medium</td>
+<td>High</td>
+<td>e-signatures + complete audit trails</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (GMP-aligned).</strong> <em>Data
+integrity:</em> tamper-evident, time-synced audit trails, e-signatures,
+integrity controls (21 CFR Part 11). <em>Process safety:</em> PLC
+bounds, isolated safety system, alarms. <em>Resilience:</em>
+segmentation, OT backups (SC-33), IR-48 readiness. <em>Access:</em>
+role-based, least privilege, audited. <em>Change:</em> validated change
+control (compensating controls matter since you can't patch freely). Map
+to GAMP 5 / 21 CFR Part 11 (verify). </p>
+<p> <strong>Before:</strong> design record integrity/audit,
+safety isolation and access controls into the validated system.
+<strong>During:</strong> any change goes through validated change
+control and re-modeling; verify audit completeness.
+<strong>After:</strong> monitor for record and process anomalies;
+maintain audit trails for regulators; re-model on process/equipment
+revalidation. </p>
+<p> In GMP, data integrity is co-equal with safety — falsified
+batch records can hide a dangerous quality failure. Residual risk:
+validated systems can't be patched casually, so lean on compensating
+controls (segmentation, monitoring, strict change control). Regulatory
+expectations (Part 11, GAMP) shape the controls (verify). </p>
+<h2 id="sc-46--rail--transportation-signaling-pb">SC-46 · Rail /
+Transportation Signaling </h2>
+<p> <strong>RailSafe</strong> is a rail signaling and control
+environment: interlockings, trackside controllers and a central
+traffic-control centre coordinate train movements and route setting,
+with vital safety systems ensuring trains cannot be given conflicting
+movements. <strong>What's at stake:</strong> the ultimate safety
+consequence — a signaling failure or manipulation could cause collisions
+or derailments — alongside service availability for a public transport
+system. Safety here is life-critical and heavily regulated. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | OT (transport) |
+Traffic control + interlockings + trackside + vital safety | STRIDE +
+consequence-driven | Train movement safety, availability | SC-39, SC-42,
+IR-48 | </p>
+<p> Life-safety is absolute. The <strong>vital safety
+systems</strong> (interlockings) are designed to fail safe and prevent
+conflicting movements — they must never be bypassable by cyber means,
+and are typically certified to rail safety standards (e.g. EN 5012x SIL
+levels). Security controls must never interfere with vital functions;
+the safety-certification regime governs any change. Availability
+matters, but never at the expense of safety. </p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="7.6">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="o46" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="24" width="120" height="162" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="68" y="37" text-anchor="middle" font-weight="700" fill="#992d2d">Enterprise
+/ remote</text>
+<rect x="138" y="24" width="110" height="162" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="193" y="37" text-anchor="middle" font-weight="700" fill="#b45309">IDMZ</text>
+<rect x="258" y="24" width="150" height="162" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="333" y="37" text-anchor="middle" font-weight="700" fill="#1f5a8f">Traffic-control
+centre</text>
+<rect x="418" y="24" width="150" height="162" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="493" y="37" text-anchor="middle" font-weight="700" fill="#7a3d00">Vital:
+interlockings (SIL)</text>
+<rect x="578" y="24" width="124" height="162" rx="5" fill="#e9eef4" stroke="#34597a" stroke-dasharray="4,3"/><text x="640" y="37" text-anchor="middle" font-weight="700" fill="#274a67">Trackside</text>
+<rect x="16" y="92" width="104" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="68" y="109" text-anchor="middle">Business
+/ diagnostics</text>
+<rect x="146" y="92" width="94" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="193" y="109" text-anchor="middle" fill="#7a3d00">Broker
+/ FW</text>
+<circle cx="308" cy="80" r="17" fill="#fff" stroke="#1565a8"/><text x="308" y="83" text-anchor="middle" font-size="6">Control
+HMI</text>
+<circle cx="360" cy="132" r="15" fill="#fff" stroke="#1565a8"/><text x="360" y="135" text-anchor="middle" font-size="6">Dispatch</text>
+<rect x="430" y="80" width="126" height="24" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="493" y="96" text-anchor="middle" font-size="6.5" fill="#7a3d00">Interlocking
+logic</text>
+<rect x="586" y="70" width="106" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="639" y="85" text-anchor="middle" font-size="6.5">Signals/points</text>
+<rect x="586" y="110" width="106" height="22" rx="3" fill="#fff" stroke="#34597a"/><text x="639" y="124" text-anchor="middle" font-size="6.5">Track
+circuits</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#o46)">
+<line x1="120" y1="105" x2="136" y2="105"/><line x1="240" y1="105" x2="290" y2="84"/><line x1="325" y1="82" x2="416" y2="86"/><line x1="560" y1="90" x2="584" y2="82"/></g>
+<text x="360" y="191" text-anchor="middle" font-size="6.8" fill="#992d2d">Vital
+interlockings prevent conflicting movements and must fail safe — never
+bypassable by cyber means.</text> </svg></p>
+<div class="cap">Figure SC-46: Rail signaling — the vital interlocking layer enforces safety independently and must never be overridden.</div>
+<p> The <strong>vital interlocking layer</strong> is the safety
+heart: it independently prevents conflicting/dangerous movements and is
+certified to rail safety-integrity levels — it is strictly isolated so
+that no compromise of the control centre or enterprise can override it.
+The control centre (non-vital supervisory) is separated from vital
+systems, and both from enterprise via an IDMZ. Diagnostic/remote access
+is brokered and monitored. The design principle is defence-in-depth
+<em>plus</em> an independent fail-safe vital layer that cyber cannot
+subvert. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Consequence-driven from
+"conflicting movement / collision / derailment" and "service
+disruption". Engage signaling and safety-certification engineers.</li>
+<li><span class="ph p2">Model</span> Draw control centre, vital
+interlockings and trackside; mark the vital-safety isolation and IT/OT
+boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with life-safety lens;
+attack tree for "cause a conflicting movement"; emphasise vital-system
+integrity and control-centre compromise.</li>
+<li><span class="ph p4">Rate</span> Anything threatening the vital
+safety function is Critical.</li>
+<li><span class="ph p5">Mitigate</span> Isolate/certify vital systems,
+segment control centre, harden access, passive monitoring — none
+interfering with vital functions.</li>
+<li><span class="ph p6">Validate</span> Safety-certification engineers
+sign off; verify vital isolation; response via IR-47/48 within the
+safety regime. </li>
+</ol>
+<h3 id="top-threats-stride-consequence-driven-2">Top threats (STRIDE,
+consequence-driven)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Manipulation causing conflicting movements</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical (life-safety)</td>
+<td>Independent vital interlocking (fail-safe, certified); never
+cyber-overridable</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Control-centre compromise (disruption/misrouting)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Harden/segment control centre; vital layer still protects
+safety</td>
+</tr>
+<tr>
+<td>3</td>
+<td>IT→OT pivot to signaling</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>IDMZ, segmentation, no direct path</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Vital-system integrity attack</td>
+<td>T/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Strict isolation, safety certification, controlled/validated
+change</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Trackside/comms tampering</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Authenticated/encrypted comms; monitoring</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Remote/diagnostic-access abuse</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Brokered, MFA'd, monitored access</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Availability / denial of service</td>
+<td>D</td>
+<td>Medium</td>
+<td>High</td>
+<td>Resilience; safe degradation (stop trains safely)</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls (safety-first).</strong> <em>Vital
+layer:</em> independent, fail-safe, certified interlockings that no
+cyber compromise can override — the cornerstone. <em>Segmentation:</em>
+isolate vital from supervisory from enterprise (IDMZ). <em>Access:</em>
+hardened, brokered, MFA'd, monitored; changes via the
+safety-certification regime. <em>Comms:</em> authenticated/encrypted
+trackside links. <em>Resilience:</em> safe degradation (fail to a stop).
+Response via IR-47/48. Map to rail cybersecurity + safety standards
+(e.g. EN 5012x, TS 50701 — verify). </p>
+<p> <strong>Before:</strong> design vital-system isolation,
+segmentation and access controls within the safety-certification
+framework. <strong>During:</strong> any change is subject to both
+security re-modeling and safety re-certification; verify vital
+isolation. <strong>After:</strong> passive monitoring, brokered access
+control, and coordinated safety-and-security response (IR-47/48);
+re-model on signaling upgrades. </p>
+<p> The vital interlocking must remain an independent,
+fail-safe barrier that cyber cannot subvert — that is what keeps a cyber
+incident from becoming a collision. Residual risk: security and safety
+change control must work together (a security patch can't bypass safety
+certification); availability attacks are handled by failing safe
+(stopping trains), which trades service for safety. Rail safety/security
+standards govern (verify). </p>

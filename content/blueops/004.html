@@ -1,0 +1,379 @@
+<h1 id="part-3--threat-hunting-hypotheses--playbooks-part">Part 3 —
+Threat-Hunting Hypotheses &amp; Playbooks </h1>
+<p><span class="pn">HH-01 to HH-55 — go looking for what the alerts
+missed</span></p>
+<h1 id="how-to-hunt-and-how-to-read-these-cards">How to Hunt (and How to
+Read These Cards)</h1>
+<p><strong>Threat hunting</strong> is <em>proactive</em> searching for
+attackers who slipped past automated detection. It starts from a
+<strong>hypothesis</strong> — "if an adversary were doing X here, I
+would see Y" — not from an alert. You decide what evidence would confirm
+it, search the telemetry, investigate hits, and — the payoff —
+<strong>turn what you learn into a durable detection</strong> so you
+never hunt that by hand again.</p>
+<p> A good hunt has three properties. It is
+<strong>specific</strong> (a testable hypothesis, not "look for bad
+stuff"). It is <strong>evidence-led</strong> (you know exactly which
+data source answers it). And it is <strong>productive even when it finds
+nothing</strong> — because it either proves you <em>can</em> see a
+technique (coverage) or shows you a gap to fix. Measure hunts by the
+detections they create and the ATT&amp;CK coverage they prove, not only
+by catches. </p>
+<p>Every hunt card below gives: the <strong>hypothesis</strong>, the
+<strong>ATT&amp;CK</strong> technique it targets, the
+<strong>data</strong> you need, the <strong>hunt</strong> (what to look
+for and the query logic in plain terms), <strong>triage</strong>
+(telling benign from malicious), <strong>if found</strong> (the
+response), and the <strong>detection</strong> to build. Query logic is
+described conceptually — translate it to your SIEM/EDR (SPL/KQL/etc.).
+These assume you collect the data (Part 1).</p>
+<h1 id="threat-hunting-playbooks-hh-01--hh-30">Threat-Hunting Playbooks
+(HH-01 … HH-30)</h1>
+<p></p>
+<h3
+id="hh-01--hypothesis-an-attacker-is-using-office-documents-to-launch-scripts-phishing-execution">HH-01
+— Hypothesis: an attacker is using Office documents to launch scripts
+(phishing execution)</h3>
+<p><strong>ATT&amp;CK.</strong> T1566/T1204/T1059.
+<strong>Data.</strong> EDR/Sysmon process events (parent-child), email
+gateway. <strong>Hunt.</strong> Find
+<code>winword.exe</code>/<code>excel.exe</code>/<code>outlook.exe</code>
+as the <strong>parent</strong> of
+<code>powershell/cmd/wscript/mshta/rundll32</code>.
+<strong>Triage.</strong> Legit macros exist (finance templates) —
+baseline them; encoded commands, network calls, or writes to
+temp/AppData are malicious. <strong>If found.</strong> Isolate host,
+scope recipients (IR-05). <strong>Detection.</strong> Alert on
+Office→script-interpreter parent-child. </p>
+<p></p>
+<h3
+id="hh-02--hypothesis-encoded--download-cradle-powershell-is-running">HH-02
+— Hypothesis: encoded / download-cradle PowerShell is running</h3>
+<p><strong>ATT&amp;CK.</strong> T1059.001/T1027. <strong>Data.</strong>
+PowerShell script-block logs (4104), process command lines.
+<strong>Hunt.</strong> PowerShell with <code>-enc</code>,
+<code>-w hidden</code>, <code>IEX</code>, <code>DownloadString</code>,
+base64 blobs. <strong>Triage.</strong> Some admin tooling encodes
+legitimately — allow-list known jobs; decode and read intent. <strong>If
+found.</strong> IR-18. <strong>Detection.</strong> Encoded-command +
+download-cradle rule; ensure 4104 is enabled fleet-wide. </p>
+<p></p>
+<h3
+id="hh-03--hypothesis-lolbins-are-being-abused-to-downloadexecute">HH-03
+— Hypothesis: LOLBins are being abused to download/execute</h3>
+<p><strong>ATT&amp;CK.</strong> T1105/T1218. <strong>Data.</strong>
+process command lines (4688/Sysmon 1), Sysmon 3 network.
+<strong>Hunt.</strong> <code>certutil -urlcache</code>,
+<code>mshta http</code>, <code>regsvr32 /i:http</code>,
+<code>rundll32 ... javascript:</code>, <code>bitsadmin</code> transfers
+— the trusted binary + abnormal argument/network.
+<strong>Triage.</strong> Rare but real admin use — check context.
+<strong>If found.</strong> IR-18. <strong>Detection.</strong> Per-LOLBin
+abnormal-argument rules (LOLBAS-informed). </p>
+<p></p>
+<h3
+id="hh-04--hypothesis-something-is-reading-lsass-memory-credential-theft">HH-04
+— Hypothesis: something is reading LSASS memory (credential theft)</h3>
+<p><strong>ATT&amp;CK.</strong> T1003.001. <strong>Data.</strong> Sysmon
+10 (process access), EDR. <strong>Hunt.</strong> Non-security processes
+opening <code>lsass.exe</code> with read/VM access; creation of
+<code>.dmp</code> files; <code>comsvcs.dll MiniDump</code> command
+lines. <strong>Triage.</strong> A few legit tools access LSASS —
+allow-list them precisely. <strong>If found.</strong> IR-07.
+<strong>Detection.</strong> Sysmon-10-on-lsass rule (the flagship
+credential detection). </p>
+<p></p>
+<h3 id="hh-05--hypothesis-kerberoasting-is-occurring">HH-05 —
+Hypothesis: Kerberoasting is occurring</h3>
+<p><strong>ATT&amp;CK.</strong> T1558.003. <strong>Data.</strong> DC
+security logs (4769). <strong>Hunt.</strong> One account requesting
+service tickets for many SPNs in a short window, especially RC4 (0x17).
+<strong>Triage.</strong> Vulnerability scanners can look similar — check
+the source; honey-SPN requests are always malicious. <strong>If
+found.</strong> IR-24. <strong>Detection.</strong>
+Many-4769/many-SPN/RC4 rule. </p>
+<p></p>
+<h3
+id="hh-06--hypothesis-dcsync-is-being-used-to-pull-credentials">HH-06 —
+Hypothesis: DCSync is being used to pull credentials</h3>
+<p><strong>ATT&amp;CK.</strong> T1003.006. <strong>Data.</strong> DC
+logs (4662 with replication rights). <strong>Hunt.</strong>
+Directory-replication rights (DS-Replication-Get-Changes/-All) used by
+an account that is <strong>not a domain controller</strong>.
+<strong>Triage.</strong> Only DCs and specific sync services should
+replicate — anything else is malicious. <strong>If found.</strong> IR-09
+(assume domain compromise). <strong>Detection.</strong>
+4662-replication-by-non-DC (very high fidelity). </p>
+<p></p>
+<h3
+id="hh-07--hypothesis-an-accounts-hashticket-is-being-reused-across-hosts-lateral-movement">HH-07
+— Hypothesis: an account's hash/ticket is being reused across hosts
+(lateral movement)</h3>
+<p><strong>ATT&amp;CK.</strong> T1550. <strong>Data.</strong> logons
+(4624 type 3, 4776), EDR. <strong>Hunt.</strong> One account (especially
+a local admin) authenticating to many hosts rapidly; NTLM where Kerberos
+is expected. <strong>Triage.</strong> Admin scripts and scanners spread
+auth too — baseline legitimate management. <strong>If found.</strong>
+IR-08. <strong>Detection.</strong> One-credential-many-hosts;
+NTLM-from-workstation. </p>
+<p></p>
+<h3
+id="hh-08--hypothesis-psexec-style-remote-service-execution-is-happening">HH-08
+— Hypothesis: PsExec-style remote service execution is happening</h3>
+<p><strong>ATT&amp;CK.</strong> T1021.002/T1569.002.
+<strong>Data.</strong> target logs (7045 service install, 4624 type 3,
+5145). <strong>Hunt.</strong> A network logon immediately followed by a
+new service with a random name / temp-path binary.
+<strong>Triage.</strong> Legit deployment tools create services —
+allow-list them; random names + temp paths are malicious. <strong>If
+found.</strong> IR-08. <strong>Detection.</strong>
+Type-3-logon-then-7045 correlation. </p>
+<p></p>
+<h3
+id="hh-09--hypothesis-wmiwinrm-is-being-used-for-remote-execution">HH-09
+— Hypothesis: WMI/WinRM is being used for remote execution</h3>
+<p><strong>ATT&amp;CK.</strong> T1047/T1021.006. <strong>Data.</strong>
+WMI-activity logs, WinRM (5985/6), process events.
+<strong>Hunt.</strong> <code>WmiPrvSE.exe</code> spawning shells; remote
+PowerShell sessions from non-admin/unexpected sources.
+<strong>Triage.</strong> Admins use WMI/WinRM — restrict to jump hosts
+and baseline. <strong>If found.</strong> IR-08.
+<strong>Detection.</strong> WMI/WinRM remote-exec from unexpected
+sources. </p>
+<p></p>
+<h3
+id="hh-10--hypothesis-unusual-internal-rdp-indicates-hands-on-movement">HH-10
+— Hypothesis: unusual internal RDP indicates hands-on movement</h3>
+<p><strong>ATT&amp;CK.</strong> T1021.001. <strong>Data.</strong> logons
+(4624 type 10). <strong>Hunt.</strong> RDP where the user↔︎host pair is
+unusual, one account RDPing to many hosts, or off-hours admin RDP to
+workstations. <strong>Triage.</strong> IT support RDPs widely — baseline
+support accounts. <strong>If found.</strong> IR-08.
+<strong>Detection.</strong> Type-10 anomaly graph. </p>
+<p></p>
+<h3
+id="hh-11--hypothesis-persistence-exists-via-scheduled-tasksservices">HH-11
+— Hypothesis: persistence exists via scheduled tasks/services</h3>
+<p><strong>ATT&amp;CK.</strong> T1053/T1543. <strong>Data.</strong>
+4698/7045, Autoruns exports. <strong>Hunt.</strong> Tasks/services whose
+action is an interpreter or a binary in a user-writable path; created
+outside change windows; random names. <strong>Triage.</strong> Compare
+to a baseline of legitimate tasks/services. <strong>If found.</strong>
+IR-17. <strong>Detection.</strong> Suspicious task/service creation
+rule. </p>
+<p></p>
+<h3
+id="hh-12--hypothesis-stealthy-wmi-subscription-persistence-exists">HH-12
+— Hypothesis: stealthy WMI-subscription persistence exists</h3>
+<p><strong>ATT&amp;CK.</strong> T1546.003. <strong>Data.</strong> Sysmon
+19–21; periodic WMI-subscription enumeration. <strong>Hunt.</strong>
+Permanent
+<code>__EventFilter</code>/<code>CommandLineEventConsumer</code>
+bindings not in your baseline. <strong>Triage.</strong> Some management
+tools use WMI subscriptions — baseline them. <strong>If found.</strong>
+IR-17. <strong>Detection.</strong> Alert on new WMI subscriptions.
+</p>
+<p></p>
+<h3 id="hh-13--hypothesis-autorunregistry-persistence-was-planted">HH-13
+— Hypothesis: autorun/registry persistence was planted</h3>
+<p><strong>ATT&amp;CK.</strong> T1547. <strong>Data.</strong> Sysmon 13
+/ registry auditing (4657), Autoruns. <strong>Hunt.</strong> New Run-key
+values or startup-folder files pointing to interpreters or temp/AppData
+binaries. <strong>Triage.</strong> Software adds autoruns — baseline.
+<strong>If found.</strong> IR-17. <strong>Detection.</strong> Run-key
+write monitoring. </p>
+<p></p>
+<h3
+id="hh-14--hypothesis-a-new-or-elevated-account-was-created-for-persistence">HH-14
+— Hypothesis: a new or elevated account was created for persistence</h3>
+<p><strong>ATT&amp;CK.</strong> T1136/T1098. <strong>Data.</strong>
+4720/4722/4728/4732/4756; Linux /etc/passwd, sudoers.
+<strong>Hunt.</strong> Account creations or privileged-group additions
+not matching the HR/joiner process; a second UID-0 on Linux.
+<strong>Triage.</strong> Cross-check with change/HR records. <strong>If
+found.</strong> IR-09/IR-17. <strong>Detection.</strong> Alert on
+privileged-group changes vs approved list. </p>
+<p></p>
+<h3
+id="hh-15--hypothesis-security-tooling-is-being-disabled-defense-evasion">HH-15
+— Hypothesis: security tooling is being disabled (defense evasion)</h3>
+<p><strong>ATT&amp;CK.</strong> T1562. <strong>Data.</strong>
+service-control events, EDR tamper, AV-exclusion changes, 1102.
+<strong>Hunt.</strong> <code>sc/net stop</code> against security
+services, Defender disabled, new broad AV exclusions, audit log cleared,
+or a sensor going silent. <strong>Triage.</strong> Rare legit
+maintenance — verify change tickets. <strong>If found.</strong> IR-41 /
+treat as active intrusion. <strong>Detection.</strong>
+Tamper/heartbeat/exclusion-change alerts. </p>
+<p></p>
+<h3
+id="hh-16--hypothesis-a-vulnerable-driver-was-loaded-to-reach-the-kernel-byovd">HH-16
+— Hypothesis: a vulnerable driver was loaded to reach the kernel
+(BYOVD)</h3>
+<p><strong>ATT&amp;CK.</strong> T1068/T1562.001. <strong>Data.</strong>
+driver-load/service events (7045 for a driver), EDR.
+<strong>Hunt.</strong> Known-vulnerable driver names/hashes loaded,
+especially from user-writable paths, followed by security tools going
+quiet. <strong>Triage.</strong> Compare to legitimate driver inventory /
+vulnerable-driver blocklist. <strong>If found.</strong> Treat as
+hands-on-keyboard emergency (IR-06+). <strong>Detection.</strong>
+Kernel-driver-install monitoring + blocklist. </p>
+<p></p>
+<h3
+id="hh-17--hypothesis-a-burst-of-discovery-commands-indicates-a-fresh-foothold">HH-17
+— Hypothesis: a burst of discovery commands indicates a fresh
+foothold</h3>
+<p><strong>ATT&amp;CK.</strong> T1087/T1082/T1057/T1016.
+<strong>Data.</strong> process command lines. <strong>Hunt.</strong> A
+cluster of <code>whoami; hostname; systeminfo; net group; nltest</code>
+(or Linux <code>id; uname; ps; ss</code>) from one host/user in a short
+window. <strong>Triage.</strong> Admins run these individually; the
+<em>burst</em> right after a logon is the signal. <strong>If
+found.</strong> Scope the session for initial access.
+<strong>Detection.</strong> Discovery-command-cluster rule. </p>
+<p></p>
+<h3
+id="hh-18--hypothesis-active-directory-is-being-mapped-bloodhoundsharphound">HH-18
+— Hypothesis: Active Directory is being mapped
+(BloodHound/SharpHound)</h3>
+<p><strong>ATT&amp;CK.</strong> T1087/T1069/T1482.
+<strong>Data.</strong> DC LDAP query logs, SMB session enumeration.
+<strong>Hunt.</strong> Abnormally high LDAP query volume from a
+non-admin host; session-enumeration sweeps; collector output files.
+<strong>Triage.</strong> Some admin tools query LDAP heavily — baseline.
+<strong>If found.</strong> Contain the host; assume they now know your
+AD paths. <strong>Detection.</strong> LDAP-volume anomaly; honey
+objects. </p>
+<p></p>
+<h3
+id="hh-19--hypothesis-an-internal-host-is-scanning-the-network">HH-19 —
+Hypothesis: an internal host is scanning the network</h3>
+<p><strong>ATT&amp;CK.</strong> T1046/T1018. <strong>Data.</strong>
+firewall/NDR east-west flows. <strong>Hunt.</strong> One internal source
+connecting to many hosts/ports rapidly; SMB/RDP sweeps across a subnet.
+<strong>Triage.</strong> Vuln scanners and management tools scan —
+allow-list their sources. <strong>If found.</strong> IR-19/contain.
+<strong>Detection.</strong> Internal one-to-many rule. </p>
+<p></p>
+<h3 id="hh-20--hypothesis-c2-beaconing-is-present">HH-20 — Hypothesis:
+C2 beaconing is present</h3>
+<p><strong>ATT&amp;CK.</strong> T1071/T1573. <strong>Data.</strong>
+proxy/NDR/flow, Sysmon 3/22. <strong>Hunt.</strong> Regular, periodic
+connections (fixed interval ± jitter) to one rare/newly-registered
+destination; consistent small check-in size; odd TLS fingerprint.
+<strong>Triage.</strong> Software update checks are also periodic —
+baseline destinations; rarity + newness is the tell. <strong>If
+found.</strong> IR-16. <strong>Detection.</strong> Beaconing/periodicity
+analytics; correlate to owning process. </p>
+<p></p>
+<h3 id="hh-21--hypothesis-dns-is-being-used-for-tunnellingc2">HH-21 —
+Hypothesis: DNS is being used for tunnelling/C2</h3>
+<p><strong>ATT&amp;CK.</strong> T1071.004/T1572. <strong>Data.</strong>
+DNS logs. <strong>Hunt.</strong> High query volume from one host to one
+domain; long/high-entropy subdomains; unusual record types (TXT/NULL).
+<strong>Triage.</strong> Some CDNs/AV use long subdomains — baseline.
+<strong>If found.</strong> IR-15/IR-16. <strong>Detection.</strong>
+Subdomain-length/entropy + one-domain-volume rule. </p>
+<p></p>
+<h3 id="hh-22--hypothesis-an-attacker-is-exfiltrating-data">HH-22 —
+Hypothesis: an attacker is exfiltrating data</h3>
+<p><strong>ATT&amp;CK.</strong> T1041/T1567/T1048.
+<strong>Data.</strong> proxy/firewall/flow bytes-out, DLP.
+<strong>Hunt.</strong> Large outbound transfers vs baseline, especially
+to cloud storage / rare destinations, often off-hours;
+<code>rclone</code>/cloud-CLI execution. <strong>Triage.</strong> Legit
+backups/large uploads exist — baseline per host/role. <strong>If
+found.</strong> IR-11. <strong>Detection.</strong> Bytes-out anomaly +
+cloud-storage-destination rule. </p>
+<p></p>
+<h3 id="hh-23--hypothesis-data-is-being-staged-for-exfil">HH-23 —
+Hypothesis: data is being staged for exfil</h3>
+<p><strong>ATT&amp;CK.</strong> T1074/T1560. <strong>Data.</strong> file
+events (Sysmon 11), process (archivers), share access (5145).
+<strong>Hunt.</strong> Archiving tools (<code>rar/7z/zip</code>) run
+over document/share paths, especially password-protected; large new
+archives in temp; one account reading many files across shares.
+<strong>Triage.</strong> Backups archive too — baseline. <strong>If
+found.</strong> Act fast (often the last warning before exfil) — IR-11.
+<strong>Detection.</strong> Archiving-over-shares rule. </p>
+<p></p>
+<h3
+id="hh-24--hypothesis-recovery-is-being-inhibited-imminent-ransomware">HH-24
+— Hypothesis: recovery is being inhibited (imminent ransomware)</h3>
+<p><strong>ATT&amp;CK.</strong> T1490. <strong>Data.</strong> process
+command lines. <strong>Hunt.</strong>
+<code>vssadmin delete shadows</code>,
+<code>wmic shadowcopy delete</code>,
+<code>wbadmin delete catalog</code>,
+<code>bcdedit ... recoveryenabled no</code>. <strong>Triage.</strong>
+Almost never legitimate — very high fidelity. <strong>If found.</strong>
+IR-02 (pre-encryption — act immediately). <strong>Detection.</strong>
+Recovery-inhibition-command rule. </p>
+<p></p>
+<h3
+id="hh-25--hypothesis-mass-file-changes-indicate-encryption-in-progress">HH-25
+— Hypothesis: mass file changes indicate encryption in progress</h3>
+<p><strong>ATT&amp;CK.</strong> T1486. <strong>Data.</strong> file
+events, EDR. <strong>Hunt.</strong> A single process renaming/rewriting
+many files with a new extension in minutes; ransom-note creation.
+<strong>Triage.</strong> Bulk-file jobs exist — rate + new-extension +
+note is the signal. <strong>If found.</strong> IR-01.
+<strong>Detection.</strong> Mass-file-change-rate rule. </p>
+<p></p>
+<h3
+id="hh-26--hypothesis-web-servers-have-been-backdoored-web-shells">HH-26
+— Hypothesis: web servers have been backdoored (web shells)</h3>
+<p><strong>ATT&amp;CK.</strong> T1505.003. <strong>Data.</strong>
+web-server logs, process events on web hosts. <strong>Hunt.</strong>
+<code>w3wp.exe</code>/<code>httpd</code> spawning shells; new script
+files in web roots; POالسطs to newly-created files.
+<strong>Triage.</strong> Legit deployments add files — correlate with
+change records. <strong>If found.</strong> IR-13.
+<strong>Detection.</strong> Web-process-spawns-shell + web-root
+file-creation. </p>
+<p></p>
+<h3
+id="hh-27--hypothesis-infostealers-are-harvesting-browser-credentialscookies">HH-27
+— Hypothesis: infostealers are harvesting browser
+credentials/cookies</h3>
+<p><strong>ATT&amp;CK.</strong> T1555.003/T1539. <strong>Data.</strong>
+file-access telemetry, EDR. <strong>Hunt.</strong> Non-browser processes
+reading browser credential/cookie stores; then outbound to a collector.
+<strong>Triage.</strong> Few legit tools read these — investigate any.
+<strong>If found.</strong> Reset passwords <strong>and revoke
+sessions/cookies</strong> (IR-04/IR-28). <strong>Detection.</strong>
+Non-browser access to browser stores. </p>
+<p></p>
+<h3
+id="hh-28--hypothesis-a-serviceews-is-talking-to-controllers-it-shouldnt-ot">HH-28
+— Hypothesis: a service/EWS is talking to controllers it shouldn't
+(OT)</h3>
+<p><strong>ATT&amp;CK (ICS).</strong> T0855/T0843.
+<strong>Data.</strong> OT network monitor (Nozomi/Claroty/Dragos),
+endpoint on EWS. <strong>Hunt.</strong> Engineering protocols
+(Modbus/S7) or program downloads from a host that isn't a registered
+EWS/SCADA; changes without a change record. <strong>Triage.</strong>
+Compare to the maintenance calendar and EWS list. <strong>If
+found.</strong> IR-37 (operations lead). <strong>Detection.</strong>
+Program-download-without-change-record correlation. </p>
+<p></p>
+<h3
+id="hh-29--hypothesis-a-cloud-identity-is-behaving-anomalously">HH-29 —
+Hypothesis: a cloud identity is behaving anomalously</h3>
+<p><strong>ATT&amp;CK.</strong> T1078.004. <strong>Data.</strong> cloud
+audit logs (CloudTrail/Activity), IdP sign-ins. <strong>Hunt.</strong>
+Root/admin API use, new keys/users, policy changes, mass enumeration,
+impossible-travel, or logging disabled. <strong>Triage.</strong>
+Baseline normal admin/automation. <strong>If found.</strong> IR-12.
+<strong>Detection.</strong> Cloud audit rules for these events. </p>
+<p></p>
+<h3
+id="hh-30--hypothesis-an-oauth-app-is-a-persistence-backdoor-saas">HH-30
+— Hypothesis: an OAuth app is a persistence backdoor (SaaS)</h3>
+<p><strong>ATT&amp;CK.</strong> T1098/T1550. <strong>Data.</strong>
+IdP/SaaS app-consent and audit logs. <strong>Hunt.</strong> Newly
+consented apps with broad scopes (mail.read, files.read.all), especially
+consented by end users or granting offline access.
+<strong>Triage.</strong> Review against approved apps. <strong>If
+found.</strong> IR-28 (revoke app). <strong>Detection.</strong>
+Risky-consent alerting; restrict user consent. </p>

@@ -1,0 +1,397 @@
+<h1 id="how-to-use-this-book">How to Use This Book</h1>
+<p>You are about to learn cybersecurity the way it is actually practised
+— not as a list of definitions, but as a way of thinking. By the end you
+should be able to sit in a Security Operations Centre (SOC), look at an
+alert, and reason your way from "something is odd" to "here is what
+happened, here is how far it went, and here is how we stop it and
+prevent it next time." That reasoning — the <strong>thought
+process</strong> — is the real skill. Tools change; the thought process
+does not.</p>
+<h2 id="who-this-book-is-for">Who this book is for</h2>
+<p>Someone starting from zero. You do not need a degree in security. If
+you can use a computer and are willing to think carefully, you can
+follow every page. Terms are always expanded the first time they appear
+in a chapter, and a <strong>Key Terms</strong> box collects the
+important ones.</p>
+<h2 id="the-defenders-orientation-read-this">The defender's orientation
+(read this)</h2>
+<p>This is a <strong>blue-team</strong> book — the blue team defends;
+the red team attacks in authorised exercises. To defend well you must
+understand attacks deeply: what they are, why they work, and, above all,
+<strong>what trace they leave behind</strong>. So every attack in this
+book is taught in the same shape:</p>
+<blockquote>
+<p><strong>What it is → Why it matters (impact) → How it looks on
+Windows / Linux / network devices → The IOAs and IOCs → How you detect
+it → How you defend and respond.</strong></p>
+</blockquote>
+<p>We explain attacker tools so you can <strong>recognise and
+catch</strong> them in your logs, on systems you are authorised to
+protect. This is not a manual for breaking into anything. Everything you
+practise, you practise in your own lab or with written permission. That
+is not a legal footnote — it is the line between a security professional
+and a criminal, and employers, courts and your own conscience all take
+it seriously.</p>
+<p> Unauthorised access to computer systems is a crime almost
+everywhere (for example the Computer Fraud and Abuse Act in the United
+States, the Computer Misuse Act in the United Kingdom, and the
+Information Technology Act in India). Learn attacks to defend. Build a
+lab (Chapter 4 shows you how). Never test on systems you do not own or
+have explicit written permission to test. </p>
+<h2 id="how-each-chapter-is-built">How each chapter is built</h2>
+<ol type="1">
+<li><strong>A scene from the story.</strong> One continuous narrative
+runs through the book. You join a new analyst, Maya, on her first day
+and follow her as she and her team face a determined adversary. Each
+scene sets up the concept you are about to learn, so the theory always
+has a reason to exist.</li>
+<li><strong>The subject, taught in depth.</strong> Not a definition — an
+explanation. We build from first principles and keep going until the
+idea is genuinely yours.</li>
+<li><strong>Boxes that carry the load:</strong>
+<ul>
+<li><strong>The Thought Process</strong> (green) — how an analyst
+reasons through this.</li>
+<li><strong>How You Detect It</strong> (blue) — the telemetry, the log
+sources, the queries, the tells.</li>
+<li><strong>How You Defend / Respond</strong> (green) — the controls and
+the actions.</li>
+<li><strong>Memory Map</strong> (amber) — the handful of things to
+remember.</li>
+<li><strong>From the Real World</strong> (purple) — a public, well-known
+case that shows the concept in reality.</li>
+<li><strong>War-Room Move</strong> — what a leader says or does at that
+moment.</li>
+<li><strong>Caution / Ethics</strong> (red) — where the legal or safety
+line is.</li>
+</ul></li>
+<li><strong>Diagrams, flows and memory maps.</strong> Drawn to show the
+mechanism, not to decorate.</li>
+<li><strong>Scenario cards.</strong> The heart of the book: a large
+library of attack scenarios, each in the six-part shape above.</li>
+<li><strong>Questions and answers</strong> at the end, hundreds of them,
+to test yourself.</li>
+</ol>
+<h2 id="the-map-of-the-book">The map of the book</h2>
+<p>
+<svg viewBox="0 0 720 340" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10.5">
+<rect width="720" height="340" fill="#fff"/>
+<g text-anchor="middle" font-weight="900" fill="#fff">
+<rect x="10" y="14" width="700" height="30" rx="5" fill="#0d1b2e"/><text x="360" y="34">The
+Defender's Mindset &amp; Methodology (Part 0)</text>
+<rect x="10" y="52" width="342" height="52" rx="5" fill="#143a5a"/><text x="181" y="72">Part
+1 —
+Foundations</text><text x="181" y="90" font-weight="400" font-size="9" fill="#cfe0f7">networks
+· OS · info-sec · crypto</text>
+<rect x="368" y="52" width="342" height="52" rx="5" fill="#143a5a"/><text x="539" y="72">Part
+2 —
+Telemetry</text><text x="539" y="90" font-weight="400" font-size="9" fill="#cfe0f7">logs
+· event IDs · SIEM · EDR</text>
+<rect x="10" y="112" width="700" height="52" rx="5" fill="#1c5a86"/><text x="360" y="132">Part
+3 — Attacks &amp; Their Fingerprints (the scenario library, by MITRE
+ATT&amp;CK
+tactic)</text><text x="360" y="150" font-weight="400" font-size="9" fill="#dbeaf6">recon
+· access · execution · persistence · privilege · credentials · lateral ·
+C2 · exfil · impact</text>
+<rect x="10" y="172" width="342" height="46" rx="5" fill="#17806b"/><text x="181" y="190">Part
+4 — Tools, the defender's
+lens</text><text x="181" y="207" font-weight="400" font-size="9" fill="#d7f2ea">Wireshark
+· Nmap · Linux · troubleshooting</text>
+<rect x="368" y="172" width="342" height="46" rx="5" fill="#17806b"/><text x="539" y="190">Part
+5 — Web · Mobile · AI ·
+Cloud</text><text x="539" y="207" font-weight="400" font-size="9" fill="#d7f2ea">OWASP
+· MITRE · Kill Chain</text>
+<rect x="10" y="226" width="342" height="46" rx="5" fill="#6c4fbf"/><text x="181" y="244">Part
+6 — OT /
+ICS</text><text x="181" y="261" font-weight="400" font-size="9" fill="#e6defa">the
+physical world</text>
+<rect x="368" y="226" width="342" height="46" rx="5" fill="#6c4fbf"/><text x="539" y="244">Part
+7 — GRC &amp;
+Compliance</text><text x="539" y="261" font-weight="400" font-size="9" fill="#e6defa">ISO
+27001 · PCI · HIPAA · audits</text>
+<rect x="10" y="280" width="470" height="46" rx="5" fill="#c0392b"/><text x="245" y="298">Part
+8 — Blue-Team Disciplines &amp; Part 9 —
+Leading</text><text x="245" y="315" font-weight="400" font-size="9" fill="#fbe3df">vuln
+mgmt · IR · hunting · malware triage · intel · war rooms</text>
+<rect x="496" y="280" width="214" height="46" rx="5" fill="#b07400"/><text x="603" y="298">Part
+10 — Q&amp;A
+Bank</text><text x="603" y="315" font-weight="400" font-size="9" fill="#fff4dc">hundreds
+of questions</text> </g> </svg></p>
+<div class="cap">Figure 0.1 — The journey, from the mindset through foundations to leading a response.</div>
+<h2 id="meet-the-cast-our-story">Meet the cast (our story)</h2>
+<ul>
+<li><strong>Maya Rao</strong> — you, effectively. A fresh graduate on
+her first day in the SOC of a manufacturing company. Curious, careful,
+learning fast.</li>
+<li><strong>Ravi Menon</strong> — the SOC shift lead and Maya's mentor.
+Calm, Socratic, has seen everything twice.</li>
+<li><strong>Dr. Lena Fields</strong> — the Chief Information Security
+Officer (CISO). Runs the war room, thinks in risk and business
+impact.</li>
+<li><strong>Sam Okoro</strong> — the red-team lead who runs authorised
+attack simulations to test the defences.</li>
+<li><strong>NovaForge Industries</strong> — the fictional company: it
+designs and manufactures industrial pumps, with corporate offices, cloud
+services, and factories full of Operational Technology. Everything in
+this book happens to NovaForge.</li>
+<li><strong>Cinder Jackal</strong> — a fictional but realistic adversary
+group that will test NovaForge across the whole book. Learning to beat
+Cinder Jackal <em>is</em> the plot.</li>
+</ul>
+<p>Every name, company and incident in the story is invented. The
+techniques, telemetry and defences are real, and the "From the Real
+World" boxes point to genuine public cases so you can tell the
+difference between the story and history.</p>
+<p>Turn the page. It is Maya's first morning.</p>
+<h1 id="part-0--the-defenders-mindset-part">Part 0 — The Defender's
+Mindset </h1>
+<p><span class="pn">Before the tools, the way of thinking</span></p>
+<h1 id="chapter-1--how-a-defender-thinks">Chapter 1 — How a Defender
+Thinks</h1>
+<p> <strong>07:58, Monday. NovaForge SOC.</strong> Maya badges
+in. Six screens glow at Ravi's desk: a map, a wall of scrolling alerts,
+a queue of tickets. "First lesson," Ravi says without looking up, "the
+screens are not the job. Anyone can watch red numbers go up. The job is
+in here" — he taps his temple — "asking the right question before you
+touch anything. An alert is not a verdict. It is a rumour. Our work is
+to turn rumours into facts, calmly, with evidence, before Cinder Jackal
+turns our factory off." He slides a keyboard toward her. "Don't click
+yet. Think first. Let me show you how." </p>
+<h2 id="11-the-subject-security-is-a-way-of-reasoning">1.1 The subject:
+security is a way of reasoning</h2>
+<p>Most beginners think cybersecurity is a pile of facts — ports, tools,
+attack names — and that experts have simply memorised more of them. That
+is backwards. Experts have memorised plenty, but what makes them experts
+is a <strong>reasoning process</strong> they apply to anything,
+including things they have never seen. This chapter teaches that process
+first, because every later chapter is an application of it.</p>
+<p>At its core, security answers three questions, forever, in a
+loop:</p>
+<ol type="1">
+<li><strong>What are we protecting, and from what?</strong> (Assets and
+threats.)</li>
+<li><strong>What could go wrong, and how would we know?</strong> (Risk
+and detection.)</li>
+<li><strong>What do we do about it — before, during and after?</strong>
+(Prevention, response, recovery.)</li>
+</ol>
+<h3 id="the-cia-triad--the-three-things-we-protect">The CIA triad — the
+three things we protect</h3>
+<p>Everything in security serves three properties of information and
+systems. This is the <strong>CIA triad</strong>, and it is the first
+mental model to internalise.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Plain meaning</th>
+<th>Broken when…</th>
+<th>NovaForge example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Confidentiality</strong></td>
+<td>Only the right people can see it</td>
+<td>An attacker reads the pump designs</td>
+<td>Cinder Jackal steals blueprints</td>
+</tr>
+<tr>
+<td><strong>Integrity</strong></td>
+<td>The data and systems are correct and unaltered</td>
+<td>An attacker changes a value</td>
+<td>A setpoint on a pump is altered</td>
+</tr>
+<tr>
+<td><strong>Availability</strong></td>
+<td>It is there when needed</td>
+<td>An attacker takes it down</td>
+<td>Ransomware stops the factory line</td>
+</tr>
+</tbody>
+</table>
+<p>A fourth idea often joins them: <strong>non-repudiation</strong> (you
+cannot deny you did something, because there is proof — a log, a
+signature). And two more round out the classic set:
+<strong>authenticity</strong> (you are who you claim) and
+<strong>accountability</strong> (actions trace to an identity). When you
+assess any risk, ask <em>which of these it threatens</em> — it instantly
+clarifies why the risk matters.</p>
+<p> When a new alert appears, an analyst silently asks: <em>"If
+this were real, which of Confidentiality, Integrity or Availability
+would it hurt, and how badly for the business?"</em> That single
+question sorts a screen of noise into what matters. A failed login is a
+confidentiality/authenticity concern; a file mass-rename is an
+availability and integrity emergency. Impact first, mechanism second.
+</p>
+<h3 id="threat-vulnerability-risk--three-words-people-confuse">Threat,
+vulnerability, risk — three words people confuse</h3>
+<ul>
+<li>A <strong>threat</strong> is <em>who or what could hurt you</em>: a
+criminal group, an insider, a flood, a bug.</li>
+<li>A <strong>vulnerability</strong> is <em>a weakness they could
+use</em>: an unpatched server, a weak password, an open port, a careless
+click.</li>
+<li>A <strong>risk</strong> is <em>the chance and impact of a threat
+exploiting a vulnerability</em>. Risk = roughly Likelihood ×
+Impact.</li>
+</ul>
+<p>You reduce risk by removing vulnerabilities (patching), reducing
+threat exposure (segmentation), or reducing impact (backups). You will
+make this trade-off a thousand times.</p>
+<h3 id="the-adversary-is-a-person-with-a-goal">The adversary is a person
+with a goal</h3>
+<p>The most useful shift a beginner can make is to stop thinking of
+"hackers" as magic and start thinking of them as <strong>people with
+objectives, budgets and habits</strong>. They want money, secrets,
+disruption or influence. They reuse techniques because techniques work.
+They follow a rough sequence — get in, look around, get more access,
+achieve the goal, leave with (or destroy) what they came for. Because
+their behaviour is patterned, it is <strong>detectable</strong>. The
+entire field of detection rests on that fact.</p>
+<h2 id="12-the-universal-analysis-methodology-your-thought-process">1.2
+The universal analysis methodology (your thought process)</h2>
+<p>This is the single most valuable page in the book. Whenever something
+is wrong — an alert, a suspicious file, a system that "just broke" — run
+this loop. It works for a security incident and for an ordinary IT
+fault, because both are "reality does not match expectation; find out
+why."</p>
+<p>
+<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="10.5">
+<defs><marker id="m" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#17806b"/></marker></defs>
+<rect width="720" height="250" fill="#fff"/>
+<g text-anchor="middle" font-weight="900" fill="#fff">
+<rect x="20" y="30" width="120" height="54" rx="8" fill="#0d1b2e"/><text x="80" y="52">1
+Observe</text><text x="80" y="70" font-weight="400" font-size="8.5" fill="#cfe0f7">what
+exactly</text>
+<rect x="160" y="30" width="120" height="54" rx="8" fill="#143a5a"/><text x="220" y="52">2
+Ask</text><text x="220" y="70" font-weight="400" font-size="8.5" fill="#cfe0f7">normal
+or not?</text>
+<rect x="300" y="30" width="120" height="54" rx="8" fill="#1c5a86"/><text x="360" y="52">3
+Hypothesise</text><text x="360" y="70" font-weight="400" font-size="8.5" fill="#dbeaf6">what
+would explain it</text>
+<rect x="440" y="30" width="120" height="54" rx="8" fill="#17806b"/><text x="500" y="52">4
+Gather</text><text x="500" y="70" font-weight="400" font-size="8.5" fill="#d7f2ea">evidence
+/ logs</text>
+<rect x="580" y="30" width="120" height="54" rx="8" fill="#229954"/><text x="640" y="52">5
+Test</text><text x="640" y="70" font-weight="400" font-size="8.5" fill="#e2f5ea">confirm
+/ refute</text>
+<rect x="230" y="150" width="120" height="54" rx="8" fill="#b07400"/><text x="290" y="172">6
+Decide</text><text x="290" y="190" font-weight="400" font-size="8.5" fill="#fff4dc">contain
+/ fix</text>
+<rect x="380" y="150" width="120" height="54" rx="8" fill="#6c4fbf"/><text x="440" y="172">7
+Learn</text><text x="440" y="190" font-weight="400" font-size="8.5" fill="#e6defa">document
+/ improve</text> </g> <g stroke="#17806b" stroke-width="2" fill="none">
+<line x1="140" y1="57" x2="158" y2="57" marker-end="url(#m)"/><line x1="280" y1="57" x2="298" y2="57" marker-end="url(#m)"/><line x1="420" y1="57" x2="438" y2="57" marker-end="url(#m)"/><line x1="560" y1="57" x2="578" y2="57" marker-end="url(#m)"/>
+<path d="M640,84 C640,120 360,120 300,148" marker-end="url(#m)"/>
+<line x1="350" y1="177" x2="378" y2="177" marker-end="url(#m)"/>
+<path d="M440,204 C440,235 220,235 80,86" marker-end="url(#m)"/> </g>
+<text x="360" y="235" text-anchor="middle" fill="#55657d" font-size="9">The
+loop repeats: what you learn sharpens the next observation.</text>
+</svg></p>
+<div class="cap">Figure 1.1 — The analysis loop. Memorise it; every investigation in this book is an instance of it.</div>
+<p><strong>1. Observe precisely.</strong> Not "the server is down" but
+"web service on host X returns HTTP 500 since 08:03; ping works; other
+services on X respond." Precision is half the answer. Vague observation
+produces vague investigation.</p>
+<p><strong>2. Ask: is this normal?</strong> You cannot judge "abnormal"
+without knowing "normal." This is why defenders obsess over
+<strong>baselines</strong> — what usual traffic, usual logons, usual
+processes look like. A PowerShell script on a developer's laptop is
+normal; the same script on a receptionist's PC at 3 a.m. is not.</p>
+<p><strong>3. Hypothesise.</strong> List the plausible explanations,
+benign and malicious. "The app crashed"; "a change was deployed"; "disk
+is full"; "someone is exploiting it." Good analysts hold several
+hypotheses at once and avoid falling in love with the first.</p>
+<p><strong>4. Gather evidence.</strong> Go to where the truth lives —
+logs, telemetry, the system itself — guided by your hypotheses. Chapter
+5 maps every data source. Collect in <strong>order of
+volatility</strong> (memory before disk) if it may become an
+incident.</p>
+<p><strong>5. Test.</strong> For each hypothesis, ask "what would be
+true if this were the cause, and what would be true if it were not?"
+Then check. This is what stops you from confirmation bias — from seeing
+only what you expected.</p>
+<p><strong>6. Decide and act.</strong> Contain the damage, fix the
+cause, or escalate. In security, sometimes you must act before you fully
+understand (stop the bleeding), then investigate — but you decide that
+consciously.</p>
+<p><strong>7. Learn.</strong> Write it down. Update the baseline, the
+detection, the runbook. An incident you do not learn from will visit you
+again.</p>
+<p> The trap for beginners is skipping straight from step 1 to
+step 6 — seeing an alert and immediately "fixing" or dismissing it. The
+discipline is steps 2–5: <em>is this normal, what could explain it, what
+does the evidence say, does it hold up?</em> Slow is smooth, smooth is
+fast. A five-minute pause to think saves a five-hour clean-up. </p>
+<h3 id="a-troubleshooting-example-same-loop-ordinary-fault">A
+troubleshooting example (same loop, ordinary fault)</h3>
+<p>A user says "the internet is down." Observe: is it one user or many?
+One site or all sites? Can they ping an IP but not a name (that points
+at DNS)? Hypothesise: cable, Wi-Fi, DNS, gateway, ISP, firewall rule.
+Gather: <code>ping</code>, <code>ipconfig</code>/<code>ip addr</code>,
+<code>nslookup</code>, traceroute. Test each layer bottom-up (is there
+link? an address? a route? name resolution?). Decide: fix the broken
+layer. Learn: if it was a firewall change, add it to the change
+checklist. You just did incident response on a small scale — the muscle
+is identical.</p>
+<h2
+id="13-prevent-detect-respond-recover--and-why-you-need-all-four">1.3
+Prevent, Detect, Respond, Recover — and why you need all four</h2>
+<p>No single control stops everything, so security is layered in time as
+well as space:</p>
+<ul>
+<li><strong>Prevent</strong> — stop it happening (patching, hardening,
+access control, segmentation, training).</li>
+<li><strong>Detect</strong> — notice it when prevention fails (logging,
+SIEM, EDR, hunting).</li>
+<li><strong>Respond</strong> — act to limit damage (containment,
+eradication).</li>
+<li><strong>Recover</strong> — restore normal operations (backups,
+rebuild, lessons learned).</li>
+</ul>
+<p>The United States National Institute of Standards and Technology
+captures this in its <strong>Cybersecurity Framework</strong>, whose
+functions are <strong>Govern, Identify, Protect, Detect, Respond,
+Recover</strong>. You will meet it again; for now, hold the shape: you
+assume prevention will sometimes fail, so you invest in detection and
+response too. A team that only prevents is blind the day prevention
+fails.</p>
+<p></p>
+<ul>
+<li><strong>CIA triad:</strong> Confidentiality, Integrity, Availability
+(+ authenticity, non-repudiation, accountability). Ask <em>which
+one</em> a risk threatens.</li>
+<li><strong>Threat</strong> (who/what) × <strong>Vulnerability</strong>
+(weakness) → <strong>Risk</strong> (likelihood × impact).</li>
+<li><strong>The analysis loop:</strong> Observe → Ask "normal?" →
+Hypothesise → Gather → Test → Decide → Learn.</li>
+<li>You cannot spot <strong>abnormal</strong> without a
+<strong>baseline</strong> of normal.</li>
+<li>Hold <strong>multiple hypotheses</strong>; let evidence, not
+expectation, decide.</li>
+<li><strong>Prevent · Detect · Respond · Recover</strong> — assume
+prevention will fail; invest across all four.</li>
+<li>NIST CSF functions: <strong>Govern, Identify, Protect, Detect,
+Respond, Recover</strong>. </li>
+</ul>
+<p> In 2013, attackers entered a major US retailer's
+network through a heating-and-cooling contractor's stolen credentials,
+then moved to the payment systems and stole tens of millions of card
+records. Prevention (a third party's weak access) failed; the lesson the
+industry drew was that <strong>detection and segmentation</strong>
+matter as much as prevention — alerts were reportedly generated but not
+acted on. The whole Prevent-Detect-Respond chain has to work, not just
+the first link. (Public reporting; details vary by source — the point is
+the pattern, not the specifics.) </p>
+<h2 id="14-questions-to-check-yourself">1.4 Questions to check
+yourself</h2>
+<p></p>
+<p class="q">Q1. An alert fires: "possible data exfiltration, host FIN-PC-07." Before touching anything, what do you ask?</p>
+<p class="a">Which CIA property is threatened (confidentiality), how bad the impact would be for the business (is FIN-PC-07 in finance?), whether this is normal for that host (does it usually send data out?), and what benign explanations exist (a backup, a large legitimate upload) — then gather evidence to test them. Impact and "is this normal?" come before mechanism.</p>
+<p class="q">Q2. Define threat, vulnerability and risk with one example each.</p>
+<p class="a">Threat: a ransomware group. Vulnerability: an unpatched internet-facing server. Risk: the likelihood that the group exploits that server times the impact of the factory stopping. You lower risk by patching (vulnerability), segmenting (exposure) or backing up (impact).</p>
+<p class="q">Q3. Why do defenders care so much about baselines?</p>
+<p class="a">Because "malicious" is usually just "abnormal for this environment." Without knowing normal — normal processes, logons, traffic, hours — you cannot recognise abnormal, so you either miss real attacks or drown in false alarms.</p>
+<p class="q">Q4. What is the danger of jumping from "alert" straight to "fix"?</p>
+<p class="a">You may treat a symptom, miss the real cause, destroy evidence, or dismiss a genuine attack as noise. The steps between — is this normal, what could explain it, what does the evidence say — are where correct decisions come from.</p>

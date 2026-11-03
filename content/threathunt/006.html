@@ -1,0 +1,718 @@
+<h1 id="part-d--discovery-and-lateral-movement-part">Part D — Discovery
+and Lateral Movement </h1>
+<p><span class="pn">Hunts HH-17 to HH-21</span></p>
+<h2 id="hh-17--internal-reconnaissance-and-ad-enumeration-pb">HH-17 ·
+Internal Reconnaissance and AD Enumeration </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Discovery | T1087 ·
+T1482 · T1069 · T1018 | Endpoint · AD | Intermediate | Monthly | HH-15,
+HH-18 | </p>
+<p> Detect an attacker mapping your Active Directory and network
+after gaining a foothold — enumerating users, groups, trusts, sessions
+and shares — which almost always precedes lateral movement and privilege
+escalation. </p>
+<p> An attacker is enumerating the environment using built-in
+tools (<code>net</code>, <code>nltest</code>, <code>dsquery</code>,
+<code>whoami /all</code>) or tooling such as SharpHound/BloodHound,
+producing bursts of directory and network queries from a single host or
+account that do not match that user's normal behaviour. </p>
+<p> <strong>T1087</strong> Account Discovery ·
+<strong>T1482</strong> Domain Trust Discovery · <strong>T1069</strong>
+Permission Groups Discovery · <strong>T1018</strong> Remote System
+Discovery. Hunt the <em>burst and breadth</em> of discovery from one
+source. </p>
+<p> EDR process/command-line telemetry, DC logs (LDAP query
+volume, 4661/4662), and network flow for host enumeration; a per-user
+baseline. </p>
+<p> [Hypothesis: internal recon in progress]</p>
+<p>[Hunt discovery commands + heavy LDAP + SharpHound-like
+patterns]</p>
+<p>[Any recon bursts?] [None: record assurance]</p>
+<p>[Filter admin/tooling that legitimately enumerates]</p>
+<p>[Suspicious source remains?] [Benign admin/scanner: baseline
+it]</p>
+<p>[Pivot: the account, what it did next, movement]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-02 · detection for recon bursts] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query discovery command lines (<code>net group /domain</code>,
+<code>nltest /domain_trusts</code>, <code>dsquery</code>,
+<code>whoami /all</code>, <code>net view</code>) and heavy LDAP query
+volume per host</td>
+<td>EDR/DC</td>
+<td>Recon set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Look for many distinct discovery actions from one host/account in a
+short window (a recon burst), and SharpHound-style LDAP collection</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude admins, provisioning tools and authorised scanners</td>
+<td>Baseline</td>
+<td>Reduced set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Review the account/host, what followed (movement HH-18, roasting
+HH-15), and the initial access</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-02</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for discovery bursts and SharpHound-like LDAP
+patterns</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_creation
+| where cmdline has_any (&quot;net group \&quot;domain admins\&quot;&quot;,&quot;net group /domain&quot;,&quot;nltest /domain_trusts&quot;,
+                        &quot;dsquery&quot;,&quot;whoami /all&quot;,&quot;net view&quot;,&quot;net localgroup administrators&quot;,&quot;quser&quot;,&quot;arp -a&quot;)
+| summarize distinct_cmds=dcount(cmdline), cmds=make_set(cmdline) by host, user, bin(time,30m)
+| where distinct_cmds &gt;= 5</code></pre>
+<p></p>
+<p> Pivot to the account (compromised? HH-05), Kerberos
+roasting from the same host (HH-15), lateral movement that follows
+(HH-18/20), and the initial access vector. </p>
+<p> Administrators, monitoring tools, login scripts and
+authorised vulnerability scanners run discovery commands. Baseline by
+role; the burst-from-one-user pattern against baseline is the signal.
+</p>
+<p> <strong>Outputs:</strong> recon findings, verdicts.
+<strong>Detection:</strong> "discovery-command burst from a single
+host/user" and SharpHound-like LDAP collection. <strong>Gap:</strong>
+absence of LDAP query logging on DCs. </p>
+<p> <strong>Situation.</strong> Monthly recon hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt discovery bursts + heavy LDAP</td>
+<td>6 candidates</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>4 were admins/scanners</td>
+<td>2 remain</td>
+</tr>
+<tr>
+<td>+50 min</td>
+<td>One workstation ran 9 discovery commands + a SharpHound-style LDAP
+sweep</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+75 min</td>
+<td>Preceded by anomalous logon (HH-05); IR-02 raised</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Pre-movement reconnaissance caught, giving
+an early foothold-stage detection. </p>
+<h2
+id="hh-18--lateral-movement-via-remote-services-psexecwmiwinrm-pb">HH-18
+· Lateral Movement via Remote Services (PsExec/WMI/WinRM) </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Lateral Movement |
+T1021.002 · T1047 · T1021.006 · T1570 | Endpoint · Windows logs |
+Intermediate | Weekly | HH-17, HH-20, HH-22 | </p>
+<p> Detect an attacker moving between hosts using
+remote-execution services — PsExec-style service creation, WMI/WinRM
+remote execution, and admin-share tool transfer — before they reach
+high-value systems. </p>
+<p> An attacker is moving laterally by remotely creating services
+(PsExec), executing via WMI/WinRM, or copying tools to admin shares.
+This appears as remote service creation,
+<code>wmiprvse</code>/<code>WinRM</code> spawning processes, and writes
+to <code>ADMIN$</code>/<code>C$</code> from other hosts. </p>
+<p> <strong>T1021.002</strong> SMB/Windows Admin Shares ·
+<strong>T1047</strong> WMI · <strong>T1021.006</strong> WinRM ·
+<strong>T1570</strong> Lateral Tool Transfer. Hunt remote-execution
+<em>sources and targets</em> together to reveal the movement graph.
+</p>
+<p> Windows 7045 (service install), 4624 type 3 (network logon),
+5145 (share access), 4688/EDR (remote-exec parents such as
+<code>wmiprvse.exe</code>, <code>winrshost.exe</code>,
+<code>services.exe</code> spawning <code>cmd</code>); network flow
+between hosts. </p>
+<p> [Hypothesis: lateral movement via remote services]</p>
+<p>[Hunt remote service creation + WMI/WinRM exec + admin-share
+writes]</p>
+<p>[Any candidates?] [None: record assurance]</p>
+<p>[Filter legitimate admin/management remote execution]</p>
+<p>[Suspicious remote exec remains?] [Benign admin: baseline
+it]</p>
+<p>[Pivot: build source→target graph, account, tools moved]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-22 · detection + restrict remote exec to jump hosts]
+</p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query remote service creation (7045 with
+random/<code>PSEXESVC</code>-like names),
+<code>wmiprvse</code>/<code>winrshost</code> spawning interpreters, and
+admin-share writes (5145)</td>
+<td>Windows/EDR</td>
+<td>Candidate set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude management tools that legitimately use these mechanisms;
+keep unusual sources/accounts</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Build the source→target movement graph, identify the account, and
+see what tools were transferred/run</td>
+<td>EDR/logs</td>
+<td>Movement graph</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-22</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for remote-exec patterns; restrict PsExec/WMI/WinRM to
+jump hosts</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>union
+ (win_events | where event_id==7045 and (service_name matches regex @&quot;^[A-Za-z0-9]{6,10}$&quot; or service_image has_any (&quot;\\Temp\\&quot;,&quot;\\Public\\&quot;,&quot;powershell&quot;,&quot;cmd /c&quot;))),
+ (process_creation | where parent_process in~ (&quot;wmiprvse.exe&quot;,&quot;winrshost.exe&quot;,&quot;services.exe&quot;) and child_process in~ (&quot;cmd.exe&quot;,&quot;powershell.exe&quot;,&quot;rundll32.exe&quot;)),
+ (win_events | where event_id==5145 and share in (&quot;ADMIN$&quot;,&quot;C$&quot;) and access has &quot;WriteData&quot;)
+| project time, host, user, source_host=coalesce(client_host,&quot;&quot;), evidence=coalesce(service_name,child_process,share)</code></pre>
+<p></p>
+<p> Pivot to the account used (shared local admin? domain
+creds? → HH-20), the full movement graph (all source/target pairs), the
+tools transferred (hash them, HH-03), and the ultimate target (a DC or
+crown jewel? → HH-16/IR-18). </p>
+<p> Legitimate remote administration (SCCM, remote
+PowerShell, admin PsExec use), monitoring, and patching. Restrict these
+to known admin/jump hosts so that anything else stands out. </p>
+<p> <strong>Outputs:</strong> movement graph, verdicts.
+<strong>Detection:</strong> remote-service-creation and remote-exec
+rules; policy restricting these to jump hosts. <strong>Gap:</strong>
+hosts without 5145/7045 or remote-exec telemetry. </p>
+<p> <strong>Situation.</strong> Weekly lateral-movement
+hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt remote service creation + WMI/WinRM exec</td>
+<td>20 candidates</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>17 were SCCM/admin activity</td>
+<td>3 remain</td>
+</tr>
+<tr>
+<td>+55 min</td>
+<td><code>PSEXESVC</code> created on 3 servers from one workstation
+using a shared local admin</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+80 min</td>
+<td>IR-22 raised; graph mapped; LAPS accelerated; remote exec
+restricted</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Lateral movement across three servers
+mapped and contained, and remote execution locked to jump hosts. </p>
+<h2 id="hh-19--anomalous-rdp-activity-pb">HH-19 · Anomalous RDP Activity
+</h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Lateral Movement |
+T1021.001 · T1563.002 | Windows logs · Network | Foundational | Weekly |
+HH-18, HH-05 | </p>
+<p> Detect suspicious Remote Desktop use —
+workstation-to-workstation RDP, RDP chains, off-hours access, and
+internal RDP from unusual sources — that indicates an attacker hopping
+between hosts. </p>
+<p> An attacker is using RDP to move laterally, seen as RDP
+logons that break normal patterns: workstation-to-workstation
+connections, chains (A→B→C), access to many hosts from one source, or
+RDP at unusual hours by accounts that do not normally use it. </p>
+<p> <strong>T1021.001</strong> Remote Desktop Protocol ·
+<strong>T1563.002</strong> RDP Hijacking. The signal is anomalous RDP
+<em>topology and timing</em>, not RDP itself. </p>
+<p> Windows 4624 type 10 (RemoteInteractive), 4778/4779 (session
+connect/disconnect), TerminalServices operational logs, and network flow
+on 3389; a baseline of normal RDP patterns. </p>
+<p> [Hypothesis: lateral RDP movement]</p>
+<p>[Map RDP sessions: source→target, time, account]</p>
+<p>[Any anomalous RDP topology/timing?] [None: record
+assurance]</p>
+<p>[Filter admin jump-host RDP and normal patterns]</p>
+<p>[Suspicious RDP remains?] [Benign: baseline it]</p>
+<p>[Pivot: account, session activity, chain depth]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-22 · detection + restrict RDP paths] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather RDP logons (4624 type 10) with source and target for the
+window</td>
+<td>Windows/network</td>
+<td>RDP session set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag workstation-to-workstation RDP, chains, one source to many
+targets, and off-hours use by non-RDP users</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Review the account, activity within the session, and chain
+depth</td>
+<td>EDR/logs</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-22</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for anomalous RDP topology; restrict RDP to jump
+hosts</td>
+<td>Detection eng.</td>
+<td>Rule + policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>win_events
+| where event_id==4624 and logon_type==10
+| project time, target=host, source=source_ip, user
+| join kind=leftouter (asset_roles) on $left.target==$right.host
+| where source_role==&quot;workstation&quot; and target_role==&quot;workstation&quot;      // W2W RDP
+   or (summarize targets=dcount(target) by source, user | where targets&gt;=5)   // fan-out</code></pre>
+<p></p>
+<p> Pivot to the account (HH-05), what happened inside each
+session (discovery HH-17, dumping HH-12), and whether the chain reaches
+a crown-jewel host. </p>
+<p> Admin jump-host RDP, IT support sessions, and users who
+legitimately RDP to servers. Baseline normal source-target pairs;
+deviations (especially workstation-to-workstation) are the leads.
+</p>
+<p> <strong>Outputs:</strong> RDP movement findings,
+verdicts. <strong>Detection:</strong> workstation-to-workstation and
+fan-out RDP rules; policy to restrict RDP paths. <strong>Gap:</strong>
+hosts without RDP session logging. </p>
+<p> <strong>Situation.</strong> Weekly RDP hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Map RDP topology for the week</td>
+<td>Baseline vs. actual</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>One account RDP'd from a workstation to 6 other workstations
+off-hours</td>
+<td>Strong anomaly</td>
+</tr>
+<tr>
+<td>+50 min</td>
+<td>Session activity included credential access (HH-12)</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>IR-22 raised; W2W RDP blocked by policy</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> An RDP-based lateral-movement spree caught
+and the movement path closed. </p>
+<h2 id="hh-20--pass-the-hash--overpass-the-hash-pb">HH-20 ·
+Pass-the-Hash / Overpass-the-Hash </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Lateral Movement /
+Cred. Access | T1550.002 · T1550.003 | Authentication · Endpoint |
+Advanced | Monthly | HH-12, HH-18 | </p>
+<p> Detect the reuse of stolen NTLM hashes or Kerberos keys to
+authenticate without the plaintext password — pass-the-hash and
+overpass-the-hash — which let attackers move laterally using dumped
+credentials. </p>
+<p> An attacker who dumped credentials (HH-12) is authenticating
+with the hash/key rather than a password, seen as NTLM logons where they
+are unexpected, logons using a hash without a corresponding interactive
+logon, or anomalous ticket-granting patterns from a workstation. </p>
+<p> <strong>T1550.002</strong> Pass the Hash ·
+<strong>T1550.003</strong> Pass the Ticket. Detection relies on
+correlating logon type, authentication package, and the absence of a
+normal credential-entry event. </p>
+<p> Windows 4624 (with authentication package and logon type),
+4776 (NTLM), 4768/4769 (Kerberos), and EDR logon telemetry; a baseline
+of where each account normally authenticates and how. </p>
+<p> [Hypothesis: hash/ticket reuse for lateral auth]</p>
+<p>[Hunt NTLM/overpass anomalies + logons without credential
+entry]</p>
+<p>[Any candidates?] [None: record assurance]</p>
+<p>[Filter legacy apps that legitimately use NTLM]</p>
+<p>[Suspicious reuse remains?] [Benign legacy: baseline
+it]</p>
+<p>[Pivot: source host (dumping? HH-12), account, targets
+reached]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-22 · detection + reset creds + reduce NTLM] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather 4624/4776 NTLM logons and Kerberos requests, with logon type
+and auth package</td>
+<td>Windows</td>
+<td>Auth set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag NTLM where Kerberos is expected, network logons using an
+account with no interactive logon on the source, and overpass patterns
+(workstation requesting TGT then service tickets abnormally)</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Correlate with credential dumping on the source host (HH-12) and map
+the accounts/targets</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-22 and reset the affected
+credentials</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for the observed reuse patterns; reduce NTLM, enforce
+tiering and LAPS</td>
+<td>Detection eng.</td>
+<td>Rule + hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>win_events
+| where event_id in (4624,4776)
+| where auth_package==&quot;NTLM&quot; and logon_type==3
+| join kind=leftouter (interactive_logons=win_events | where event_id==4624 and logon_type in (2,10)) on user, source_host
+| where isempty(interactive_time)     // network logon with no interactive session for that user on the source
+| project time, source_host, target=host, user, auth_package</code></pre>
+<p></p>
+<p> Pivot to credential dumping on the source (HH-12), the
+movement graph (HH-18), and whether privileged/domain accounts are
+involved (HH-16/IR-18). Reset the reused credentials. </p>
+<p> Legacy applications and some service-to-service auth
+legitimately use NTLM. Baseline these; the strong signal is NTLM/hash
+reuse from a host where the user never interactively logged on. </p>
+<p> <strong>Outputs:</strong> reuse findings,
+affected-credential list, verdicts. <strong>Detection:</strong> rules
+for anomalous NTLM/overpass patterns; program to reduce NTLM and enforce
+tiering/LAPS. <strong>Gap:</strong> environments where NTLM is pervasive
+(baseline first). </p>
+<p> <strong>Situation.</strong> Monthly pass-the-hash hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Hunt NTLM network logons without interactive logon</td>
+<td>10 candidates</td>
+</tr>
+<tr>
+<td>+40 min</td>
+<td>7 were legacy app service accounts</td>
+<td>3 remain</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>A local admin hash used from a host that had LSASS access earlier
+(HH-12)</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+100 min</td>
+<td>IR-22 raised; creds reset; LAPS + NTLM reduction planned</td>
+<td>Detection added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Hash reuse linked back to a dumping event,
+contained, and NTLM exposure reduced. </p>
+<h2 id="hh-21--internal-scanning-and-service-discovery-pb">HH-21 ·
+Internal Scanning and Service Discovery </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Discovery | T1046 ·
+T1135 | Network (NDR/flow) | Foundational | Weekly | HH-17, HH-18 |
+</p>
+<p> Detect an internal host scanning the network for open ports,
+services and shares — a classic sign that an attacker (or worm) is
+looking for the next target after gaining a foothold. </p>
+<p> A compromised internal host is scanning the network —
+connecting to many hosts or many ports in a short time, or enumerating
+SMB shares broadly — which is abnormal for a normal workstation or
+server. </p>
+<p> <strong>T1046</strong> Network Service Discovery ·
+<strong>T1135</strong> Network Share Discovery. The signal is
+<em>fan-out</em>: one source touching an abnormal number of destinations
+or ports. </p>
+<p> Network flow/connection records (source, destination, port,
+count), SMB access logs (5140/5145), and EDR network telemetry; a
+baseline of normal per-host connection breadth. </p>
+<p> [Hypothesis: internal scanning from a foothold]</p>
+<p>[Compute connection fan-out per source (hosts, ports)]</p>
+<p>[Any host with abnormal fan-out?] [None: record
+assurance]</p>
+<p>[Filter legitimate scanners, monitoring, admin hosts]</p>
+<p>[Suspicious source remains?] [Benign scanner: baseline
+it]</p>
+<p>[Pivot: the host, the process scanning, what it found]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-22/IR-20 · detection for internal scanning] </p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Aggregate outbound internal connections per source: distinct
+destinations and distinct ports per time bin</td>
+<td>NDR/flow</td>
+<td>Fan-out table</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag sources far above baseline breadth, and broad SMB share
+enumeration</td>
+<td>Baseline</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Exclude authorised vulnerability scanners, monitoring and admin
+hosts</td>
+<td>Inventory</td>
+<td>Reduced set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Identify the scanning process on the host, and what it
+discovered/connected to next</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious. Raise IR-22 (or IR-20 if a worm)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for internal-scan fan-out from non-scanner hosts</td>
+<td>Detection eng.</td>
+<td>Rule</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>network_flow
+| where direction==&quot;internal&quot;
+| summarize dst_hosts=dcount(dst_ip), dst_ports=dcount(dst_port) by src_ip, bin(time,10m)
+| where dst_hosts &gt;= 50 or dst_ports &gt;= 20
+| join kind=leftouter (asset_roles) on $left.src_ip==$right.ip
+| where src_role != &quot;scanner&quot;</code></pre>
+<p></p>
+<p> Pivot to the process generating the scan (EDR), the
+foothold's origin (HH-01/05), and where the host moved next (HH-18). If
+it spreads by exploiting as it scans, treat as a worm (IR-20). </p>
+<p> Authorised vulnerability scanners, network-management
+and discovery tools, and some backup software. Exclude known scanners by
+IP/role; the residue is genuine. </p>
+<p> <strong>Outputs:</strong> scanning-source findings,
+verdicts. <strong>Detection:</strong> internal-scan fan-out rule
+excluding known scanners. <strong>Gap:</strong> network segments without
+flow visibility. </p>
+<p> <strong>Situation.</strong> Weekly internal-scan hunt.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Compute fan-out per source</td>
+<td>4 candidates</td>
+</tr>
+<tr>
+<td>+20 min</td>
+<td>3 were the authorised scanner and monitoring</td>
+<td>1 workstation touched 200 hosts on 445/3389</td>
+</tr>
+<tr>
+<td>+45 min</td>
+<td>The scanning process was a dropped tool; foothold via phishing
+(HH-01)</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>IR-22 raised; detection for scan fan-out added</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A foothold's reconnaissance scan detected,
+revealing an intrusion in its discovery stage. </p>

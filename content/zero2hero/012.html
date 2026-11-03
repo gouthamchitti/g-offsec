@@ -1,0 +1,164 @@
+<h1
+id="chapter-12--collection-command--control-and-exfiltration">Chapter 12
+— Collection, Command &amp; Control, and Exfiltration</h1>
+<p> <strong>The exercise nears its climax.</strong> Sam has
+found NovaForge's pump designs. "Now I gather what I came for, keep my
+remote control alive, and sneak the data out — ideally slowly, hidden
+inside traffic you allow. The data leaving is your last chance to catch
+me before the damage is done. Watch what goes <em>out</em>, Maya, not
+just what comes in." </p>
+<h2 id="121-command--control-c2--the-attackers-remote-control">12.1
+Command &amp; Control (C2) — the attacker's remote control</h2>
+<p>Once inside, the attacker needs a channel to send commands and
+receive data. C2 is a <strong>required, ongoing</strong> behaviour,
+which makes it detectable — especially its rhythm.</p>
+<p></p>
+<h3 id="s044--c2-over-web-protocols--beaconing-t1071001-t1573">S044 — C2
+over web protocols / beaconing (T1071.001, T1573)</h3>
+<p><strong>What it is.</strong> The implant calls home over HTTP/HTTPS
+(blends with web traffic; 443 is always open) on a schedule —
+<strong>beaconing</strong> — to fetch commands. Often encrypted;
+frameworks like Cobalt Strike, Sliver and Metasploit are common (know
+the names to recognise them). <strong>Impact.</strong> Persistent remote
+control; the backbone of a live intrusion. <strong>How it
+appears.</strong> <em>Network:</em> <strong>regular, periodic</strong>
+connections (e.g. every 30/60s, sometimes with jitter) to one
+destination; small requests, larger responses; new/low-reputation
+domain; unusual TLS/JA3 fingerprint or self-signed cert.
+<em>Windows:</em> a process (often injected/unusual) making those
+connections (Sysmon 3/22). <strong>IOA/IOC.</strong> <strong>Beacon
+regularity</strong> (humans are irregular; beacons are metronomic);
+rare/newly-registered destination; consistent small "check-in" size;
+suspicious TLS fingerprint; known-C2 default profiles. 
+NDR/proxy analytics for <strong>beaconing</strong> (periodicity
+detection); rare-destination and newly-registered-domain scoring;
+TLS/JA3(S) fingerprinting of known C2; correlate the network beacon with
+the owning process (endpoint) to prove it. This pairing — "the network
+says beacon, the endpoint says which process" — is the standard C2
+investigation.  Egress control (only proxied, allow-listed
+outbound); block newly-registered/low-reputation domains; TLS inspection
+where lawful/appropriate; threat-intel blocking. Response: block the
+destination, isolate the host, identify and remove the implant, hunt the
+domain fleet-wide. </p>
+<p></p>
+<h3 id="s045--c2-over-dns-tunnelling-t1071004-t1572">S045 — C2 over DNS
+tunnelling (T1071.004, T1572)</h3>
+<p><strong>What it is.</strong> Hiding commands/data inside DNS queries
+and responses (because DNS is almost always allowed out), encoding data
+in subdomains. <strong>Impact.</strong> Covert channel that evades many
+controls; used for C2 and exfiltration. <strong>How it appears.</strong>
+<em>Network/DNS logs:</em> <strong>high query volume to one
+domain</strong>; abnormally <strong>long/random subdomains</strong>;
+unusual record types (TXT, NULL); queries from a host to a domain no one
+else visits. <strong>IOA/IOC.</strong> Long encoded subdomains; one
+domain dominating a host's queries; high entropy in query names.  DNS-log analytics: per-host query volume to a single domain,
+subdomain length/entropy, unusual record types; NDR DNS-tunnelling
+detection. DNS logs are gold — collect them.  Force all
+DNS through controlled resolvers (block direct external DNS); DNS
+filtering/reputation; alert on tunnelling patterns. Response: block the
+domain, isolate, investigate. </p>
+<p></p>
+<h3
+id="s046--c2-over-legitimatecloud-services--other-channels-t1102-t1071">S046
+— C2 over legitimate/cloud services &amp; other channels (T1102,
+T1071)</h3>
+<p><strong>What it is.</strong> Using trusted services (cloud storage,
+code repos, chat/Slack/Telegram, pastebins) or protocols (ICMP, uncommon
+ports) as the C2 channel, so traffic goes to a reputable domain.
+<strong>Impact.</strong> Very stealthy — the destination looks benign.
+<strong>How it appears.</strong> <em>Network:</em> a server or odd
+process talking to a consumer cloud/chat service it has no business
+using; ICMP with payloads; traffic on unusual ports.
+<strong>IOA/IOC.</strong> Unexpected host→SaaS relationships; ICMP
+tunnelling; a process using a service it never should. 
+Baseline which hosts <em>should</em> talk to which services; flag
+anomalies (a database server posting to a chat API); ICMP payload
+analysis; egress-by-exception. Behaviour over reputation — the domain is
+trusted, the <em>relationship</em> is not.  Egress
+allow-listing per host role; block consumer cloud/chat where not needed;
+monitor server egress tightly. Response: block, isolate, investigate.
+</p>
+<h2 id="122-collection--gathering-the-loot">12.2 Collection — gathering
+the loot</h2>
+<p></p>
+<h3 id="s047--data-staging-and-archiving-t1560-t1074">S047 — Data
+staging and archiving (T1560, T1074)</h3>
+<p><strong>What it is.</strong> Before exfiltration, attackers
+<strong>collect</strong> target files into one place and
+<strong>compress/encrypt</strong> them (RAR/7-Zip/zip) to make transfer
+efficient and hidden. <strong>Impact.</strong> Precursor to
+exfiltration; a strong late-stage warning. <strong>How it
+appears.</strong> <em>Windows/Linux:</em> archiving tools run over
+document/share directories; large new archive files in staging paths
+(<code>%Temp%</code>, <code>/tmp</code>, a share); mass file
+<em>reads</em> across shares. <strong>IOA/IOC.</strong>
+<code>rar a</code>/<code>7z a</code>/<code>zip -r</code> over sensitive
+folders; large archives with odd names/extensions; one account reading
+many files across shares.  Alert on <strong>archiving
+tools operating on document/share paths</strong>, especially with
+passwords; large archive creation (Sysmon 11); mass file access by one
+account (5145). This is often the <strong>last</strong> clear warning
+before data leaves.  DLP; least privilege on shares;
+monitor archiving on servers; segmentation. Response: this is late —
+move fast to contain the account/host before exfil (S048). </p>
+<p></p>
+<h3 id="s048--exfiltration-largeover-c2to-cloud-t1041-t1567-t1048">S048
+— Exfiltration: large/over-C2/to cloud (T1041, T1567, T1048)</h3>
+<p><strong>What it is.</strong> Sending the collected data out — over
+the existing C2 channel, to attacker cloud storage
+(rclone/MEGA/Dropbox), over DNS, or to an FTP/SFTP server. Often the
+<em>point</em> of the whole intrusion; in "double extortion" ransomware,
+it precedes encryption. <strong>Impact.</strong> Confidentiality breach;
+regulatory and reputational damage; extortion leverage. <strong>How it
+appears.</strong> <em>Network:</em> <strong>large outbound</strong>
+transfers (bytes-out spikes), especially to cloud storage or a rare
+destination, often off-hours; <code>rclone</code>/cloud-CLI execution;
+DNS volume spikes (if tunnelled). <strong>IOA/IOC.</strong> Bytes-out
+anomaly vs baseline; destination = cloud storage/rare host;
+<code>rclone</code>/<code>curl -T</code>/<code>scp</code> to external;
+archive then upload sequence.  Proxy/firewall/NetFlow
+<strong>bytes-out analytics</strong> (per host/user vs baseline); alert
+on transfers to cloud-storage domains and rare destinations; DLP content
+inspection; correlate the archive (S047) → upload. Off-hours large
+uploads from a server that normally receives are a top signal.  DLP (block/alert on sensitive data leaving); egress control and
+cloud-storage restrictions; segmentation so servers can't freely reach
+the internet; data encryption at rest limits value. Response: block the
+destination, contain, quantify what left (for breach notification),
+preserve evidence. </p>
+<p></p>
+<ul>
+<li><strong>C2 is required and rhythmic</strong> → detect
+<strong>beaconing</strong> (periodicity), <strong>rare/new
+destinations</strong>, <strong>DNS tunnelling</strong> (long/random
+subdomains, one-domain volume), and <strong>abuse of trusted
+cloud/chat</strong> (baseline host→service relationships). Then
+<strong>correlate the network beacon to the owning
+process</strong>.</li>
+<li>Frameworks to recognise by name: <strong>Cobalt Strike, Sliver,
+Metasploit</strong> (and their default profiles/JA3 fingerprints).</li>
+<li><strong>Collection/staging</strong> (archiving over shares, big
+archives) is often the <strong>last clear warning</strong> before data
+leaves.</li>
+<li><strong>Exfiltration = bytes-out anomaly</strong> to cloud storage /
+rare hosts, often off-hours; <strong>DLP + egress control</strong> are
+the key defences; in double-extortion ransomware, exfil precedes
+encryption.</li>
+<li>Golden rule: <strong>watch what goes OUT</strong>, not just what
+comes in. </li>
+</ul>
+<p> Modern ransomware is usually "double extortion": the
+crew <strong>exfiltrates</strong> the data first (to pressure you with
+leaks) and <strong>then encrypts</strong>. That means the exfiltration
+stage — a large upload to cloud storage, often via rclone — is a real
+chance to catch the attack <em>before</em> the encryption ever happens.
+Public reports on groups like Cl0p and BlackCat describe exactly this
+order. Bytes-out monitoring and DLP are not optional. </p>
+<p></p>
+<p class="q">Q1. What makes beaconing detectable even when the C2 traffic is encrypted?</p>
+<p class="a">Its rhythm and metadata. You can't read encrypted payloads, but beacons call home on a regular interval (often with slight jitter), to a rare or new destination, with a consistent small "check-in" size and sometimes an unusual TLS fingerprint. Humans generate irregular traffic; that metronomic regularity is the tell.</p>
+<p class="q">Q2. Why is DNS a favourite covert channel, and what are the tells?</p>
+<p class="a">Because DNS is almost always allowed outbound and often unmonitored. Tells: high query volume from one host to a single domain, abnormally long or high-entropy subdomains (encoded data), and unusual record types like TXT/NULL. Force DNS through controlled, logged resolvers and analyse those patterns.</p>
+<p class="q">Q3. You detect 7-Zip creating a large password-protected archive of the finance share at 2 a.m. Why act immediately?</p>
+<p class="a">It's data staging (collection) — the step right before exfiltration. It's often the last clear warning, so you contain the account/host now to prevent the upload, then investigate scope. Waiting risks the data leaving.</p>
+<p class="q">Q4. In double-extortion ransomware, where is the best pre-encryption detection opportunity?</p>
+<p class="a">The exfiltration stage: a large outbound transfer (often via rclone to cloud storage, off-hours) happens before encryption to enable leak-based extortion. Bytes-out anomaly detection and DLP can catch it and let you contain before any files are encrypted.</p>

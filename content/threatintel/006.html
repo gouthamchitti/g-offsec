@@ -1,0 +1,551 @@
+<h1 id="part-d--operational-integration-playbooks-part">Part D —
+Operational Integration Playbooks </h1>
+<p><span class="pn">Playbooks TI-P11 to TI-P14 — connecting intel to
+action</span></p>
+<h2 id="ti-p11--intelligence-driven-threat-hunt-tasking-pb">TI-P11 ·
+Intelligence-Driven Threat-Hunt Tasking </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | A tasked, prioritised hunt from
+intelligence | Hunt team / SOC | On relevant intel | TI-P01, TI-P04,
+Hunting book | </p>
+<p> Convert relevant threat intelligence into specific,
+prioritised hunt tasks — turning "this actor uses technique X" into
+"hunt for technique X in our environment", and feeding the results back
+into intelligence. </p>
+<p> <em>Given this intelligence, is the described adversary
+activity present in our environment?</em> </p>
+<p> <strong>Triggers:</strong> relevant intel with TTPs (from
+TI-P01/P03/P04/R06). <strong>Inputs:</strong> the TTPs/IOCs and
+ATT&amp;CK mapping; the hunt team's capability and data coverage; the
+hunt library (Volume 2). </p>
+<p> [Relevant intel with TTPs received]</p>
+<p>[Translate TTPs into testable hunt hypotheses]</p>
+<p>[Check data coverage for each hypothesis] [Gap: note visibility
+gap, adjust]</p>
+<p>[Prioritise and task hunts (map to the hunt library)]</p>
+<p>[Hunts executed → findings returned]</p>
+<p>[Findings feed back: new IOCs, detections, or an incident]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Translate the intel's TTPs into specific, testable hunt
+hypotheses</td>
+<td>Analyst</td>
+<td>Hunt hypotheses</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Check data coverage for each; flag visibility gaps where you can't
+hunt</td>
+<td>Analyst</td>
+<td>Coverage check</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Prioritise and task hunts, mapping to the hunt library (Volume 2)
+where a matching hunt exists</td>
+<td>CTI + hunt</td>
+<td>Hunt tasking</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Hand to the hunt team with the intel context; they execute (Volume 2
+procedures)</td>
+<td>Hunt team</td>
+<td>Hunt execution</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Route findings: new IOCs (TI-R01/R03), detections (TI-P12), or an
+incident (IR); update the intel record</td>
+<td>Analyst</td>
+<td>Closed loop</td>
+</tr>
+</tbody>
+</table>
+<p> This is the bridge from intelligence to hunting:
+intelligence supplies the <em>hypothesis</em> (grounded in a real
+adversary's TTPs), and the hunt tests it. Prioritise hunts for TTPs the
+intel says are relevant <em>and</em> that you can actually see. Feed
+every result back — hunting also validates and enriches the
+intelligence. </p>
+<p> A hunt that finds nothing is only as strong as your
+visibility — flag coverage gaps as findings. Don't task hunts for
+techniques you can't observe without also raising the logging gap.
+</p>
+<p> <strong>Product:</strong> prioritised, intel-grounded
+hunt tasks and their results. <strong>Dissemination &amp;
+action:</strong> to the hunt team for execution; results back to intel,
+detection (TI-P12), and IR as appropriate. Directly feeds Volume 2
+(Threat Hunting Playbooks). </p>
+<p> <strong>Situation.</strong> TI-P04 identified an APT's use
+of a specific persistence technique relevant to you.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hypothesis: the technique would appear as a specific artefact</td>
+<td>Hypothesis</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Coverage: we log the needed data</td>
+<td>Coverage OK</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Task the matching hunt from Volume 2</td>
+<td>Tasked</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Hunt team executes across the estate</td>
+<td>Executed</td>
+</tr>
+<tr>
+<td>5</td>
+<td>No presence found; assurance recorded; a detection built anyway</td>
+<td>Closed loop</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Intelligence turned into a targeted hunt,
+producing either detection of the actor or graded assurance plus a new
+detection. </p>
+<h2 id="ti-p12--intelligence-to-detection-engineering-pb">TI-P12 ·
+Intelligence-to-Detection Engineering </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | New/updated detections from
+intelligence | Detection engineering / SOC | Continuous | TI-P01,
+TI-R06, TI-P11 | </p>
+<p> Systematically convert intelligence about adversary behaviour
+into durable detections, prioritising high-value behavioural rules over
+brittle indicator matches, and measuring coverage against ATT&amp;CK.
+</p>
+<p> <em>Can we detect the adversary behaviours our intelligence
+describes, and where are our detection gaps?</em> </p>
+<p> <strong>Triggers:</strong> new TTP intelligence; a hunt
+finding (TI-P11); a malware report (TI-R06). <strong>Inputs:</strong>
+the behaviour to detect (ATT&amp;CK-mapped); data coverage; the
+detection platform; a testing capability. </p>
+<p> [Intelligence describing adversary behaviour]</p>
+<p>[Map to ATT&amp;CK; check current detection coverage] [Already
+covered: validate, close]</p>
+<p>[Design a detection (prefer behaviour over indicator)]</p>
+<p>[Build and test against benign + malicious samples]</p>
+<p>[Acceptable fidelity (catches it, low false positives)?] [Too
+noisy: tune or re-scope]</p>
+<p>[Deploy · document · track ATT&amp;CK coverage] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Map the behaviour to ATT&amp;CK; check whether existing detections
+already cover it</td>
+<td>ATT&amp;CK/detection</td>
+<td>Coverage decision</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Design a detection, preferring behavioural logic (high on the
+Pyramid of Pain) over single indicators</td>
+<td>Detection eng.</td>
+<td>Detection design</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Build and test against both benign baselines and malicious
+samples/emulation</td>
+<td>Detection eng.</td>
+<td>Tested rule</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Assess fidelity; tune to balance catch-rate and false positives</td>
+<td>Detection eng.</td>
+<td>Tuned rule</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Deploy, document (with the intel rationale), and update the
+ATT&amp;CK coverage map</td>
+<td>Detection eng.</td>
+<td>Deployed detection</td>
+</tr>
+</tbody>
+</table>
+<p> Convert intelligence into detections that sit high on the
+Pyramid of Pain: a rule for the <em>behaviour</em> (e.g. the persistence
+mechanism) outlasts a rule for one hash or domain. Track every detection
+against ATT&amp;CK so you can see, and report, your coverage growing
+over time. </p>
+<p> A detection that isn't tested is a false comfort. Validate
+against real malicious samples/emulation and realistic benign data
+before trusting it, and record its known blind spots. </p>
+<p> <strong>Product:</strong> tested, documented detections
+tied to intelligence and mapped to ATT&amp;CK, plus an updated coverage
+map. <strong>Dissemination &amp; action:</strong> deployed to the SOC;
+coverage map to leadership (TI-P08) to show detection maturity. </p>
+<p> <strong>Situation.</strong> A malware report (TI-R06)
+describes a distinctive persistence behaviour.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Map to ATT&amp;CK; not currently detected</td>
+<td>Gap</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Design a behavioural rule (not just the hash)</td>
+<td>Design</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Test against samples + benign data</td>
+<td>Tested</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Tune to remove a benign trigger</td>
+<td>Tuned</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Deployed; coverage map updated</td>
+<td>Detection live</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Intelligence turned into a durable
+behavioural detection and measurable ATT&amp;CK coverage growth. </p>
+<h2
+id="ti-p13--intelligence-support-to-incident-response-f3ead-pb">TI-P13 ·
+Intelligence Support to Incident Response (F3EAD) </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | Intel support that accelerates and
+enriches IR | IR / SOC / CTI | On every significant incident | TI-R05,
+TI-P05, IR playbooks | </p>
+<p> Provide intelligence support throughout an incident — context
+on the adversary, enrichment of artefacts, anticipation of next moves —
+and capture the incident's own findings back into intelligence, using
+the F3EAD loop that links operations and intelligence. </p>
+<p> <em>Who is this, what will they do next, and what does this
+incident teach us for the future?</em> </p>
+<p> <strong>Triggers:</strong> a significant incident (from
+any IR playbook). <strong>Inputs:</strong> incident artefacts (IOCs,
+TTPs, timeline); the TIP and actor profiles; enrichment/pivoting tools.
+</p>
+<p> [Significant incident underway]</p>
+<p>[FIND/FIX: enrich incident artefacts; provide adversary
+context]</p>
+<p>[FINISH: support containment/eradication with intel on the
+actor]</p>
+<p>[EXPLOIT: extract new IOCs/TTPs from the incident
+(TI-R05/R06)]</p>
+<p>[ANALYSE: attribution &amp; anticipation (TI-P05); what's
+next?]</p>
+<p>[DISSEMINATE: feed intel back to IR, detections, and the TIP]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>(Find/Fix) Enrich incident artefacts (TI-R01/R05) and provide
+adversary context to the IR team</td>
+<td>CTI + IR</td>
+<td>Enriched context</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>(Finish) Support containment/eradication with intel on the actor's
+persistence and likely footholds</td>
+<td>CTI</td>
+<td>Response support</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Collect</span></td>
+<td>(Exploit) Extract new IOCs/TTPs and infrastructure from the incident
+(TI-R05/R06)</td>
+<td>CTI</td>
+<td>New intel</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>(Analyse) Assess attribution (TI-P05) and anticipate the adversary's
+next moves</td>
+<td>CTI</td>
+<td>Assessment</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>(Disseminate) Feed the intel back to IR, detection (TI-P12), hunting
+(TI-P11), and the TIP</td>
+<td>CTI</td>
+<td>Closed loop</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>F3EAD</strong> makes intelligence and incident
+response feed each other: the incident is a rich intelligence source
+(Exploit/Analyse), and intelligence makes the response faster and more
+complete (Find/Fix/Finish). During the incident, anticipation is the key
+value-add — telling IR where the adversary will go next based on their
+known behaviour. </p>
+<p> During a live incident, distinguish confirmed incident
+facts from external intel assumptions; don't let a preferred attribution
+steer response. Deliver intelligence at the tempo IR needs — timely and
+caveated beats perfect and late. </p>
+<p> <strong>Product:</strong> live intelligence support
+(context, anticipation) and post-incident intelligence gains (new IOCs,
+TTPs, attribution). <strong>Dissemination &amp; action:</strong> to IR
+during the incident; to detection/hunting/TIP afterwards, closing the
+F3EAD loop. </p>
+<p> <strong>Situation.</strong> An intrusion (IR-02) is
+underway; IR requests intel support.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Enrich the observed C2 and tooling; profile the likely actor</td>
+<td>Context to IR</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Advise likely persistence spots to check</td>
+<td>Faster eradication</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Extract new infrastructure via pivoting (TI-R05)</td>
+<td>New intel</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Moderate-confidence attribution; anticipate data-theft goal</td>
+<td>Assessment</td>
+</tr>
+<tr>
+<td>5</td>
+<td>New IOCs blocked, detections built, TIP updated</td>
+<td>Loop closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Intelligence sped the response and the
+incident enriched the intelligence — the F3EAD loop in action. </p>
+<h2
+id="ti-p14--threat-intelligence-sharing-and-isac-collaboration-pb">TI-P14
+· Threat-Intelligence Sharing and ISAC Collaboration </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Playbook | Two-way intelligence sharing with the
+community | CTI / SOC / leadership | Continuous | TI-R04, TI-P02, TI-P08
+| </p>
+<p> Participate effectively in intelligence-sharing communities
+(ISACs, trust groups, partners) — both consuming shared intelligence and
+contributing back — to gain early warning while protecting sources and
+complying with handling rules. </p>
+<p> <em>What is the community seeing that we should act on, and
+what can we safely share to strengthen collective defence?</em> </p>
+<p> <strong>Triggers:</strong> continuous participation; a
+shareable finding; incoming shared intel. <strong>Inputs:</strong>
+ISAC/trust-group memberships; sharing agreements and TLP rules;
+sanitisation capability; leadership/legal policy on sharing. </p>
+<p> [Participate in sharing communities]</p>
+<p>[Consume shared intel; validate and grade (TI-R04)] [Not
+relevant: note]</p>
+<p>[Action relevant shared intel (block/hunt/detect)]</p>
+<p>[Identify our own shareable findings]</p>
+<p>[Sanitise: remove sensitive data; set correct TLP] [Can't
+sanitise safely: don't share]</p>
+<p>[Contribute back · maintain trust · track value both ways]
+</p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Consume intelligence shared by ISACs/trust groups/partners; validate
+and grade it (TI-R04)</td>
+<td>CTI</td>
+<td>Shared intel</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Action relevant shared intel internally (block/hunt/detect)</td>
+<td>SOC</td>
+<td>Internal action</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Identify your own findings worth sharing (with reciprocity in
+mind)</td>
+<td>CTI</td>
+<td>Share candidates</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Sanitise: strip sensitive/attributable data and set the correct TLP;
+get policy/legal sign-off if needed</td>
+<td>CTI/legal</td>
+<td>Shareable product</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Contribute back to the community; honour handling rules to maintain
+trust</td>
+<td>CTI</td>
+<td>Contribution</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Track the value gained and given; strengthen the most useful
+relationships</td>
+<td>CTI lead</td>
+<td>Relationship value</td>
+</tr>
+</tbody>
+</table>
+<p> Sharing communities are among the best early-warning
+sources because peers in your sector are hit first. But it is a two-way
+relationship built on trust — organisations that only take, or that
+mishandle TLP, get frozen out. Contribute usefully, sanitise carefully,
+and honour handling rules absolutely. </p>
+<p> Never share what could expose your organisation or breach
+TLP/legal obligations. Sanitise thoroughly and get sign-off for
+sensitive shares. When unsure whether something is safe to share, don't
+— trust is hard to rebuild. </p>
+<p> <strong>Product:</strong> actioned inbound intelligence
+and sanitised outbound contributions, within handling rules.
+<strong>Dissemination &amp; action:</strong> inbound intel to internal
+defence; outbound contributions to the community; relationship value
+tracked to inform participation (and TI-P08 landscape input). </p>
+<p> <strong>Situation.</strong> Your sector ISAC shares
+indicators from a peer's recent incident.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Consume and grade the shared indicators</td>
+<td>Validated</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Block relevant ones; hunt for prior contact</td>
+<td>Internal action</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Later, your own related finding is worth sharing</td>
+<td>Candidate</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Sanitise (remove internal detail); set TLP:AMBER</td>
+<td>Shareable</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Contributed back to the ISAC</td>
+<td>Reciprocated</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Relationship value logged</td>
+<td>Strengthened</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Early warning gained from the community and
+repaid in kind, strengthening collective defence and the organisation's
+standing. </p>

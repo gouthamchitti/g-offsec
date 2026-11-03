@@ -1,0 +1,459 @@
+<h2 id="hh-03--living-off-the-land-execution-lolbins-pb">HH-03 ·
+Living-off-the-Land Execution (LOLBins) </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Execution / Defense
+Evasion | T1218 · T1059 · T1105 | Endpoint (EDR) | Intermediate |
+Monthly | HH-01, HH-11, HH-14 | </p>
+<p> Find abuse of trusted, signed Windows binaries (LOLBins) that
+attackers use to execute code, download payloads or bypass controls
+while blending in with normal system activity. </p>
+<p> An attacker is using signed Microsoft binaries —
+<code>rundll32</code>, <code>regsvr32</code>, <code>mshta</code>,
+<code>installutil</code>, <code>msbuild</code>, <code>certutil</code>,
+<code>bitsadmin</code> and similar — in ways their normal function does
+not require, such as fetching a remote URL, running script content, or
+executing from a user-writable path. </p>
+<p> <strong>T1218</strong> System Binary Proxy Execution ·
+<strong>T1059</strong> Command and Scripting Interpreter ·
+<strong>T1105</strong> Ingress Tool Transfer. These binaries are signed
+and trusted, so hunting the <em>anomalous use</em> (not the binary
+itself) is what matters — high on the Pyramid of Pain. </p>
+<p> Endpoint process creation with full command lines, module
+loads, and outbound network connections keyed to the process. Sysmon
+1/3/7 or EDR equivalent. </p>
+<p> [Hypothesis: LOLBins are being used to fetch/run
+code]</p>
+<p>[Query each LOLBin with anomalous arguments (URLs, script, odd
+paths)]</p>
+<p>[Any anomalous invocations?] [None: record assurance]</p>
+<p>[Filter known-good software/management use per binary]</p>
+<p>[Suspicious use remains?] [Benign: document per-binary
+look-alikes]</p>
+<p>[Pivot: parent process, network, files written, user]</p>
+<p>[Malicious?] [Benign: tune]</p>
+<p>[Hand to IR-08 · detection + WDAC/ASR block per binary] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Query each high-risk LOLBin's invocations with command lines over
+the window</td>
+<td>EDR</td>
+<td>Per-binary lists</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Flag anomalies: <code>certutil</code>/<code>bitsadmin</code> with a
+URL; <code>regsvr32 /i:http</code>; <code>rundll32</code> with a URL or
+JS; <code>mshta http</code>;
+<code>msbuild</code>/<code>installutil</code> running inline code</td>
+<td>EDR</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Remove legitimate software installs, patch tooling and admin
+scripts</td>
+<td>Baseline</td>
+<td>Reduced set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Pull parent process, network connections, files written, and the
+user for each survivor</td>
+<td>EDR</td>
+<td>Lead detail</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm malicious vs. benign. Raise IR-08 if malicious</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection per abused pattern; recommend WDAC/AppLocker or ASR to
+block the abused paths</td>
+<td>Detection eng.</td>
+<td>Rules</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_creation
+| where process in~ (&quot;certutil.exe&quot;,&quot;bitsadmin.exe&quot;,&quot;regsvr32.exe&quot;,&quot;rundll32.exe&quot;,&quot;mshta.exe&quot;,&quot;installutil.exe&quot;,&quot;msbuild.exe&quot;,&quot;cscript.exe&quot;)
+| where (process==&quot;certutil.exe&quot;  and cmdline has_any (&quot;-urlcache&quot;,&quot;-decode&quot;,&quot;http&quot;))
+     or (process==&quot;bitsadmin.exe&quot; and cmdline has &quot;transfer&quot;)
+     or (process==&quot;regsvr32.exe&quot;  and cmdline has_any (&quot;/i:http&quot;,&quot;scrobj&quot;))
+     or (process==&quot;rundll32.exe&quot;  and cmdline matches regex @&quot;http|javascript:|\.dll,\s*#?\d&quot;)
+     or (process==&quot;mshta.exe&quot;     and cmdline has &quot;http&quot;)
+| project time, host, user, process, cmdline, parent_process</code></pre>
+<p></p>
+<p> Pivot to the downloaded file's hash (hunt estate-wide), the
+network destination (HH-22), the parent (was it Office? → HH-01), and
+any persistence created afterwards (HH-06/07/08). </p>
+<p> <code>certutil</code> used legitimately by IT for
+certificates; <code>msbuild</code> on developer machines;
+<code>rundll32</code> in normal OS operation; management agents using
+<code>bitsadmin</code>. Scope by host role (developer vs. general user)
+and by signed parent. </p>
+<p> <strong>Outputs:</strong> per-binary anomaly findings,
+verdicts, exclusions. <strong>Detection:</strong> rules per abused
+pattern (e.g. "certutil downloading over HTTP"), plus WDAC/ASR blocks
+for the abused binaries where feasible. <strong>Gap:</strong> hosts
+without module-load or network telemetry. </p>
+<p> <strong>Situation.</strong> Monthly LOLBin hunt across
+servers and workstations.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Query 8 LOLBins with anomalous args over 30 days</td>
+<td>40 candidates</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>Removed dev <code>msbuild</code> and IT <code>certutil</code> cert
+use</td>
+<td>6 remain</td>
+</tr>
+<tr>
+<td>+55 min</td>
+<td><code>regsvr32 /i:http://…scrobj.dll</code> on 2 hosts</td>
+<td>2 true leads</td>
+</tr>
+<tr>
+<td>+80 min</td>
+<td>Pivot: both fetched the same payload; parent was a phishing doc</td>
+<td>IR-08 raised; detection + ASR block added</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A signed-binary proxy-execution technique
+caught and blocked, with two durable detections created. </p>
+<h2 id="hh-04--exploitation-of-a-public-facing-application-pb">HH-04 ·
+Exploitation of a Public-Facing Application </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Initial Access |
+T1190 · T1505.003 · T1133 | Web · Endpoint · Network | Intermediate |
+Monthly / intel-triggered | HH-05, HH-22 | </p>
+<p> Detect signs that an internet-facing application or appliance
+has been exploited — a web process spawning a shell, a web shell being
+accessed, or an edge device behaving abnormally — before it becomes a
+foothold. </p>
+<p> An attacker has exploited a public-facing service (web app,
+VPN, gateway) and either dropped a web shell or is executing commands,
+which would appear as a web-server or appliance process spawning a
+shell, new files in the web root, or outbound connections from a device
+that should only receive them. </p>
+<p> <strong>T1190</strong> Exploit Public-Facing Application ·
+<strong>T1505.003</strong> Web Shell · <strong>T1133</strong> External
+Remote Services. Focus on post-exploitation behaviour
+(process/file/network) rather than the specific exploit, so the hunt
+survives new CVEs. </p>
+<p> Web-server and application logs, WAF logs, endpoint
+process/file events on web/app servers, file-integrity monitoring of web
+roots, and network flow from DMZ hosts. </p>
+<p> [Hypothesis: a public-facing app was exploited]</p>
+<p>[Hunt web-tier process anomalies + new web-root files +
+outbound-from-edge]</p>
+<p>[Any anomalies?] [None: record assurance, confirm edge
+logging]</p>
+<p>[Analyse: web process → shell? unexpected file? beaconing from
+DMZ?]</p>
+<p>[Suspicious?] [Benign deploy/admin: document]</p>
+<p>[Pivot: request logs for the exploit, timeline, backend
+access]</p>
+<p>[Confirmed exploitation?] [Benign: tune]</p>
+<p>[Hand to IR-21/IR-25 · detection + patch priority] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Scope</span></td>
+<td>List all internet-facing apps/appliances and their server hosts</td>
+<td>Exposure inventory</td>
+<td>Target list</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>On those hosts: web/app process spawning shells, new files in web
+roots, and outbound connections initiated by edge devices</td>
+<td>EDR + FIM</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Separate legitimate deployments/admin from suspicious. Look for
+small script files and encoded POSTs</td>
+<td>Logs</td>
+<td>Suspicious set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>Find the initiating request in web/WAF logs; build the timeline;
+check backend/database access</td>
+<td>Web/WAF logs</td>
+<td>Exploit evidence</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm exploitation. Raise IR-21 (edge) or IR-25 (web shell)</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for web-process-spawns-shell and web-root writes; feed the
+CVE to vuln management</td>
+<td>Detection eng.</td>
+<td>Rules + ticket</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>process_creation
+| where parent_process in~ (&quot;w3wp.exe&quot;,&quot;httpd&quot;,&quot;nginx&quot;,&quot;php-fpm&quot;,&quot;tomcat*&quot;,&quot;java&quot;)
+| where child_process in~ (&quot;cmd.exe&quot;,&quot;powershell.exe&quot;,&quot;bash&quot;,&quot;sh&quot;,&quot;whoami.exe&quot;,&quot;net.exe&quot;)
+| project time, host, parent_process, child_process, cmdline
+| union (file_events | where path matches regex @&quot;\\(wwwroot|htdocs|webapps)\\.*\.(aspx|php|jsp|ashx)$&quot; and action==&quot;create&quot;)</code></pre>
+<p></p>
+<p> Pivot to the exact exploit request (WAF/web logs), the
+attacker source IP, backend/database queries after exploitation
+(HH-25/IR-24), and any lateral movement from the server (HH-18). </p>
+<p> Legitimate deployments writing to the web root; admins
+running commands on the server; monitoring agents making outbound calls.
+Exclude by change window, deployment account, and known agent
+destinations. </p>
+<p> <strong>Outputs:</strong> exploited-host findings,
+exploit evidence, verdicts. <strong>Detection:</strong> "web/app process
+spawned a shell" and "new executable script file in a web root"; feed
+the CVE to vulnerability management for priority patching.
+<strong>Gap:</strong> edge devices without process/network logging (very
+common). </p>
+<p> <strong>Situation.</strong> An advisory reports active
+exploitation of a gateway product you run; you trigger HH-04.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Focus on the affected appliance and its host</td>
+<td>Target scoped</td>
+</tr>
+<tr>
+<td>+30 min</td>
+<td>Outbound connection initiated by the appliance to a hosting IP</td>
+<td>1 anomaly</td>
+</tr>
+<tr>
+<td>+60 min</td>
+<td>A new file appeared on the appliance filesystem</td>
+<td>Web shell suspected</td>
+</tr>
+<tr>
+<td>+90 min</td>
+<td>WAF logs show the exploit path hit before the file appeared</td>
+<td>IR-21 raised; patch prioritised</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> Exploitation confirmed early via behaviour,
+incident opened, and the CVE fast-tracked for patching everywhere.
+</p>
+<h2 id="hh-05--suspicious-first-time--anomalous-remote-access-pb">HH-05
+· Suspicious First-Time / Anomalous Remote Access </h2>
+<p> | ATT&amp;CK tactic | Techniques | Data domain | Difficulty
+| Frequency | Related | |---|---|---|---|---|---| | Initial Access /
+Persistence | T1133 · T1078 · T1021 | Identity · Network | Foundational
+| Weekly | HH-04, HH-27 | </p>
+<p> Find valid-account access through remote services (VPN, RDP
+gateway, SSH, remote-management tools) that is anomalous for the user —
+a new location, device, or tool — indicating stolen credentials or an
+unmanaged access path. </p>
+<p> An attacker is using stolen valid credentials to log in
+through a remote-access service, which appears as a successful
+authentication that is anomalous for that account: a first-time
+country/ASN, an unusual device or user agent, an odd hour, or the use of
+a remote tool not normally associated with the user. </p>
+<p> <strong>T1133</strong> External Remote Services ·
+<strong>T1078</strong> Valid Accounts · <strong>T1021</strong> Remote
+Services. Because the credentials are valid, the signal is <em>anomaly
+against the user's baseline</em>, not a failed login. </p>
+<p> VPN, RDP-gateway, SSH and IdP sign-in logs with source
+IP/ASN/geo, device and user agent; an inventory of approved
+remote-management tools; a per-user baseline of normal access. </p>
+<p> [Hypothesis: valid accounts are being used from anomalous
+remote access]</p>
+<p>[Baseline each user's normal remote access · flag
+deviations]</p>
+<p>[Any anomalous successful remote logons?] [None: record
+assurance]</p>
+<p>[Enrich: geo/ASN reputation, impossible travel, new device]</p>
+<p>[Still suspicious after context?] [Legit travel/new device
+confirmed: document]</p>
+<p>[Pivot: what did the session do? new tools, movement, data?]</p>
+<p>[Malicious?] [Benign: tune baseline]</p>
+<p>[Hand to IR-10/IR-12 · detection for anomalous remote logon]
+</p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Data / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather successful remote-access authentications for the window with
+source, device and time</td>
+<td>VPN/IdP/SSH logs</td>
+<td>Logon set</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Compare against each user's baseline; flag new country/ASN, new
+device, odd hours, impossible travel</td>
+<td>Baseline</td>
+<td>Anomaly set</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Enrich source IPs (hosting/VPN/proxy ASNs, reputation)</td>
+<td>Threat intel</td>
+<td>Enriched set</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p4">Pivot</span></td>
+<td>For strong anomalies, review what the session did: tools launched,
+hosts reached, data accessed</td>
+<td>EDR/logs</td>
+<td>Session activity</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Validate</span></td>
+<td>Confirm with the user where possible. Raise IR-10/IR-12 if
+malicious</td>
+<td>Analyst</td>
+<td>Verdict</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Automate</span></td>
+<td>Detection for anomalous remote logon; feed to Conditional Access
+risk policies</td>
+<td>Detection eng.</td>
+<td>Rule/policy</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<pre><code>remote_auth (vpn/idp/ssh)
+| where result==&quot;success&quot;
+| summarize countries=make_set(geo_country), asns=make_set(asn), devices=make_set(device) by user, bin(time,1d)
+| join kind=inner (user_baseline) on user
+| where geo_country !in (baseline_countries) or asn !in (baseline_asns) or device !in (baseline_devices)
+| project time, user, geo_country, asn, device, source_ip</code></pre>
+<p></p>
+<p> Pivot to the session's downstream activity (movement HH-18,
+discovery HH-17), the account's other sign-ins (HH-27), and whether MFA
+was satisfied normally or bypassed (IR-10). </p>
+<p> Genuine travel, home/mobile networks, corporate VPN
+egress, and legitimate new devices. Maintain and update per-user
+baselines; confirm with the user before escalating. </p>
+<p> <strong>Outputs:</strong> anomalous remote-access
+findings, verdicts, updated baselines. <strong>Detection:</strong>
+risk-based rule for anomalous remote logon feeding Conditional Access.
+<strong>Gap:</strong> remote-access paths without centralised logging
+(e.g. an unmanaged RMM tool). </p>
+<p> <strong>Situation.</strong> Weekly HH-05 over VPN and IdP
+sign-ins.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Hunt step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Baseline vs. week's remote logons</td>
+<td>5 anomalies</td>
+</tr>
+<tr>
+<td>+25 min</td>
+<td>3 were genuine travel; 2 from a hosting ASN</td>
+<td>2 leads</td>
+</tr>
+<tr>
+<td>+50 min</td>
+<td>One user's session installed a remote tool and scanned
+internally</td>
+<td>Malicious confirmed</td>
+</tr>
+<tr>
+<td>+70 min</td>
+<td>IR-12 raised; detection tuned to catch hosting-ASN logins with new
+devices</td>
+<td>Hunt closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A credential-theft access path caught, with
+a risk-based detection feeding into Conditional Access. </p>

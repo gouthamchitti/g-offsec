@@ -1,0 +1,608 @@
+<h2
+id="ir-43--third-party--managed-service-provider-compromise-pb">IR-43 ·
+Third-Party / Managed-Service-Provider Compromise </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Supply chain / Third party | SEV-2
+(SEV-1 if MSP has broad access) | T1199 · T1078 · T1133 | IC + SOC2 +
+LEG | IR-40, IR-44, IR-16 | </p>
+<p> Contain the risk from a compromised vendor, MSP or contractor
+who has access to your environment, by cutting or constraining that
+access and checking what was done through it. </p>
+<h3 id="triggers">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendor/MSP</td>
+<td>The provider notifies you that they were breached</td>
+<td>High</td>
+</tr>
+<tr>
+<td>SOC</td>
+<td>Suspicious activity via a vendor's account, VPN, or
+remote-management tool</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Intel</td>
+<td>A managed provider named in active-exploitation reporting</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inventory of third-party access (accounts, VPNs, tools,
+integrations)</td>
+<td>Vendor access cut or constrained; activity reviewed</td>
+</tr>
+<tr>
+<td>The vendor's incident details and your contract/DPA</td>
+<td>A record of what was done via vendor access</td>
+</tr>
+<tr>
+<td>Logs of vendor activity in your environment</td>
+<td>Rotated shared credentials; tightened third-party controls</td>
+</tr>
+</tbody>
+</table>
+<p> [Vendor/MSP compromise reported or detected]</p>
+<p>[Identify all access the vendor has (accounts, VPN, tools,
+integrations)]</p>
+<p>[Disable or restrict the vendor's access immediately]</p>
+<p>[Review what was done via that access in the exposure
+window]</p>
+<p>[Did the attacker act in our environment through the vendor?]
+[No activity: keep access constrained, obtain vendor report]</p>
+<p>[Run the matching internal playbook (IR-16/IR-22/IR-24)]</p>
+<p>[Rotate shared credentials · reassess vendor risk · close]
+</p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Enumerate every access path the vendor has: accounts, VPN, jump
+hosts, RMM tools, API integrations, and data access</td>
+<td>SOC2</td>
+<td>Access inventory</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Disable or tightly restrict the vendor's access (or require
+re-authentication through a monitored path)</td>
+<td>IAM / NET</td>
+<td>Containment log</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Review all activity via the vendor's access during the exposure
+window</td>
+<td>SOC2</td>
+<td>Activity review</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If malicious activity occurred, run the matching internal playbook
+(privilege abuse, movement, data access)</td>
+<td>IR</td>
+<td>Cross-reference</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Eradicate</span></td>
+<td>Rotate any shared or vendor-held credentials and keys</td>
+<td>IAM</td>
+<td>Rotation log</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Obtain the vendor's incident report and confirm remediation before
+restoring access, under LEG review</td>
+<td>LEG / SOC2</td>
+<td>Vendor report</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Reassess the vendor's risk, enforce least-privilege and just-in-time
+access, and require security attestations</td>
+<td>SOC2 / LEG</td>
+<td>Vendor controls</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the MSP has broad administrative access (e.g. manages your
+endpoints or identity) → <strong>SEV-1</strong>, because their
+compromise is effectively yours (link to IR-05/IR-40 patterns).</li>
+<li>IF the vendor tool was used to deploy malware →
+<strong>IR-40/IR-05</strong>.</li>
+<li>IF the vendor is slow to share details → LEG enforces contractual
+obligations. </li>
+</ul>
+<p> <strong>Preserve:</strong> vendor access logs, RMM/VPN
+session records, the vendor's advisory, and activity logs in your
+environment.<br />
+<strong>IOCs / IOAs:</strong> vendor account use outside agreed
+hours/tasks; RMM commands you did not request; new integrations; access
+from the vendor's account to systems it does not support. </p>
+<p> TO: [Vendor/MSP] · FROM: [Our IC] · TLP:AMBER<br />
+Following [their notice / our detection], we have restricted your access
+to our environment as a precaution. Please provide: the scope and
+timeline of your incident, whether our environment was accessed, and
+your remediation status. We will restore access after joint review.
+Reference: [ticket]. </p>
+<p> <strong>Situation.</strong> An MSP that manages the
+company's endpoints reports it was breached.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>MSP notifies of a breach of their RMM platform</td>
+<td>MSP access to our RMM disabled (steps 1–2)</td>
+</tr>
+<tr>
+<td>D0 +3h</td>
+<td>Review shows no unexpected RMM commands in our tenant</td>
+<td>No activity found; vendor report requested (steps 3, 6)</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>Shared service credentials rotated</td>
+<td>Step 5</td>
+</tr>
+<tr>
+<td>D+5</td>
+<td>MSP confirms remediation; access restored with JIT and
+monitoring</td>
+<td>Vendor risk reassessed</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Vendor access contained, activity reviewed, shared credentials
+rotated, and third-party controls tightened.</li>
+<li><strong>Metrics:</strong> time to constrain vendor access, activity
+found, and improvements to vendor access controls. </li>
+</ul>
+<h2 id="ir-44--third-party-breach-affecting-our-data-pb">IR-44 ·
+Third-Party Breach Affecting Our Data </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Third party / Data | SEV-2 | T1199 ·
+(data impact) | LEG + PRV + SOC2 | IR-33, IR-39, IR-43 | </p>
+<p> When a supplier, processor or partner holding your data is
+breached, understand what of <em>your</em> data is affected, meet your
+own notification duties, and protect against knock-on attacks (like
+fraud using the leaked data). </p>
+<h3 id="triggers-1">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partner/processor</td>
+<td>Notification that they suffered a breach affecting your data</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Media/intel</td>
+<td>Public news of a breach at a company that holds your data</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>Customers</td>
+<td>Reports of phishing or fraud referencing data only that partner
+held</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-1">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The contract/DPA and the data you share with the partner</td>
+<td>An assessment of your affected data and duties</td>
+</tr>
+<tr>
+<td>The partner's breach details</td>
+<td>Your own notifications where required (IR-39)</td>
+</tr>
+<tr>
+<td>Fraud/phishing monitoring</td>
+<td>Protective measures against downstream misuse</td>
+</tr>
+</tbody>
+</table>
+<p> [Partner/processor breach affecting our data]</p>
+<p>[Determine what of OUR data the partner holds and what is
+affected]</p>
+<p>[Obtain the partner's breach report and remediation status]</p>
+<p>[Are WE the data controller with notification duties?]
+[Processor-only role: support the controller]</p>
+<p>[Assess and make our notifications (IR-39)]</p>
+<p>[Protect against downstream misuse (fraud, phishing, credential
+reuse)]</p>
+<p>[Reassess the partner · adjust data sharing · close] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Identify exactly what data you share with the partner and what their
+breach affects</td>
+<td>SOC2 / data owner</td>
+<td>Data-share map</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Obtain the partner's breach report: cause, scope, timeline, and
+remediation</td>
+<td>LEG</td>
+<td>Partner report</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Determine your role (controller vs. processor) and your resulting
+duties</td>
+<td>LEG / PRV</td>
+<td>Role/duties</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Recover</span></td>
+<td>Make your own notifications where required (IR-39)</td>
+<td>PRV / LEG</td>
+<td>Notifications</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Protect against downstream misuse: warn customers of targeted
+phishing, force resets if credentials were shared, and watch for
+fraud</td>
+<td>SOC2 / COM</td>
+<td>Protective actions</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p6">Post</span></td>
+<td>Reassess the partner's security, adjust what data you share and how,
+and review contract terms</td>
+<td>LEG / SOC2</td>
+<td>Vendor review</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF you are the controller → the notification duty is yours even
+though the breach was the partner's.</li>
+<li>IF shared credentials or tokens were exposed → rotate them
+(IR-04/IR-28 logic).</li>
+<li>IF customers are being targeted with the leaked data → proactively
+warn them (T-07). </li>
+</ul>
+<p> <strong>Preserve:</strong> the partner's breach
+notification, your data-sharing records/DPA, and evidence of any
+downstream misuse.<br />
+<strong>IOCs / IOAs:</strong> phishing or fraud referencing data only
+the partner held; credential-stuffing using credentials shared with the
+partner; customer reports tied to that partner. </p>
+<p> TO: Affected customers · FROM: [Company] (with LEG
+approval)<br />
+A supplier that helps us provide [service] experienced a security
+incident that may have involved some of your information ([categories]).
+We are working with them and taking steps to protect you. Please be
+cautious of unexpected messages referencing [service], and [practical
+guidance]. More information: [URL]. </p>
+<p> <strong>Situation.</strong> A marketing-email provider that
+holds your customer contact list reports a breach.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>Provider notifies that contact data was exposed</td>
+<td>Data-share map confirms names and emails only (steps 1–2)</td>
+</tr>
+<tr>
+<td>D0 +1d</td>
+<td>You are the controller for that data</td>
+<td>Duties assessed (step 3)</td>
+</tr>
+<tr>
+<td>D+2</td>
+<td>Customers notified; warned about targeted phishing</td>
+<td>Steps 4–5</td>
+</tr>
+<tr>
+<td>D+10</td>
+<td>Provider security reassessed; data minimised</td>
+<td>Closed at SEV-2</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Your affected data understood, your duties met, downstream misuse
+mitigated, and the partner relationship reassessed.</li>
+<li><strong>Metrics:</strong> time to assess your exposure,
+notifications made on time, and downstream fraud prevented. </li>
+</ul>
+<h2 id="ir-45--mobile-device-compromise-managed--byod-pb">IR-45 · Mobile
+Device Compromise (Managed / BYOD) </h2>
+<p> | Category | Default severity | MITRE ATT&amp;CK | Owner |
+Related | |---|---|---|---|---| | Mobile | SEV-3 (SEV-2 for
+executives/high-risk) | T1660 · T1636 · T1424 · T1474 | SOC2 + IT |
+IR-04, IR-12, IR-41 | </p>
+<p> Contain a compromised phone or tablet, protect the corporate
+data and access on it, and remove the corporate presence from the
+device, recognising the limits of what you can do on personal (BYOD)
+devices. </p>
+<h3 id="triggers-2">Triggers</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Example signal</th>
+<th>Fidelity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mobile threat defence / MDM</td>
+<td>Malware, a malicious profile/MDM, jailbreak/root, or a risky app
+detected</td>
+<td>Medium–High</td>
+</tr>
+<tr>
+<td>User</td>
+<td>"My phone is behaving strangely / I installed an app and now…"</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Targeted-threat notice</td>
+<td>A platform or vendor warns of targeted spyware against the user</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputs--outputs-2">Inputs → Outputs</h3>
+<table>
+<thead>
+<tr>
+<th>Inputs needed</th>
+<th>Outputs produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MDM/MTD access; the device's compliance state</td>
+<td>Corporate access revoked; corporate data removed</td>
+</tr>
+<tr>
+<td>The user and their access/data on the device</td>
+<td>Assessment of exposure; the root cause</td>
+</tr>
+<tr>
+<td>Whether the device is corporate or BYOD</td>
+<td>Hardened mobile policy</td>
+</tr>
+</tbody>
+</table>
+<p> [Mobile compromise indicator]</p>
+<p>[Revoke the device's corporate access (sessions, tokens,
+certs)]</p>
+<p>[Is it corporate-managed or BYOD?] [BYOD: selectively wipe
+corporate container only]</p>
+<p>[Corporate: quarantine and wipe the device via MDM]</p>
+<p>[Assess what corporate data/credentials were on it
+(IR-04/IR-12)]</p>
+<p>[Is targeted spyware suspected?] [Commodity issue: reset and
+re-enrol]</p>
+<p>[Preserve for specialist analysis · involve LEG · replace
+device]</p>
+<p>[Re-enrol clean · harden mobile policy · close] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Owner</th>
+<th>Output / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Revoke the device's corporate sessions, tokens and certificates, and
+mark it non-compliant in MDM</td>
+<td>IAM / IT</td>
+<td>Revocation log</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Determine ownership (corporate vs. BYOD) to decide between a full
+and a selective wipe</td>
+<td>IT</td>
+<td>Device record</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Contain</span></td>
+<td>Corporate: quarantine and wipe. BYOD: wipe only the corporate
+container/app data</td>
+<td>IT</td>
+<td>Wipe record</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p2">Scope</span></td>
+<td>Assess corporate data and credentials on the device and treat them
+as exposed (IR-04/IR-12)</td>
+<td>SOC2</td>
+<td>Exposure list</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p1">Triage</span></td>
+<td>Judge whether it is commodity malware or targeted spyware (based on
+the user's risk profile and indicators)</td>
+<td>SOC2</td>
+<td>Assessment</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p2">Scope</span></td>
+<td>If targeted spyware is suspected, preserve the device for specialist
+forensic analysis and involve LEG</td>
+<td>FOR / LEG</td>
+<td>T-09</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span class="ph p6">Post</span></td>
+<td>Re-enrol a clean device, and harden the mobile policy (MTD, app
+vetting, OS-version enforcement)</td>
+<td>IT</td>
+<td>Hardening</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<ul>
+<li>IF the user is an executive or high-risk target →
+<strong>SEV-2</strong>, and consider targeted spyware and specialist
+analysis.</li>
+<li>IF corporate credentials were on the device → rotate them
+(IR-04).</li>
+<li>IF it is BYOD → you cannot fully image or wipe the personal device;
+focus on the corporate container and access. </li>
+</ul>
+<p> <strong>Preserve:</strong> MDM/MTD logs, the device
+compliance history, and (for targeted cases) the device itself for
+specialist analysis.<br />
+<strong>IOCs / IOAs:</strong> an unexpected MDM/configuration profile;
+jailbreak/root indicators; a sideloaded app with excessive permissions;
+unusual battery/data usage tied to a new app. </p>
+<p> TO: [User] · FROM: IT Security<br />
+We detected a security problem on your [phone/tablet] and have removed
+its access to company systems. [Corporate device: we will provide a
+replacement.] [BYOD: we have removed company apps/data; your personal
+data is untouched.] Please change your passwords and contact [phone] if
+you were targeted or noticed anything unusual. </p>
+<p> <strong>Situation.</strong> Mobile threat defence flags a
+malicious configuration profile on a manager's corporate phone.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happened</th>
+<th>Response action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13:00</td>
+<td>Corporate access revoked; device marked non-compliant</td>
+<td>Step 1</td>
+</tr>
+<tr>
+<td>13:20</td>
+<td>Corporate device: quarantined and wiped</td>
+<td>Steps 2–3</td>
+</tr>
+<tr>
+<td>13:45</td>
+<td>Corporate email and a saved password were on it</td>
+<td>Credentials rotated (step 4)</td>
+</tr>
+<tr>
+<td>D+1</td>
+<td>Assessed as commodity, not targeted; clean device issued</td>
+<td>Mobile policy tightened</td>
+</tr>
+</tbody>
+</table>
+<p></p>
+<p></p>
+<ul>
+<li>Corporate access revoked, corporate data removed, exposure handled,
+and the device replaced or re-enrolled clean.</li>
+<li><strong>Metrics:</strong> time to revoke access, credentials
+exposed, and whether targeted spyware was involved. </li>
+</ul>

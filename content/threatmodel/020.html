@@ -1,0 +1,494 @@
+<h1 id="part-h--enterprise-it-scenarios-part">Part H — Enterprise IT
+Scenarios </h1>
+<p><span class="pn">Scenarios SC-29 to SC-34</span></p>
+<h2 id="sc-29--active-directory-forest-pb">SC-29 · Active Directory
+Forest </h2>
+<p> <strong>CorpForest</strong> is the on-premises Active
+Directory that authenticates every user and computer and governs access
+across the enterprise, with domain controllers, member servers and
+thousands of workstations. <strong>What's at stake:</strong> AD is the
+enterprise's identity backbone — an attacker who reaches "Domain Admin"
+effectively owns everything, so the whole model is about breaking the
+credential-theft → lateral-movement → escalation chain and protecting
+tier-0. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Enterprise
+(identity) | AD forest: DCs, servers, workstations, tiers | STRIDE +
+attack tree | Domain credentials, tier-0 | SC-25, SC-27, SC-33 | </p>
+<p>
+<svg viewBox="0 0 710 185" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="185" fill="#fff"/>
+<defs><marker id="e29" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="150" height="140" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="83" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Tier
+2: Workstations</text>
+<rect x="178" y="26" width="180" height="140" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="268" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Tier
+1: Servers/apps</text>
+<rect x="378" y="26" width="200" height="140" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="478" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Tier
+0: DCs / AD</text>
+<rect x="598" y="26" width="104" height="140" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="650" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Admin
+(PAW/PAM)</text>
+<rect x="18" y="88" width="130" height="26" rx="3" fill="#fff" stroke="#1565a8"/><text x="83" y="105" text-anchor="middle" font-size="7">User
+PCs + user creds</text>
+<rect x="192" y="70" width="150" height="22" rx="3" fill="#fff" stroke="#f97316"/><text x="267" y="85" text-anchor="middle" font-size="7">File/app/member
+servers</text>
+<rect x="192" y="120" width="150" height="22" rx="3" fill="#fff" stroke="#f97316"/><text x="267" y="135" text-anchor="middle" font-size="7">Service
+accounts</text>
+<circle cx="450" cy="90" r="24" fill="#fff" stroke="#f5a623"/><text x="450" y="88" text-anchor="middle" font-size="6.5" fill="#7a3d00">Domain</text><text x="450" y="98" text-anchor="middle" font-size="6.5" fill="#7a3d00">controllers</text>
+<rect x="500" y="120" width="70" height="24" rx="3" fill="#fff" stroke="#f5a623"/><text x="535" y="136" text-anchor="middle" font-size="6.5" fill="#7a3d00">AD
+DB</text>
+<rect x="606" y="90" width="90" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="651" y="107" text-anchor="middle" font-size="6.5">PAW
++ PAM</text>
+<g stroke="#b83b3b" stroke-width="1.3" fill="none" marker-end="url(#e29)">
+<line x1="148" y1="95" x2="190" y2="82"/><line x1="342" y1="82" x2="424" y2="88"/></g>
+<g stroke="#6d28d9" stroke-width="1.2" stroke-dasharray="3,2" fill="none" marker-end="url(#e29)"><line x1="606" y1="103" x2="476" y2="92"/></g>
+<text x="360" y="178" text-anchor="middle" font-size="7" fill="#992d2d">Red
+= the attacker's climb (workstation → servers → DC). Tiering + PAWs
+break the chain.</text> </svg></p>
+<div class="cap">Figure SC-29: AD forest by admin tier — the attacker's goal is to climb from tier 2 to tier 0.</div>
+<p> Segregation here is <strong>admin tiering</strong>: tier-0
+(DCs/AD) credentials and admins are isolated so they never log in to
+lower tiers where they could be stolen; tier-1 (servers) and tier-2
+(workstations) are separated; admins use <strong>privileged access
+workstations (PAWs)</strong> and <strong>PAM (SC-27)</strong> to touch
+tier-0. Network segmentation limits workstation-to-workstation and
+workstation-to-DC traffic. The entire design aims to <strong>break the
+credential-theft → lateral-movement → escalation chain</strong>; this is
+the design-time counterpart to IR-18 and hunts HH-12/15/16/18/20.
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: domain credentials
+and tier-0. In scope: workstation↔︎server↔︎DC paths, privileged accounts,
+AD itself.</li>
+<li><span class="ph p2">Model</span> Draw the tiers and the admin path;
+mark the tier boundaries and the attacker's likely climb.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE; attack tree for "reach
+Domain Admin"; abuse cases for credential theft, Kerberos abuse,
+delegation.</li>
+<li><span class="ph p4">Rate</span> Credential theft and lateral
+movement to tier-0 are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Tiering, PAWs, LAPS, Credential
+Guard, segmentation, gMSA, monitoring.</li>
+<li><span class="ph p6">Validate</span> Purple-team the chain; hunts
+HH-12/18 validate; re-model on AD changes. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Credential theft (LSASS, hashes, tickets)</td>
+<td>S/I</td>
+<td>High</td>
+<td>High</td>
+<td>Credential Guard, LSA protection, LAPS, no admin on
+workstations</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Lateral movement (PtH, PsExec, WMI, RDP)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Unique local admin (LAPS), segmentation, restrict remote exec to
+jump hosts</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Kerberoasting / AS-REP roasting</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>gMSA/strong service passwords, AES, pre-auth</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Escalation to Domain Admin</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Admin tiering, PAWs, least privilege, monitor group changes</td>
+</tr>
+<tr>
+<td>5</td>
+<td>DCSync / replication abuse</td>
+<td>E/I</td>
+<td>Low</td>
+<td>High</td>
+<td>Restrict replication rights; alert on non-DC replication
+(IR-18)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Persistence (GPO, AdminSDHolder, golden ticket)</td>
+<td>T/E</td>
+<td>Low</td>
+<td>High</td>
+<td>Monitor AD changes; protect tier-0; rotate krbtgt on compromise</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Flat network enabling free movement</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Network segmentation; host firewalls; no
+workstation-to-workstation</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>Reach Domain Admin (AND, typical
+chain)</strong> — 1. Foothold on a workstation (phish/exploit) AND 2.
+Steal credentials (LSASS/tickets) AND 3. Move laterally (PtH/PsExec) AND
+4. Escalate (roasting/delegation/admin reuse) → 5. DCSync/golden ticket.
+Each AND link is a place tiering/LAPS/segmentation breaks the chain.
+</p>
+<p> <strong>Grouped controls.</strong> <em>Credentials:</em>
+Credential Guard/LSA protection, LAPS, no admin on workstations.
+<em>Tiering:</em> admin tiering + PAWs so tier-0 creds never touch lower
+tiers; enforce via PAM (SC-27). <em>Movement:</em> segmentation,
+remote-exec restricted to jump hosts. <em>AD hardening:</em> gMSA, least
+privilege, monitor privileged-group and replication changes. Design-time
+counterpart to IR-18 and HH-12/15/16/18/20. </p>
+<p> <strong>Before:</strong> design tiering, PAWs, LAPS and
+segmentation into the AD architecture. <strong>During:</strong> re-model
+changes to trusts, delegation or admin models; verify controls as the
+estate grows. <strong>After:</strong> purple-team the escalation chain,
+run the AD hunts (HH-12/16/18), and monitor privileged-group/replication
+changes (feeds IR-18). </p>
+<p> Everything hinges on protecting tier-0 and breaking the
+credential→movement→escalation chain. Residual risk: legacy protocols
+(NTLM) and flat networks quietly re-open paths — treat their removal as
+a program. Hybrid sync to cloud identity extends the boundary
+(SC-18/SC-25). </p>
+<h2 id="sc-30--corporate-email--microsoft-365-pb">SC-30 · Corporate
+Email / Microsoft 365 </h2>
+<p> <strong>MailCorp365</strong> is the organisation's cloud
+productivity suite — email, files, chat, calendars — used by everyone
+and integrated with the corporate identity. <strong>What's at
+stake:</strong> email is the #1 initial-access vector (phishing) and a
+treasure of data; mailbox and tenant compromise, malicious OAuth apps,
+and data exfiltration through the suite are constant, high-frequency
+threats. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Enterprise
+(productivity) | Cloud suite: mail, files, chat + identity | STRIDE |
+Mailboxes, files, corporate data | SC-25, SC-31, SC-28 | </p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="e30" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="86" height="130" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="51" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Users
+/ internet</text>
+<rect x="104" y="26" width="150" height="130" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="179" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Email/edge
+security</text>
+<rect x="264" y="26" width="200" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="364" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Cloud
+productivity suite</text>
+<rect x="474" y="26" width="140" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="544" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Mail/file
+data</text>
+<rect x="624" y="26" width="78" height="130" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="663" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Identity/apps</text>
+<rect x="16" y="88" width="72" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="52" y="105" text-anchor="middle" font-size="7">Staff
+/ senders</text>
+<rect x="112" y="86" width="134" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="179" y="103" text-anchor="middle" fill="#7a3d00">Anti-phish
+/ filtering</text>
+<circle cx="320" cy="80" r="18" fill="#fff" stroke="#1565a8"/><text x="320" y="83" text-anchor="middle" font-size="6">Mail</text>
+<circle cx="390" cy="120" r="18" fill="#fff" stroke="#1565a8"/><text x="390" y="123" text-anchor="middle" font-size="6">Files/chat</text>
+<line x1="490" y1="80" x2="600" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="490" y1="100" x2="600" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="545" y="95" text-anchor="middle" fill="#1d7a43">mailboxes/files</text>
+<rect x="630" y="86" width="66" height="26" rx="3" fill="#fff" stroke="#6d28d9"/><text x="663" y="103" text-anchor="middle" font-size="6">OAuth
+apps</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e30)">
+<line x1="88" y1="101" x2="110" y2="99"/><line x1="246" y1="99" x2="302" y2="84"/><line x1="338" y1="80" x2="488" y2="82"/><line x1="338" y1="84" x2="628" y2="95" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-30: Corporate cloud suite — email is the top initial-access surface; OAuth apps and data exfil are key risks.</div>
+<p> Identity-based segregation: access is governed by the IdP
+(SC-25) with conditional access; the suite's data (mailboxes, files) is
+protected by per-user authorization, sensitivity labels and DLP.
+<strong>Email security at the edge</strong> (anti-phishing,
+attachment/URL detonation) is the front line against the #1
+initial-access vector. <strong>OAuth app consent</strong> is restricted
+(a common persistence path). External sharing and forwarding are
+controlled to limit exfiltration. This is the design-time counterpart to
+IR-09/IR-10/IR-12/IR-14. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: mailboxes, files,
+corporate data. In scope: mail flow, identity, OAuth apps,
+sharing/DLP.</li>
+<li><span class="ph p2">Model</span> Draw edge security, suite services,
+data and OAuth/app surface; mark boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE: phishing, ATO,
+malicious OAuth apps, inbox rules, data exfil, external sharing.</li>
+<li><span class="ph p4">Rate</span> Phishing→ATO and OAuth/exfil rate
+high (high frequency).</li>
+<li><span class="ph p5">Mitigate</span> Phishing-resistant MFA, email
+security, restrict consent, DLP, sharing controls, audit.</li>
+<li><span class="ph p6">Validate</span> Verify conditional access,
+consent restriction and DLP; re-model on new integrations. </li>
+</ol>
+<h3 id="top-threats-stride-1">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Phishing → account takeover</td>
+<td>S</td>
+<td>High</td>
+<td>High</td>
+<td>Phishing-resistant MFA, conditional access, anti-phishing, user
+reporting</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Malicious OAuth app consent (persistence)</td>
+<td>E/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Restrict user consent to verified publishers; admin-consent
+workflow</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Malicious inbox rules / forwarding</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Alert on rule/forwarding creation; block auto-forward
+externally</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Data exfiltration via mail/files/sharing</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>DLP, external-sharing controls, sensitivity labels</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Malware via attachments/links</td>
+<td>T/E</td>
+<td>High</td>
+<td>High</td>
+<td>Attachment/URL detonation; ASR; strip risky types</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Mailbox/file cross-access (delegation abuse)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege delegation; audit access</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Tenant/admin compromise</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Harden admin (SC-25); PIM; MFA; monitor</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Repudiation / lack of audit</td>
+<td>R</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Enable unified audit logging to the SOC</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Identity:</em>
+phishing-resistant MFA + conditional access (the core). <em>Email:</em>
+anti-phishing, detonation, ASR, user reporting. <em>Apps:</em> restrict
+OAuth consent; alert on rules/forwarding. <em>Data:</em> DLP,
+sensitivity labels, external-sharing controls. <em>Admin:</em> PIM/MFA
+(SC-25). <em>Audit:</em> unified logging to the SOC (feeds
+IR-09/10/12/14). Map to the vendor's security baselines. </p>
+<p> <strong>Before:</strong> design conditional access, email
+security, restricted consent and DLP as baseline configuration.
+<strong>During:</strong> re-model new app integrations and sharing
+features; verify baselines aren't weakened. <strong>After:</strong>
+monitor phishing, ATO, OAuth grants and rule creation (feeds the IR
+email/identity playbooks); tune continuously. </p>
+<p> Email is the most common initial-access vector and the
+suite is a high-frequency battleground — invest in identity and email
+security first. Residual risk: OAuth-app and inbox-rule persistence
+survive password resets, so restrict consent and monitor rules
+specifically (IR-14). Tenant-admin compromise is catastrophic (SC-25).
+</p>
+<h2 id="sc-31--file-sharing-and-collaboration-platform-pb">SC-31 · File
+Sharing and Collaboration Platform </h2>
+<p> <strong>ShareSpace</strong> is the enterprise file-sharing
+and collaboration platform: staff store documents, share internally and
+externally, and co-author in real time, with sync clients on endpoints.
+<strong>What's at stake:</strong> it concentrates the organisation's
+documents (much of it sensitive), and the dominant risks are
+over-sharing, external/guest access, and data exfiltration — plus
+ransomware reaching synced files. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Enterprise
+(collaboration) | Collaboration platform + sync clients + sharing |
+STRIDE + LINDDUN | Corporate documents, PII | SC-30, SC-28, SC-19 |
+</p>
+<p>
+<svg viewBox="0 0 710 175" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="175" fill="#fff"/>
+<defs><marker id="e31" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="150" height="130" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="83" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Staff
++ external guests</text>
+<rect x="178" y="26" width="150" height="130" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="253" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Access
+/ sharing layer</text>
+<rect x="348" y="26" width="180" height="130" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="438" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Collaboration
+platform</text>
+<rect x="548" y="26" width="154" height="130" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="625" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Document
+store</text>
+<rect x="16" y="86" width="134" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="83" y="103" text-anchor="middle" font-size="7">Endpoints
+(sync clients)</text>
+<rect x="188" y="84" width="130" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="253" y="101" text-anchor="middle" fill="#7a3d00">Sharing
++ DLP + labels</text>
+<circle cx="410" cy="82" r="20" fill="#fff" stroke="#1565a8"/><text x="410" y="85" text-anchor="middle" font-size="6">Collab
+svc</text>
+<line x1="564" y1="80" x2="690" y2="80" stroke="#1f7a45" stroke-width="1.2"/><line x1="564" y1="100" x2="690" y2="100" stroke="#1f7a45" stroke-width="1.2"/><text x="625" y="95" text-anchor="middle" fill="#1d7a43">documents</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#e31)">
+<line x1="150" y1="99" x2="186" y2="97"/><line x1="318" y1="97" x2="388" y2="86"/><line x1="430" y1="82" x2="562" y2="84"/></g>
+</svg></p>
+<div class="cap">Figure SC-31: Collaboration platform — over-sharing and external access are the dominant risks; sync reaches endpoints.</div>
+<p> The <strong>sharing layer</strong> is the key control
+surface: internal vs. external sharing, guest access, link scope
+(anyone/organisation/specific people), and DLP/sensitivity labels that
+travel with documents. Access is identity-governed (SC-25/SC-28 for
+guests). Sync clients extend the data to endpoints (a ransomware and
+loss vector). Segregation is largely <strong>by permission and
+label</strong> rather than network — the danger is a document
+over-shared or shared externally by default. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: corporate documents
+and PII. STRIDE + LINDDUN; abuse cases for over-sharing/exfil.</li>
+<li><span class="ph p2">Model</span> Draw endpoints/sync, sharing layer,
+platform and document store; mark internal/external sharing
+boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE: over-sharing,
+external/guest over-access, exfil, ransomware via sync, link abuse.</li>
+<li><span class="ph p4">Rate</span> Over-sharing/external exposure and
+exfil rate high.</li>
+<li><span class="ph p5">Mitigate</span> Least-privilege sharing
+defaults, DLP, labels, guest controls, versioning/backup against
+ransomware.</li>
+<li><span class="ph p6">Validate</span> Verify sharing defaults and DLP;
+test recovery from ransomware; re-model on new sharing features.
+</li>
+</ol>
+<h3 id="top-threats-stride--linddun">Top threats (STRIDE + LINDDUN)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Over-sharing / public/anyone links</td>
+<td>I</td>
+<td>High</td>
+<td>High</td>
+<td>Least-privilege sharing defaults; restrict "anyone" links;
+expiry</td>
+</tr>
+<tr>
+<td>2</td>
+<td>External/guest over-access to documents</td>
+<td>E/I</td>
+<td>High</td>
+<td>High</td>
+<td>Guest controls (SC-28); label-based restrictions; reviews</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Data exfiltration (download/sync/share)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>DLP, sensitivity labels, download/sharing restrictions,
+monitoring</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Ransomware reaching synced files</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Versioning, backup/restore, sync-client protection</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Cross-user access misconfiguration</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege permissions; access reviews</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Privacy: PII in shared docs (LINDDUN)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Discover/label PII; minimise; restrict sharing of sensitive
+labels</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Malicious file distribution internally</td>
+<td>T</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Malware scanning; safe-link handling</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Sharing:</em>
+least-privilege defaults, restrict "anyone"/external links, link expiry
+— the primary control. <em>External:</em> guest governance and reviews
+(SC-28). <em>Data:</em> DLP, sensitivity labels, download restrictions,
+monitoring. <em>Resilience:</em> versioning and tested restore against
+ransomware. <em>Privacy (LINDDUN):</em> PII discovery/labeling and
+minimisation. Map to the platform's security baselines. </p>
+<p> <strong>Before:</strong> design sharing defaults, labels and
+DLP to be least-privilege from the start (default-private, not
+default-open). <strong>During:</strong> re-model new
+sharing/collaboration features and external integrations; verify
+defaults. <strong>After:</strong> monitor sharing and exfil signals, run
+access reviews, and test ransomware recovery; re-model as features
+change. </p>
+<p> The dominant real-world risk is over-sharing (especially
+"anyone" links and stale external access), not exotic attacks — make
+defaults least-privilege and review sharing regularly. Residual risk:
+sync spreads both data and ransomware to endpoints, so versioning and
+tested restore matter. Guests need their own governance (SC-28). </p>

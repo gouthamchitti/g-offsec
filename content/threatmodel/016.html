@@ -1,0 +1,503 @@
+<h1 id="part-e--cloud-scenarios-part">Part E — Cloud Scenarios
+</h1>
+<p><span class="pn">Scenarios SC-15 to SC-20</span></p>
+<h2 id="sc-15--cloud-iaas-three-tier-application-pb">SC-15 · Cloud IaaS
+Three-Tier Application </h2>
+<p> <strong>CloudShop</strong> runs a classic three-tier web
+application on cloud IaaS: a public subnet with a load balancer, a
+private subnet with app servers, and a private subnet with a managed
+database, all inside a VPC with cloud IAM and security groups.
+<strong>What's at stake:</strong> the same web-app risks as on-prem,
+plus cloud-specific ones — misconfigured security groups,
+over-permissive IAM, public storage, and exposure of instance metadata
+(a route to credentials). </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Cloud (IaaS) | VPC
++ public/private subnets + managed DB | STRIDE + cloud config | App
+data, cloud credentials | SC-01, SC-14, SC-20 | </p>
+<p>
+<svg viewBox="0 0 710 205" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="205" fill="#fff"/>
+<defs><marker id="c15" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="72" height="160" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="44" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="90" y="26" width="150" height="160" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="165" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Public
+subnet (DMZ)</text>
+<rect x="250" y="26" width="170" height="160" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="335" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Private
+subnet (app)</text>
+<rect x="430" y="26" width="150" height="160" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="505" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Private
+subnet (data)</text>
+<rect x="590" y="26" width="112" height="160" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="646" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">IAM
+/ mgmt</text>
+<rect x="14" y="98" width="60" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="44" y="115" text-anchor="middle" font-size="7">Users</text>
+<rect x="100" y="96" width="130" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="165" y="113" text-anchor="middle" fill="#7a3d00">Load
+balancer + WAF</text>
+<circle cx="300" cy="86" r="20" fill="#fff" stroke="#1565a8"/><text x="300" y="89" text-anchor="middle" font-size="6.5">App
+VMs</text>
+<circle cx="370" cy="150" r="18" fill="#fff" stroke="#1565a8"/><text x="370" y="153" text-anchor="middle" font-size="6">Bastion</text>
+<line x1="446" y1="80" x2="566" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="446" y1="100" x2="566" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="506" y="95" text-anchor="middle" fill="#1d7a43">Managed
+DB</text>
+<rect x="598" y="90" width="96" height="26" rx="3" fill="#fdf3e3" stroke="#f5a623"/><text x="646" y="107" text-anchor="middle" font-size="7" fill="#7a3d00">IAM
+/ secrets</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#c15)">
+<line x1="74" y1="111" x2="98" y2="109"/><line x1="230" y1="109" x2="280" y2="92"/><line x1="320" y1="86" x2="444" y2="88"/><line x1="300" y1="106" x2="360" y2="138"/></g>
+<text x="360" y="198" text-anchor="middle" font-size="7" fill="#4a5a6e">Only
+the public subnet is internet-facing; the DB subnet has no internet
+route; admin via bastion; secrets via IAM.</text> </svg></p>
+<div class="cap">Figure SC-15: IaaS 3-tier — public/private subnets as the cloud DMZ-app-data zones, with IAM as a first-class boundary.</div>
+<p> The <strong>VPC subnets are the trust zones</strong>: a
+public subnet (the cloud DMZ) holds the load balancer/WAF; a private app
+subnet holds the VMs (no direct internet route); a private data subnet
+holds the managed DB (reachable only from the app subnet via
+security-group rules). <strong>Security groups act as per-tier
+firewalls</strong> (default-deny, allow only required ports). Admin is
+via a <strong>bastion</strong>, not open SSH/RDP. <strong>Cloud
+IAM</strong> is a distinct, critical boundary — roles, not static keys —
+and instance metadata (IMDSv2) is protected against SSRF-to-credentials.
+</p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: app data and the
+cloud credentials/IAM. In scope: internet↔︎LB, LB↔︎app, app↔︎DB, IAM,
+metadata, admin path.</li>
+<li><span class="ph p2">Model</span> Draw the VPC subnets,
+security-group boundaries, IAM and metadata; mark every boundary.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per element plus cloud
+specifics: security-group misconfig, over-permissive IAM, public
+storage, SSRF→metadata, exposed admin.</li>
+<li><span class="ph p4">Rate</span> IAM over-permission and public
+exposure/misconfig rate high.</li>
+<li><span class="ph p5">Mitigate</span> Least-privilege IAM/security
+groups, IMDSv2, private subnets, bastion, encryption; enforce via
+IaC/CSPM.</li>
+<li><span class="ph p6">Validate</span> IaC policy checks + CSPM
+continuously; re-model on architecture change. </li>
+</ol>
+<h3 id="top-threats-stride--cloud">Top threats (STRIDE + cloud)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Over-permissive IAM role / privilege escalation</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Least-privilege roles, no wildcards, permission boundaries</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Security-group misconfig (DB/SSH exposed)</td>
+<td>E/I</td>
+<td>High</td>
+<td>High</td>
+<td>Default-deny, allow only required flows, no 0.0.0.0/0 to sensitive
+ports</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Public storage / snapshot exposure</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Block public access, encrypt, CSPM</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SSRF in app → instance metadata → credentials</td>
+<td>I/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>IMDSv2, restrict egress, block metadata from app logic</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Exposed admin (open SSH/RDP)</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Bastion/SSM only, MFA, no public admin ports</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Web-app threats (injection, ATO, IDOR)</td>
+<td>T/S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>As SC-01 (ASVS)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Weak logging/monitoring</td>
+<td>R/D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Cloud audit + flow logs to the SOC</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Leaked static credentials</td>
+<td>S/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Use roles not keys; secret scanning; rotation</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Identity:</em>
+least-privilege IAM roles (not static keys), permission boundaries, MFA
+on privileged. <em>Network:</em> private subnets, default-deny security
+groups, no public sensitive ports, bastion/SSM admin. <em>Metadata:</em>
+IMDSv2, egress restriction. <em>Data:</em> block-public-access,
+encryption. <em>Assurance:</em> IaC policy-as-code + CSPM + audit/flow
+logs. Plus SC-01 web controls. Map to the provider's well-architected
+security pillar and CIS benchmarks. </p>
+<p> <strong>Before:</strong> design subnets, security groups, IAM
+and IMDSv2 in the architecture/IaC. <strong>During:</strong> enforce
+config via IaC policy checks in the pipeline; re-model on network/IAM
+changes. <strong>After:</strong> continuous CSPM + audit-log monitoring
+to the SOC; re-model as the app or account grows. </p>
+<p> Cloud shifts most risk to configuration and identity — the
+substrate is the provider's, but subnets, security groups and IAM are
+yours. Residual risk: config drift silently re-opens exposure, so
+enforce with policy-as-code and CSPM, not one-time review. The cloud
+account/landing zone is a dependency (SC-20). </p>
+<h2 id="sc-16--paas-application-pb">SC-16 · PaaS Application </h2>
+<p> <strong>AppForge</strong> is built on a
+platform-as-a-service: managed app hosting, a managed database, managed
+auth and managed queues, wired together with the provider's IAM. The
+team writes code and configuration; the provider runs the servers,
+patching and much of the network. <strong>What's at stake:</strong> the
+shared-responsibility line shifts up — the team owns app security, IAM,
+data configuration and service bindings, while infrastructure is the
+provider's; misconfiguration and identity are the dominant risks.
+</p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Cloud (PaaS) |
+Managed app + managed data/auth/queue + IAM | STRIDE + shared
+responsibility | App data, service credentials | SC-14, SC-15 | </p>
+<p>
+<svg viewBox="0 0 710 190" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="190" fill="#fff"/>
+<defs><marker id="c16" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="80" height="150" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="48" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="98" y="26" width="140" height="150" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="168" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Managed
+edge</text>
+<rect x="248" y="26" width="180" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="338" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Managed
+app (your code)</text>
+<rect x="438" y="26" width="170" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="523" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Managed
+data services</text>
+<rect x="618" y="26" width="84" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="660" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">IAM</text>
+<rect x="16" y="90" width="66" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="49" y="107" text-anchor="middle" font-size="7">Users</text>
+<rect x="106" y="88" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="168" y="105" text-anchor="middle" fill="#7a3d00">Managed
+gateway/CDN</text>
+<circle cx="300" cy="82" r="20" fill="#fff" stroke="#1565a8"/><text x="300" y="85" text-anchor="middle" font-size="6.5">App</text>
+<circle cx="372" cy="82" r="18" fill="#fdefe0" stroke="#f97316"/><text x="372" y="85" text-anchor="middle" font-size="6" fill="#7a3d00">Auth</text>
+<line x1="454" y1="76" x2="594" y2="76" stroke="#1f7a45" stroke-width="1.3"/><line x1="454" y1="96" x2="594" y2="96" stroke="#1f7a45" stroke-width="1.3"/><text x="524" y="91" text-anchor="middle" fill="#1d7a43">Managed
+DB</text>
+<line x1="454" y1="140" x2="594" y2="140" stroke="#1f7a45" stroke-width="1.3"/><line x1="454" y1="158" x2="594" y2="158" stroke="#1f7a45" stroke-width="1.3"/><text x="524" y="153" text-anchor="middle" fill="#1d7a43">Queue
+/ storage</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#c16)">
+<line x1="82" y1="103" x2="104" y2="101"/><line x1="230" y1="100" x2="282" y2="85"/><line x1="320" y1="82" x2="452" y2="84"/><line x1="320" y1="82" x2="356" y2="82"/></g>
+<text x="360" y="184" text-anchor="middle" font-size="7" fill="#4a5a6e">You
+own app code, service bindings, IAM and data config; the provider owns
+the servers and network.</text> </svg></p>
+<div class="cap">Figure SC-16: PaaS — the shared-responsibility line sits higher; your risk is app, IAM, service bindings and data config.</div>
+<p> Networking and infrastructure are largely the provider's;
+your segregation is by <strong>service bindings and IAM</strong>.
+Managed services (DB, auth, queue, storage) are reached via scoped,
+least-privilege identities/connection strings held in a secrets store —
+the app's identity is its boundary. Where the platform supports private
+networking (VNet/VPC integration, private endpoints), use it so managed
+data isn't publicly reachable; otherwise rely on service firewalls and
+IAM. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Establish the shared-responsibility
+line for this PaaS; crown jewels: app data and service credentials.</li>
+<li><span class="ph p2">Model</span> Draw the app, its service bindings
+and IAM; mark what you control vs. the provider.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE on your side: app vulns,
+IAM/binding misconfig, publicly reachable managed data, secrets
+exposure.</li>
+<li><span class="ph p4">Rate</span> Misconfigured data exposure and
+over-broad service identities rate high.</li>
+<li><span class="ph p5">Mitigate</span> Least-privilege bindings,
+private endpoints, secrets manager, data config lockdown, app
+controls.</li>
+<li><span class="ph p6">Validate</span> CSPM on the managed services;
+re-model on new service bindings. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Publicly reachable managed data (default open)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Private endpoints/service firewalls; block public access;
+encrypt</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Over-broad service identity / connection string</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Least-privilege managed identities; scoped connection strings</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Secrets in app config → theft</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Platform secrets/key vault; no secrets in config or code</td>
+</tr>
+<tr>
+<td>4</td>
+<td>App vulnerabilities (injection, ATO, IDOR)</td>
+<td>T/S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>As SC-01 (ASVS)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Misconfigured managed auth</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Correct auth config; MFA; validate tokens</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Insecure service-to-service (queue/storage)</td>
+<td>T/I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Scoped access; encryption; validate messages</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Assuming the provider secures everything</td>
+<td>—</td>
+<td>Medium</td>
+<td>High</td>
+<td>Know the shared-responsibility line; own your part</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong>
+<em>Identity/bindings:</em> least-privilege managed identities and
+scoped connection strings — your primary boundary. <em>Data:</em>
+private endpoints, service firewalls, block-public-access, encryption.
+<em>Secrets:</em> platform key vault. <em>App:</em> SC-01 controls.
+<em>Governance:</em> CSPM across managed services; understand and own
+the shared-responsibility split. Map to the provider's well-architected
+security guidance. </p>
+<p> <strong>Before:</strong> map the shared-responsibility line
+and design least-privilege bindings and private data access.
+<strong>During:</strong> each new managed service gets a scoped identity
+and locked-down config; re-model new bindings. <strong>After:</strong>
+CSPM continuously checks the managed services; re-model as you add
+platform services. </p>
+<p> The biggest PaaS mistake is assuming the provider secures
+<em>your</em> configuration — they secure the platform; data exposure
+and IAM are yours. Residual risk: managed services often default to
+convenient-but-open settings, so lock them down explicitly and verify
+with CSPM. </p>
+<h2 id="sc-17--kubernetes-platform-pb">SC-17 · Kubernetes Platform
+</h2>
+<p> <strong>OrchestraK8s</strong> is a shared Kubernetes
+platform running many teams' workloads: an ingress controller, worker
+nodes running pods, an API server with RBAC, secrets, and a container
+registry, on top of cloud infrastructure. <strong>What's at
+stake:</strong> container escape to the node, an exposed or
+over-permissive API server, secrets exposure, malicious images, and
+lateral movement between pods on a flat cluster network — modeled across
+the "4 C's" (Cloud, Cluster, Container, Code). </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Cloud (containers)
+| Ingress + API server + nodes/pods + registry | STRIDE + 4 C's |
+Secrets, workloads, cluster control | SC-13, SC-15, SC-48 | </p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="c17" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="72" height="160" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="44" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Users/CI</text>
+<rect x="90" y="26" width="120" height="160" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="150" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">Ingress
+(DMZ)</text>
+<rect x="220" y="26" width="240" height="160" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="340" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Cluster
+(nodes, namespaces)</text>
+<rect x="470" y="26" width="140" height="160" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="540" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Control
+/ secrets</text>
+<rect x="620" y="26" width="82" height="160" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="661" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Registry</text>
+<rect x="14" y="96" width="60" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="44" y="113" text-anchor="middle" font-size="7">Clients</text>
+<rect x="98" y="94" width="104" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="150" y="111" text-anchor="middle" fill="#7a3d00">Ingress
+ctrl</text>
+<rect x="236" y="66" width="90" height="24" rx="3" fill="#fff" stroke="#1565a8"/><text x="281" y="82" text-anchor="middle" font-size="7">ns:
+team A pods</text>
+<rect x="236" y="120" width="90" height="24" rx="3" fill="#fff" stroke="#1565a8"/><text x="281" y="136" text-anchor="middle" font-size="7">ns:
+team B pods</text>
+<circle cx="405" cy="95" r="20" fill="#fdefe0" stroke="#f97316"/><text x="405" y="92" text-anchor="middle" font-size="6.5" fill="#7a3d00">API</text><text x="405" y="101" text-anchor="middle" font-size="6" fill="#7a3d00">server</text>
+<line x1="486" y1="80" x2="596" y2="80" stroke="#1f7a45" stroke-width="1.3"/><line x1="486" y1="100" x2="596" y2="100" stroke="#1f7a45" stroke-width="1.3"/><text x="540" y="95" text-anchor="middle" fill="#1d7a43">etcd
+/ secrets</text>
+<g stroke="#1565a8" stroke-width="1.1" fill="none" marker-end="url(#c17)">
+<line x1="74" y1="109" x2="96" y2="107"/><line x1="202" y1="107" x2="234" y2="90"/><line x1="326" y1="78" x2="386" y2="90"/><line x1="425" y1="95" x2="484" y2="90"/><line x1="630" y1="100" x2="330" y2="132" stroke-dasharray="3,2"/></g>
+</svg></p>
+<div class="cap">Figure SC-17: Kubernetes — namespaces isolate teams; the API server and etcd/secrets are the prime targets.</div>
+<p> Segregation is layered: <strong>namespaces + network
+policies</strong> isolate teams/workloads (default-deny east-west so a
+compromised pod can't roam); <strong>RBAC</strong> limits what
+identities can do to the API server; the <strong>API server</strong> is
+private (not internet-exposed) and the <strong>etcd/secrets</strong>
+store is encrypted and tightly restricted. Pods run non-privileged with
+dropped capabilities so a container can't escape to the node. Images
+come only from a trusted, scanned registry via admission control. The
+underlying cloud is modeled separately (SC-15). </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Across the 4 C's: Cloud (SC-15),
+Cluster, Container, Code. Crown jewels: secrets, workloads, cluster
+control.</li>
+<li><span class="ph p2">Model</span> Draw ingress, namespaces/pods, API
+server, etcd/secrets, registry; mark namespace and node boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE per layer; attack tree
+for "compromise a pod → escape/reach secrets"; abuse cases for RBAC and
+images.</li>
+<li><span class="ph p4">Rate</span> RBAC over-permission, secrets
+exposure and container escape rate high.</li>
+<li><span class="ph p5">Mitigate</span> Least-privilege RBAC, pod
+security, network policies, encrypted etcd, admission control, scanned
+images.</li>
+<li><span class="ph p6">Validate</span> CIS-benchmark and admission
+checks in CI; test namespace isolation; re-model on cluster changes.
+</li>
+</ol>
+<h3 id="top-threats-stride--4-cs">Top threats (STRIDE + 4 C's)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Container escape to the node</td>
+<td>E</td>
+<td>Low</td>
+<td>High</td>
+<td>No privileged pods, dropped capabilities, seccomp/AppArmor, pod
+security standards</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Over-permissive RBAC / exposed API server</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege RBAC, private API endpoint, no anonymous access</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Secrets exposure (etcd unencrypted, env vars)</td>
+<td>I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Encrypt etcd, external secrets manager, least secret access</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Malicious/vulnerable images</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Signed images, admission control, registry scanning (Volume 5)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Lateral movement between pods (flat network)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Default-deny network policies, namespace isolation</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Workload identity abuse → cloud</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Scoped workload identity, restricted metadata (SC-15)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Supply-chain via CI/CD deploy</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Signed artifacts, protected pipeline (SC-… CI/CD in Vol.-style)</td>
+</tr>
+</tbody>
+</table>
+<p> Goal: <strong>From a pod, reach cluster secrets or the node
+(OR)</strong></p>
+<ul>
+<li><ol type="1">
+<li>Escape the container (OR): privileged pod · hostPath mount ·
+kernel/runtime vuln</li>
+</ol></li>
+<li><ol start="2" type="1">
+<li>Abuse RBAC (OR): over-broad service account · reach the API server ·
+read secrets</li>
+</ol></li>
+<li><ol start="3" type="1">
+<li>Move laterally (OR): no network policy · shared namespace </li>
+</ol></li>
+</ul>
+<p> <strong>Grouped controls (4 C's).</strong>
+<em>Cluster:</em> private API server, least-privilege RBAC, encrypted
+etcd, admission control. <em>Container:</em> non-privileged, dropped
+capabilities, seccomp, read-only FS, pod security standards.
+<em>Cloud:</em> scoped workload identity, restricted metadata (SC-15).
+<em>Code/supply chain:</em> signed and scanned images. <em>Runtime:</em>
+default-deny network policies, runtime monitoring (IR-31). Map to the
+CIS Kubernetes Benchmark. </p>
+<p> <strong>Before:</strong> design RBAC, pod security, network
+policies, etcd encryption and admission control as cluster defaults.
+<strong>During:</strong> every workload gets a namespace, network policy
+and scoped service account; enforce admission and CIS checks in CI.
+<strong>After:</strong> runtime monitoring and CIS drift detection;
+re-model on cluster/platform upgrades. </p>
+<p> Kubernetes defaults are permissive — an unhardened cluster
+is not secure. Residual risk: a privileged pod or missing network policy
+re-opens escape/lateral paths, so enforce pod-security admission and
+default-deny policies. Model the cloud (SC-15) and the delivery pipeline
+alongside. </p>

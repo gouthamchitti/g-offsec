@@ -1,0 +1,488 @@
+<h2 id="sc-18--hybrid--multi-cloud-connectivity-pb">SC-18 · Hybrid /
+Multi-Cloud Connectivity </h2>
+<p> <strong>BridgeNet</strong> connects an on-premises
+datacentre to two public clouds over VPN/dedicated links, with identity
+federated across all three and some workloads spanning environments.
+<strong>What's at stake:</strong> the connections and federated identity
+become the seams — a compromise in one environment can traverse into the
+others, and inconsistent controls across clouds create gaps. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Cloud
+(hybrid/multi) | On-prem + 2 clouds + VPN + federated identity | STRIDE
++ zero trust | Cross-environment data, identity | SC-15, SC-25, SC-29 |
+</p>
+<p>
+<svg viewBox="0 0 710 200" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="200" fill="#fff"/>
+<defs><marker id="c18" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="30" width="150" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="83" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">On-premises</text>
+<rect x="280" y="30" width="150" height="70" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="355" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Cloud
+A</text>
+<rect x="280" y="110" width="150" height="70" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="355" y="124" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Cloud
+B</text>
+<rect x="470" y="30" width="140" height="150" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="540" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Federated
+identity (IdP)</text>
+<rect x="628" y="30" width="74" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="665" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Mgmt</text>
+<rect x="24" y="90" width="120" height="30" rx="3" fill="#fff" stroke="#1565a8"/><text x="84" y="109" text-anchor="middle" font-size="7">DC
+workloads / AD</text>
+<rect x="300" y="55" width="110" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="355" y="71" text-anchor="middle" font-size="7">VPC
+A workloads</text>
+<rect x="300" y="135" width="110" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="355" y="151" text-anchor="middle" font-size="7">VPC
+B workloads</text>
+<rect x="486" y="90" width="110" height="30" rx="3" fill="#fff" stroke="#f5a623"/><text x="541" y="109" text-anchor="middle" font-size="7">SSO
+/ federation</text>
+<g stroke="#b83b3b" stroke-width="1.4" fill="none" marker-end="url(#c18)"><defs></defs>
+<line x1="144" y1="95" x2="298" y2="70"/><line x1="144" y1="110" x2="298" y2="145"/><line x1="410" y1="67" x2="410" y2="70"/></g>
+<g stroke="#1565a8" stroke-width="1.1" stroke-dasharray="3,2" fill="none" marker-end="url(#c18)"><line x1="484" y1="105" x2="412" y2="80"/><line x1="484" y1="110" x2="412" y2="145"/><line x1="484" y1="108" x2="146" y2="105"/></g>
+<text x="220" y="192" text-anchor="middle" font-size="7" fill="#992d2d">Red
+links = VPN/interconnect (network seams).</text>
+<text x="540" y="192" text-anchor="middle" font-size="7" fill="#1565a8">Dashed
+= federated trust (identity seams).</text> </svg></p>
+<div class="cap">Figure SC-18: Hybrid/multi-cloud — the network interconnects and the federated identity are the trust seams to defend.</div>
+<p> The <strong>interconnects (VPN/dedicated links)</strong> and
+the <strong>federated identity</strong> are the seams that must not
+become highways. Treat each environment as its own trust zone and apply
+<strong>zero trust across the seams</strong>: don't assume traffic from
+another environment is trusted — authenticate and authorize it. Segment
+which subnets/services can traverse the links (not "any-to-any"), and
+constrain federation so a compromise of one environment's identities
+can't silently assume roles in another. Consistent baseline controls
+across all three environments prevent the weakest one becoming the way
+in. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: cross-environment
+data and the federated identity. In scope: each environment, the
+interconnects, and the federation trust.</li>
+<li><span class="ph p2">Model</span> Draw the three environments, the
+network links and the federation; mark every seam.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE with a cross-environment
+lens: lateral movement over links, federated-identity abuse,
+inconsistent controls, credential/role assumption across clouds.</li>
+<li><span class="ph p4">Rate</span> Cross-environment lateral movement
+and federation abuse rate high.</li>
+<li><span class="ph p5">Mitigate</span> Constrain link traffic,
+zero-trust the seams, harden federation, standardise baseline
+controls.</li>
+<li><span class="ph p6">Validate</span> Verify link ACLs and federation
+scope; re-model on new links/trusts. </li>
+</ol>
+<h3 id="top-threats-stride">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Lateral movement across the interconnect</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment link traffic (not any-to-any); zero-trust the seam; monitor
+cross-env flows</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Federated-identity abuse (assume roles cross-env)</td>
+<td>S/E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Constrain federation scope; conditional access; monitor cross-env
+role use</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Inconsistent controls (weakest env is the way in)</td>
+<td>E</td>
+<td>High</td>
+<td>High</td>
+<td>Standardised baseline controls across all environments; central
+policy</td>
+</tr>
+<tr>
+<td>4</td>
+<td>On-prem AD compromise → cloud (SC-29/IR-18)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Protect the sync/federation server; tiering; (see SC-29)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Data in transit over links exposed</td>
+<td>I/T</td>
+<td>Low</td>
+<td>High</td>
+<td>Encrypt link traffic; mutual auth</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Fragmented logging (no cross-env visibility)</td>
+<td>R/D</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Centralise logs across environments to the SOC</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Credential sprawl across clouds</td>
+<td>S</td>
+<td>Medium</td>
+<td>High</td>
+<td>Central identity, least privilege, no static cross-cloud keys</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Seams:</em> segment
+interconnect traffic, zero-trust across environments, encrypt links.
+<em>Identity:</em> constrain and monitor federation, conditional access,
+central identity, least privilege. <em>Consistency:</em> one baseline of
+controls across all environments (the weakest determines your risk).
+<em>Visibility:</em> centralised cross-environment logging. Protect the
+identity sync/federation server as tier-0 (SC-29). Map to zero-trust and
+each provider's guidance. </p>
+<p> <strong>Before:</strong> design the seams (link segmentation,
+federation scope) and a common control baseline up front.
+<strong>During:</strong> re-model each new interconnect or federation
+trust; verify link ACLs and federation constraints.
+<strong>After:</strong> monitor cross-environment traffic and identity
+use; re-model as environments are added or merged. </p>
+<p> The whole risk lives in the seams — treat the
+interconnects and federation as trust boundaries, not conveniences.
+Residual risk: inconsistent maturity across environments means the
+weakest one sets your security level, so standardise. On-prem AD
+compromise is a common cross-seam path (SC-29). </p>
+<h2 id="sc-19--cloud-object-storage-and-cdn-pb">SC-19 · Cloud Object
+Storage and CDN </h2>
+<p> <strong>AssetVault</strong> serves large volumes of files —
+user uploads, documents, media, static site content — from cloud object
+storage fronted by a CDN, with signed URLs granting time-limited access.
+<strong>What's at stake:</strong> the classic and still-common "public
+bucket" exposure, broken access to private objects, and malicious
+uploads — object storage is one of the most frequent sources of
+real-world cloud data leaks. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Cloud (storage/CDN)
+| Object storage + CDN + signed URLs | STRIDE + cloud config | Stored
+files, PII in documents | SC-15, SC-01 | </p>
+<p>
+<svg viewBox="0 0 710 185" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="185" fill="#fff"/>
+<defs><marker id="c19" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="86" height="145" rx="5" fill="#fdeeee" stroke="#b83b3b" stroke-dasharray="4,3"/><text x="51" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#992d2d">Internet</text>
+<rect x="104" y="26" width="140" height="145" rx="5" fill="#fdefe0" stroke="#f97316" stroke-dasharray="4,3"/><text x="174" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#b45309">CDN
+/ edge</text>
+<rect x="254" y="26" width="170" height="145" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="339" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">App
+(signing / upload)</text>
+<rect x="434" y="26" width="170" height="145" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="519" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Object
+storage</text>
+<rect x="614" y="26" width="88" height="145" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="658" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">IAM</text>
+<rect x="16" y="90" width="72" height="26" rx="3" fill="#fff" stroke="#b83b3b"/><text x="52" y="107" text-anchor="middle" font-size="7">Users</text>
+<rect x="112" y="88" width="124" height="26" rx="3" fill="#fff" stroke="#f97316"/><text x="174" y="105" text-anchor="middle" fill="#7a3d00">CDN
++ WAF</text>
+<circle cx="310" cy="80" r="20" fill="#fff" stroke="#1565a8"/><text x="310" y="83" text-anchor="middle" font-size="6">App/sign</text>
+<line x1="450" y1="74" x2="590" y2="74" stroke="#1f7a45" stroke-width="1.3"/><line x1="450" y1="94" x2="590" y2="94" stroke="#1f7a45" stroke-width="1.3"/><text x="520" y="89" text-anchor="middle" fill="#1d7a43">Buckets
+(private)</text>
+<g stroke="#1565a8" stroke-width="1.2" fill="none" marker-end="url(#c19)">
+<line x1="88" y1="103" x2="110" y2="101"/><line x1="236" y1="100" x2="290" y2="85"/><line x1="330" y1="80" x2="448" y2="82"/><line x1="236" y1="103" x2="448" y2="100" stroke-dasharray="3,2"/></g>
+<text x="360" y="180" text-anchor="middle" font-size="7" fill="#4a5a6e">CDN
+serves via signed URLs; buckets are private (no public access); the app
+signs and validates uploads.</text> </svg></p>
+<div class="cap">Figure SC-19: Object storage + CDN — private buckets, time-limited signed URLs, and validated uploads.</div>
+<p> Buckets are <strong>private by default with public access
+blocked at the account level</strong> — the CDN, not the public, is what
+serves objects, and access is granted through <strong>time-limited
+signed URLs</strong> issued by the app after authorization. Uploads go
+through the app (or a signed, constrained upload URL), never to an open
+bucket. IAM grants the app least-privilege access to specific
+buckets/prefixes; there are no world-readable or world-writable
+permissions. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: the stored files (and
+any PII/documents within). In scope: upload path, storage config,
+signed-URL issuance, CDN.</li>
+<li><span class="ph p2">Model</span> Draw CDN, app-signing, buckets and
+IAM; mark public-vs-private boundaries.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE + cloud config: public
+exposure, broken object access, signed-URL abuse, malicious uploads,
+enumeration.</li>
+<li><span class="ph p4">Rate</span> Public/broken access and malicious
+uploads rate high.</li>
+<li><span class="ph p5">Mitigate</span> Block public access, private +
+signed URLs, upload validation, least-privilege IAM, encryption.</li>
+<li><span class="ph p6">Validate</span> CSPM checks for public buckets
+continuously; re-model on new buckets/flows. </li>
+</ol>
+<h3 id="top-threats-stride--cloud">Top threats (STRIDE + cloud)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Public bucket / misconfiguration exposure</td>
+<td>I</td>
+<td>High</td>
+<td>High</td>
+<td>Account-level block-public-access; CSPM; private by default</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Broken access to private objects (IDOR/guessable)</td>
+<td>E/I</td>
+<td>Medium</td>
+<td>High</td>
+<td>Authorize before signing; unguessable keys; short-lived signed
+URLs</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Signed-URL abuse (over-long, over-broad, shared)</td>
+<td>E</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Short expiry, least scope, method/path constraints</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Malicious file upload</td>
+<td>T</td>
+<td>Medium</td>
+<td>High</td>
+<td>Validate type by content, scan, serve from separate domain, no
+execution</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Object enumeration / listing</td>
+<td>I</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Disable listing; unpredictable keys</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Over-permissive IAM to storage</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege to specific buckets/prefixes</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Data at rest unencrypted</td>
+<td>I</td>
+<td>Low</td>
+<td>High</td>
+<td>Encryption at rest with managed keys</td>
+</tr>
+<tr>
+<td>8</td>
+<td>CDN cache poisoning / leakage</td>
+<td>T/I</td>
+<td>Low</td>
+<td>Medium</td>
+<td>Correct cache keys; don't cache authorized private content</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Exposure:</em>
+account-level block-public-access, CSPM, private-by-default buckets,
+disabled listing, unpredictable keys. <em>Access:</em> authorize before
+issuing short-lived, least-scope signed URLs. <em>Uploads:</em> content
+validation, scanning, separate serving domain, no execution.
+<em>IAM:</em> least privilege to specific buckets/prefixes.
+<em>Data:</em> encryption at rest. Map to CIS cloud benchmarks. </p>
+<p> <strong>Before:</strong> design private-by-default storage,
+signed-URL access and upload validation. <strong>During:</strong> each
+new bucket inherits block-public-access and least-privilege IAM;
+re-model new upload/serve flows. <strong>After:</strong> CSPM
+continuously alerts on any public bucket; monitor signed-URL and upload
+anomalies. </p>
+<p> The "public bucket" leak remains one of the most common
+cloud incidents — enforce block-public-access at the account level and
+verify with CSPM, don't rely on per-bucket discipline. Residual risk:
+signed URLs, once issued, can be shared — keep them short-lived and
+narrowly scoped. </p>
+<h2 id="sc-20--cloud-landing-zone--multi-account-governance-pb">SC-20 ·
+Cloud Landing Zone / Multi-Account Governance </h2>
+<p> <strong>FoundationCloud</strong> is an organisation's cloud
+landing zone: a multi-account (or multi-subscription/project) structure
+with a management account, organisation-wide guardrails, centralised
+logging, shared networking and identity. Every workload lands here.
+<strong>What's at stake:</strong> this is the tier-0 of the cloud —
+compromise of the management account or the guardrails affects
+<em>every</em> workload, and weak account separation lets a breach in
+one workload spread org-wide. </p>
+<p> | Category | Architecture pattern | Methodology |
+Crown-jewel data | Related | |---|---|---|---|---| | Cloud (governance)
+| Multi-account org + guardrails + central logging/identity | STRIDE +
+governance | Org control plane, all workloads | SC-15, SC-18, SC-25 |
+</p>
+<p>
+<svg viewBox="0 0 710 195" xmlns="http://www.w3.org/2000/svg" font-family="Lato" font-size="8">
+<rect width="710" height="195" fill="#fff"/>
+<defs><marker id="c20" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1565a8"/></marker></defs>
+<rect x="8" y="26" width="150" height="150" rx="5" fill="#fdf3e3" stroke="#f5a623" stroke-dasharray="4,3"/><text x="83" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#7a3d00">Management
+/ org (tier 0)</text>
+<rect x="178" y="26" width="150" height="150" rx="5" fill="#f2f0fb" stroke="#6d28d9" stroke-dasharray="4,3"/><text x="253" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b21b6">Security
+/ logging acct</text>
+<rect x="348" y="26" width="150" height="150" rx="5" fill="#eef6fd" stroke="#1565a8" stroke-dasharray="4,3"/><text x="423" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1f5a8f">Shared
+services (net/identity)</text>
+<rect x="518" y="26" width="184" height="150" rx="5" fill="#eefaf2" stroke="#1f7a45" stroke-dasharray="4,3"/><text x="610" y="40" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1d7a43">Workload
+accounts</text>
+<rect x="20" y="90" width="126" height="30" rx="3" fill="#fff" stroke="#f5a623"/><text x="83" y="109" text-anchor="middle" font-size="7">Org
+root + guardrails (SCP)</text>
+<rect x="190" y="90" width="126" height="30" rx="3" fill="#fff" stroke="#6d28d9"/><text x="253" y="109" text-anchor="middle" font-size="7">Central
+audit logs</text>
+<rect x="360" y="90" width="126" height="30" rx="3" fill="#fff" stroke="#1565a8"/><text x="423" y="109" text-anchor="middle" font-size="7">Central
+IAM / network</text>
+<rect x="530" y="60" width="80" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="570" y="76" text-anchor="middle" font-size="7">Prod</text>
+<rect x="618" y="60" width="76" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="656" y="76" text-anchor="middle" font-size="7">Dev</text>
+<rect x="530" y="120" width="80" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="570" y="136" text-anchor="middle" font-size="7">Sandbox</text>
+<rect x="618" y="120" width="76" height="24" rx="3" fill="#fff" stroke="#1f7a45"/><text x="656" y="136" text-anchor="middle" font-size="7">Data</text>
+<g stroke="#1565a8" stroke-width="1.1" stroke-dasharray="3,2" fill="none" marker-end="url(#c20)">
+<line x1="146" y1="105" x2="176" y2="105"/><line x1="316" y1="105" x2="346" y2="105"/><line x1="486" y1="100" x2="516" y2="100"/></g>
+<text x="360" y="190" text-anchor="middle" font-size="7" fill="#4a5a6e">Guardrails
+(SCPs) flow down to all accounts; logs flow up to a central,
+tamper-resistant account.</text> </svg></p>
+<div class="cap">Figure SC-20: Landing zone — the management/org account is tier-0; guardrails flow down, logs flow up.</div>
+<p> Segregation is by <strong>account/subscription</strong>: each
+workload/environment in its own account so a breach is contained,
+connected by org-wide <strong>guardrails (service control
+policies)</strong> that even account admins cannot override. The
+<strong>management/org account is tier-0</strong> — minimal use, tightly
+controlled, MFA-enforced, because it governs everything. A dedicated
+<strong>security/logging account</strong> receives immutable audit logs
+from all accounts (so an attacker in a workload can't erase evidence).
+Central identity and networking are shared services with their own
+strict controls. </p>
+<p></p>
+<ol type="1">
+<li><span class="ph p1">Scope</span> Crown jewels: the org management
+account, guardrails, central logging and identity. In scope: the whole
+account structure and its control planes.</li>
+<li><span class="ph p2">Model</span> Draw the account hierarchy,
+guardrail flow-down and log flow-up; mark the management account as
+tier-0.</li>
+<li><span class="ph p3">Enumerate</span> STRIDE on the governance layer:
+management-account compromise, guardrail bypass, cross-account movement,
+log tampering, identity abuse.</li>
+<li><span class="ph p4">Rate</span> Management-account and guardrail
+compromise are Critical.</li>
+<li><span class="ph p5">Mitigate</span> Lock down the management
+account, enforce guardrails, immutable central logging, least-privilege
+cross-account roles.</li>
+<li><span class="ph p6">Validate</span> Verify guardrails and logging
+cannot be disabled by workload admins; re-model on org changes. </li>
+</ol>
+<h3 id="top-threats-stride-1">Top threats (STRIDE)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>STRIDE</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Management/org account compromise</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Minimal use, MFA/hardware keys, tight access, monitoring,
+break-glass</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Guardrail (SCP) bypass or disable</td>
+<td>E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Enforce org-wide SCPs; deny disabling; alert on changes</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Cross-account lateral movement</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Least-privilege cross-account roles; no over-broad trust</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Central log tampering / deletion</td>
+<td>T/R</td>
+<td>Low</td>
+<td>High</td>
+<td>Immutable, separate logging account; deny delete</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Weak account separation (blast radius)</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>One workload/env per account; strong boundaries</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Central identity compromise</td>
+<td>S/E</td>
+<td>Low</td>
+<td>Critical</td>
+<td>Harden SSO/IdP (SC-25); PIM/JIT; MFA</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Shared-network over-connectivity</td>
+<td>E</td>
+<td>Medium</td>
+<td>High</td>
+<td>Segment shared networking; least connectivity</td>
+</tr>
+</tbody>
+</table>
+<p> <strong>Grouped controls.</strong> <em>Tier-0:</em>
+minimal, hardened, MFA/hardware-key management account with break-glass
+and monitoring. <em>Guardrails:</em> org-wide SCPs that workload admins
+cannot override; alert on policy changes. <em>Logging:</em> immutable,
+centralised, delete-denied in a separate security account.
+<em>Isolation:</em> one workload/env per account, least-privilege
+cross-account roles. <em>Identity:</em> hardened central SSO (SC-25).
+Map to the provider's landing-zone/well-architected guidance and CIS.
+</p>
+<p> <strong>Before:</strong> design the account structure,
+guardrails, central logging and tier-0 controls as the foundation before
+any workload lands. <strong>During:</strong> every new account inherits
+guardrails and logging by default; re-model org-structure changes.
+<strong>After:</strong> monitor the management account and guardrail/log
+integrity continuously; re-model on major reorganisations or new
+environments. </p>
+<p> The landing zone is the cloud's tier-0 — its compromise is
+org-wide, so it deserves the strongest controls and least use. Residual
+risk: guardrails and central logging are only protective if workload
+admins genuinely cannot disable them — verify that. Individual workloads
+still need their own models (SC-15/17). </p>

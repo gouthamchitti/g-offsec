@@ -1,0 +1,657 @@
+<h2 id="ti-r06--malware-triage-and-ioc-extraction-pb">TI-R06 · Malware
+Triage and IOC Extraction </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Malware verdict, family, and extracted
+indicators | IR / detection / hunt | On sample | TI-R01, TI-R05, TI-P11
+| </p>
+<p> Safely triage a suspicious file to determine whether it is
+malicious, identify its family and capabilities, and extract network and
+host indicators for blocking, hunting and detection. </p>
+<p> <strong>Triggers:</strong> a sample from IR, a sandbox
+detonation, or a hunt. <strong>Inputs:</strong> the sample (handled
+safely); an isolated sandbox/analysis environment; access to reputation
+and family-classification resources. </p>
+<p> [Suspicious sample received]</p>
+<p>[Handle safely: hash, contain in an isolated environment]</p>
+<p>[Static triage: hashes, strings, signatures, packers]</p>
+<p>[Dynamic triage: detonate in a sandbox, observe behaviour]</p>
+<p>[Malicious?] [Benign/PUA: label and close]</p>
+<p>[Classify family; extract host + network IOCs; map
+ATT&amp;CK]</p>
+<p>[Feed IOCs to blocking/hunting · store report in TIP] </p>
+<h3 id="procedure">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Hash the sample and handle it only in an isolated environment; check
+reputation by hash</td>
+<td>Analyst</td>
+<td>Initial verdict</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Static triage: strings, imports, signatures, packer/entropy,
+embedded config</td>
+<td>Static tools</td>
+<td>Static findings</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Dynamic triage: detonate in a sandbox; observe processes, files,
+registry, network</td>
+<td>Sandbox</td>
+<td>Behaviour report</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Classify the family/capability; decide malicious vs. benign/PUA</td>
+<td>Analyst</td>
+<td>Classification</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Extract host and network IOCs and map behaviours to ATT&amp;CK;
+grade confidence</td>
+<td>Analyst</td>
+<td>IOC + TTP set</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Push IOCs to TI-R03; TTPs to hunting/detection; store the report in
+the TIP</td>
+<td>Analyst</td>
+<td>Hand-off</td>
+</tr>
+</tbody>
+</table>
+<p> Combine static and dynamic analysis — static reveals
+capability and config, dynamic reveals behaviour and network indicators.
+Where a config extractor exists for the family, use it to pull C2 and
+campaign identifiers reliably. </p>
+<p> Sandboxes can be evaded (VM-aware, sleep, geofencing), so
+a "no malicious behaviour" sandbox result is not proof of benignity.
+State the limits of the analysis. Never run unknown samples outside an
+isolated environment. </p>
+<p> <strong>Product:</strong> a malware triage report —
+verdict, family, capabilities, host/network IOCs, ATT&amp;CK mapping,
+confidence — in the TIP. <strong>Dissemination &amp; action:</strong>
+IOCs to blocking (TI-R03), TTPs to hunting (TI-P11) and detection
+engineering (TI-P12). </p>
+<p> <strong>Situation.</strong> IR submits a dropper found on an
+infected host.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hash + reputation: unknown</td>
+<td>Isolated for analysis</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Static: packed; strings reveal a loader</td>
+<td>Static findings</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Sandbox: fetches a second stage, sets a Run key</td>
+<td>Behaviour report</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Classified as a known loader family</td>
+<td>Malicious</td>
+</tr>
+<tr>
+<td>5–6</td>
+<td>Extract C2 + Run-key IOCs; map ATT&amp;CK; push to
+blocking/hunting</td>
+<td>Operationalised</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A dropper triaged, its C2 blocked, and its
+persistence behaviour turned into a hunt and a detection. </p>
+<h2 id="ti-r07--dark-web-and-breach-data-monitoring-pb">TI-R07 ·
+Dark-Web and Breach-Data Monitoring </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Alerts on exposed credentials, data,
+or targeting | SOC / IR / IAM / leadership | Continuous | TI-P07,
+TI-P03, IR-04 | </p>
+<p> Monitor criminal marketplaces, leak sites, paste sites and
+forums for mentions of your organisation — exposed credentials, leaked
+data, initial-access-broker listings, or targeting chatter — and convert
+findings into protective action. </p>
+<p> <strong>Triggers:</strong> continuous monitoring; a
+specific concern (e.g. after a partner breach). <strong>Inputs:</strong>
+monitoring keywords (domains, brands, executives, products); access to
+dark-web/breach-monitoring capability; a legal/ethical usage policy.
+</p>
+<p> [Continuous monitoring for org mentions]</p>
+<p>[Hit: credentials / data / IAB listing / targeting chatter]</p>
+<p>[Validate the finding (is it real, current, ours?)] [False/old:
+log and dismiss]</p>
+<p>[Classify: credentials, data leak, access sale, or chatter]</p>
+<p>[Assess impact and grade the source]</p>
+<p>[Drive action: resets (IR-04), takedown, IR, or leadership
+brief] </p>
+<h3 id="procedure-1">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Monitor for the organisation's keywords across
+leak/market/forum/paste sources</td>
+<td>Monitoring tool</td>
+<td>Raw hits</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Validate each hit: is it genuine, current, and actually ours (not a
+namesake or old dump)?</td>
+<td>Analyst</td>
+<td>Validated hits</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Classify: exposed credentials, leaked data, initial-access-broker
+sale, or targeting chatter; grade the source</td>
+<td>Analyst</td>
+<td>Classified finding</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Assess impact (which accounts/systems/people) and urgency</td>
+<td>Analyst</td>
+<td>Impact assessment</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Drive action: credential resets (IR-04/IR-10), takedown (TI-R08), IR
+engagement, or a leadership brief</td>
+<td>Analyst</td>
+<td>Action</td>
+</tr>
+</tbody>
+</table>
+<p> Legality and ethics first: operate within policy and law,
+never purchase data or engage criminally, and preserve findings as
+evidence. Corroborate marketplace claims — sellers exaggerate — before
+raising alarm. </p>
+<p> Breach dumps are often recycled or fabricated. Validate
+currency and ownership before triggering mass resets or briefing
+leadership; a false alarm erodes trust. Grade the source and state
+confidence. </p>
+<p> <strong>Product:</strong> validated exposure alerts with
+impact and recommended action. <strong>Dissemination &amp;
+action:</strong> credential resets via IR-04/IR-10; takedowns via
+TI-R08; executive exposure to TI-P07; access-broker listings to
+TI-P03/IR (you may be about to be attacked). </p>
+<p> <strong>Situation.</strong> Monitoring flags a forum post
+selling access to "a company in your sector".</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hit on your domain in the listing</td>
+<td>Raw hit</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Validate: the screenshots match your VPN portal</td>
+<td>Genuine</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Classified as an initial-access-broker sale; source graded C3</td>
+<td>Classified</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Impact: remote access likely compromised</td>
+<td>High urgency</td>
+</tr>
+<tr>
+<td>5</td>
+<td>IR engaged (proactive), VPN credentials reset, hunt tasked</td>
+<td>Action taken</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> An access-broker sale detected before
+exploitation, prompting proactive containment and hunting. </p>
+<h2 id="ti-r08--phishing-and-brand-abuse-takedown-pb">TI-R08 · Phishing
+and Brand-Abuse Takedown </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Malicious site/domain taken down;
+protective blocks | SOC / brand / customers | On demand | TI-R01,
+TI-R05, TI-R07 | </p>
+<p> Get a phishing site, lookalike domain, or fake app/social
+account impersonating your organisation removed, while protecting
+customers and staff in the meantime with blocks and warnings. </p>
+<p> <strong>Triggers:</strong> a discovered lookalike
+domain/phishing site (TI-R05/R07), a customer report, or
+brand-monitoring. <strong>Inputs:</strong> the malicious
+URL/domain/account; registrar/host/platform abuse contacts; evidence of
+impersonation. </p>
+<p> [Impersonation / phishing site identified]</p>
+<p>[Preserve evidence (screenshots, WHOIS, content)]</p>
+<p>[Protect now: block internally, warn customers/staff if
+needed]</p>
+<p>[Identify the registrar/host/platform and abuse channel]</p>
+<p>[Submit a takedown request with evidence]</p>
+<p>[Taken down?] [No response: escalate (registry, CERT,
+brand-protection service)]</p>
+<p>[Confirm removal · monitor for reappearance · record] </p>
+<h3 id="procedure-2">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Preserve evidence: screenshots, page source, WHOIS, hosting, and the
+impersonated assets</td>
+<td>Analyst</td>
+<td>Evidence pack</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p4">Produce</span></td>
+<td>Protect immediately: block the domain internally (TI-R03), and warn
+customers/staff if actively used</td>
+<td>SOC/COM</td>
+<td>Protective action</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Identify the registrar, hosting provider, and any platform (app
+store, social network), with their abuse channels</td>
+<td>Analyst</td>
+<td>Abuse contacts</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Submit takedown requests with the evidence pack to each responsible
+party</td>
+<td>Analyst</td>
+<td>Takedown request</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>If unactioned, escalate (registry operator, CERT, or a
+brand-protection service). Confirm removal and monitor for
+reappearance</td>
+<td>Analyst</td>
+<td>Removal + monitoring</td>
+</tr>
+</tbody>
+</table>
+<p> Speed and evidence win takedowns. A clean evidence pack
+sent to the right abuse channel is actioned faster than a vague
+complaint. Pivot (TI-R05) first — takedowns often reveal a cluster, so
+request them together. </p>
+<p> Takedown timelines vary and the same actor often
+re-registers. Protect users with blocks and warnings regardless of
+takedown speed, and monitor for reappearance rather than assuming the
+problem is solved. </p>
+<p> <strong>Product:</strong> a takedown case with evidence,
+requests, and outcome; internal blocks live. <strong>Dissemination &amp;
+action:</strong> customer/staff warning where warranted; the
+infrastructure cluster to TI-R05/TI-P03; a record for trend analysis.
+</p>
+<p> <strong>Situation.</strong> A lookalike domain hosts a fake
+login page for your customer portal.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Evidence: screenshots, WHOIS, host identified</td>
+<td>Evidence pack</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Blocked internally; customer warning drafted</td>
+<td>Protected</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Registrar + host abuse channels found</td>
+<td>Contacts ready</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Takedown requests submitted with evidence</td>
+<td>Requested</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Site down in 8 hours; monitoring for re-registration</td>
+<td>Removed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A phishing site removed within hours,
+customers protected, and the domain cluster tracked. </p>
+<h2 id="ti-r09--vulnerability-intelligence-triage-pb">TI-R09 ·
+Vulnerability Intelligence Triage </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | Prioritised vulnerability assessment
+with intel context | Vuln mgmt / IT / leadership | On disclosure |
+TI-P06, VM playbooks | </p>
+<p> Turn a newly disclosed vulnerability into a prioritised,
+intelligence-led decision — how urgently <em>we</em> must act — by
+combining exploitation status, exposure, and threat context, rather than
+reacting to the raw CVSS score alone. </p>
+<p> <strong>Triggers:</strong> a new CVE/advisory, a KEV
+addition, or exploitation chatter. <strong>Inputs:</strong> the
+vulnerability details (CVSS), exploitation intelligence (KEV, EPSS, PoC
+availability, active use), and your asset/exposure data. </p>
+<p> [New vulnerability disclosed]</p>
+<p>[Do we use the affected product? (asset check)] [Not present:
+log and close]</p>
+<p>[Gather intel: KEV? EPSS? public PoC? active exploitation?]</p>
+<p>[Assess exposure: internet-facing? critical assets? compensating
+controls?]</p>
+<p>[Rate urgency (intel + exposure, not CVSS alone)]</p>
+<p>[Is it being actively exploited / KEV?] [Not yet: route to
+normal patch SLA]</p>
+<p>[Escalate as emergency (TI-P06 / VM emergency) · brief
+stakeholders] </p>
+<h3 id="procedure-3">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Confirm whether the affected product/version exists in the
+environment</td>
+<td>Asset data</td>
+<td>Relevance</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Gather exploitation intel: CISA KEV status, EPSS score, public PoC,
+and any active-exploitation reporting</td>
+<td>Intel sources</td>
+<td>Exploit context</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Assess exposure: internet-facing? on critical assets? compensating
+controls in place?</td>
+<td>Asset/exposure</td>
+<td>Exposure picture</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Rate urgency by combining exploitation likelihood and exposure (not
+CVSS alone)</td>
+<td>Analyst</td>
+<td>Urgency rating</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p5">Disseminate</span></td>
+<td>Route: emergency (TI-P06/VM) if KEV/active, else normal SLA; brief
+stakeholders with the reasoning</td>
+<td>Analyst</td>
+<td>Prioritised action</td>
+</tr>
+</tbody>
+</table>
+<p> Prioritise by <strong>exploitation likelihood × exposure ×
+impact</strong>, not CVSS in isolation. KEV (known exploited) and a high
+EPSS (probability of exploitation) matter more than a high base score on
+something nobody is attacking. SSVC-style decision trees formalise this.
+</p>
+<p> Exploitation intelligence evolves — a CVE benign today can
+be weaponised tomorrow. Re-assess as intel changes, and be explicit that
+"no known exploitation" is a point-in-time statement. </p>
+<p> <strong>Product:</strong> an intel-led vulnerability
+assessment with an urgency rating and reasoning. <strong>Dissemination
+&amp; action:</strong> emergency vulnerabilities to TI-P06 and the
+vulnerability-management emergency process; others to the normal SLA; a
+stakeholder brief for high-profile CVEs. </p>
+<p> <strong>Situation.</strong> A critical RCE is disclosed in a
+product you run.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Asset check: yes, on 3 internet-facing servers</td>
+<td>Relevant</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Intel: added to KEV, PoC public, active exploitation</td>
+<td>High exploit context</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Exposure: internet-facing, no compensating control</td>
+<td>High exposure</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Urgency: emergency</td>
+<td>Rated</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Routed to TI-P06 emergency; leadership briefed</td>
+<td>Action</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A weaponised, internet-facing vulnerability
+escalated as an emergency within hours of disclosure, ahead of the
+routine patch cycle. </p>
+<h2 id="ti-r10--feed-onboarding-and-quality-management-pb">TI-R10 · Feed
+Onboarding and Quality Management </h2>
+<p> | Type | Produces | Audience | Cadence | Related |
+|---|---|---|---|---| | Runbook | A curated, high-quality feed portfolio
+| CTI lead / TIP admin | On onboarding + quarterly | TI-R04, TI-R03 |
+</p>
+<p> Decide which intelligence feeds and sources to onboard,
+integrate them cleanly into the TIP, and continuously measure their
+quality so you keep the valuable ones and drop the noisy ones. </p>
+<p> <strong>Triggers:</strong> a candidate feed/source; a
+quarterly review. <strong>Inputs:</strong> the feed's
+format/coverage/cost; your requirements (PIRs); TIP integration
+capability; quality metrics. </p>
+<p> [Candidate feed / source]</p>
+<p>[Does it map to a requirement (PIR)?] [No requirement: don't
+onboard]</p>
+<p>[Evaluate: coverage, timeliness, format, overlap, cost, TLP]</p>
+<p>[Trial-integrate into the TIP (de-dup, grade — TI-R04)]</p>
+<p>[Measure quality: uniqueness, accuracy, false positives,
+actionability]</p>
+<p>[Is it adding value over existing feeds?] [No: drop it]</p>
+<p>[Keep · document · re-review quarterly] </p>
+<h3 id="procedure-4">Procedure</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Action</th>
+<th>Role / tool</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span class="ph p1">Direct</span></td>
+<td>Check the candidate against your requirements — does it answer a
+PIR? Don't onboard feeds nobody needs</td>
+<td>CTI lead</td>
+<td>Requirement fit</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span class="ph p3">Analyse</span></td>
+<td>Evaluate coverage, timeliness, format/integration, overlap with
+existing feeds, cost, and TLP terms</td>
+<td>Analyst</td>
+<td>Evaluation</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span class="ph p2">Collect</span></td>
+<td>Trial-integrate into the TIP with de-duplication and grading
+(TI-R04)</td>
+<td>TIP admin</td>
+<td>Trial integration</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Measure quality: unique contribution, accuracy, false-positive rate,
+and how often it drives action</td>
+<td>Metrics</td>
+<td>Quality scorecard</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span class="ph p6">Feedback</span></td>
+<td>Keep, tune or drop; document the decision; re-review all feeds
+quarterly</td>
+<td>CTI lead</td>
+<td>Portfolio decision</td>
+</tr>
+</tbody>
+</table>
+<p> More feeds is not better intelligence — overlapping, noisy
+feeds create work and false positives. Measure each feed by <em>unique,
+accurate, actionable</em> contribution against your requirements, and be
+willing to drop paid feeds that don't earn their place. </p>
+<p> Beware feed overlap counted as corroboration — many feeds
+resell the same upstream data, so three feeds "agreeing" may be one
+source. Track true provenance (TI-R04) to avoid false confidence.
+</p>
+<p> <strong>Product:</strong> a curated feed portfolio with a
+quality scorecard and documented decisions. <strong>Dissemination &amp;
+action:</strong> onboarding/removal decisions; quality feedback to
+vendors; the scorecard to leadership to justify spend. </p>
+<p> <strong>Situation.</strong> A vendor pitches a paid IOC
+feed.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Maps to the "ransomware targeting our sector" PIR</td>
+<td>Requirement fit</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Evaluate: good coverage but heavy overlap with a free feed</td>
+<td>Mixed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>30-day trial in the TIP</td>
+<td>Integrated</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Metrics: only 8% unique, high false positives</td>
+<td>Low value</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Declined; free feed retained</td>
+<td>Portfolio decision</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Outcome.</strong> A costly, overlapping feed rejected on
+evidence, keeping the portfolio lean and trustworthy. </p>

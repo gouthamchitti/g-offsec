@@ -1,0 +1,254 @@
+<h1 id="chapter-9--persistence-and-privilege-escalation">Chapter 9 —
+Persistence and Privilege Escalation</h1>
+<p> <strong>Day 4 of the exercise.</strong> Sam has a foothold
+on a marketing laptop. "Now I do two things," he tells Maya afterward.
+"I make sure I survive a reboot — persistence — and I try to become more
+powerful — privilege escalation. Every method I use leaves a place you
+could have looked. Let me show you the places." </p>
+<h2 id="91-persistence--surviving-reboots-and-logoffs">9.1 Persistence —
+surviving reboots and logoffs</h2>
+<p>An attacker who loses access on every reboot has nothing. Persistence
+is <em>required</em>, and every persistence method is a <strong>known
+location you can monitor</strong>. That is the defender's edge: there
+are only so many places to hide.</p>
+<p></p>
+<h3 id="s014--registry-run-keys--startup-folder-t1547001">S014 —
+Registry Run keys / Startup folder (T1547.001)</h3>
+<p><strong>What it is.</strong> Adding a program to auto-start
+locations: <code>HKCU\...\CurrentVersion\Run</code>,
+<code>HKLM\...\Run</code>, or the Startup folder.
+<strong>Impact.</strong> Code runs at every logon (persistence). Usually
+user-level. <strong>How it appears.</strong> <em>Windows:</em> Sysmon 13
+/ 4657 registry set on a Run key; a new file in
+<code>shell:startup</code>; the value points to a script or a binary in
+<code>%AppData%</code>/<code>%Temp%</code>. <strong>IOA/IOC.</strong>
+New Run-key value referencing a user-writable path or an interpreter;
+startup-folder file with random name.  Monitor writes to
+Run keys (Sysmon 13, or 4657 with registry auditing) and the Startup
+folders (Sysmon 11); flag values launching interpreters or pointing at
+temp/AppData. Baseline the legitimate autostarts. (Sysinternals
+<strong>Autoruns</strong> enumerates them all.) 
+Application control; least privilege (limits HKLM writes); baseline and
+alert on new autoruns; EDR persistence detection. Response: remove the
+value/file, find the dropping process, hunt fleet-wide. </p>
+<p></p>
+<h3
+id="s015--scheduled-task-persistence-t1053005--s016--windows-service-persistence-t1543003">S015
+— Scheduled task persistence (T1053.005) &amp; S016 — Windows service
+persistence (T1543.003)</h3>
+<p><strong>What it is.</strong> A scheduled task or a service configured
+to relaunch the payload (execution methods S012/S013 reused for
+persistence). <strong>Impact.</strong> Reliable persistence, often
+SYSTEM-level via services/tasks. <strong>How it appears.</strong>
+<em>Windows:</em> 4698 (task) / 7045 (service) with actions in
+user-writable paths, random names, interpreter launches; task triggers
+at logon/boot. <strong>IOA/IOC.</strong> Task/service with suspicious
+action path or name; created outside change windows; running as SYSTEM
+but installed by a user.  Alert on 4698/7045 with the
+suspicious characteristics above; Autoruns; EDR. Correlate creation with
+the process that made it.  Restrict task/service creation;
+application control; baseline; file-integrity monitoring on task/service
+definitions. Response: remove, trace origin, sweep. </p>
+<p></p>
+<h3 id="s017--wmi-event-subscription-persistence-t1546003">S017 — WMI
+event subscription persistence (T1546.003)</h3>
+<p><strong>What it is.</strong> A permanent WMI event subscription
+(filter + consumer + binding) that runs code on a trigger (e.g. at a
+certain time or event). Stealthy — no file or obvious autostart.
+<strong>Impact.</strong> Fileless, durable persistence that survives
+reboots and evades naive checks. <strong>How it appears.</strong>
+<em>Windows:</em> Sysmon 19/20/21 (WMI filter/consumer/binding created);
+a <code>CommandLineEventConsumer</code> running a script.
+<strong>IOA/IOC.</strong> New permanent WMI subscription by non-admin
+tooling; consumer command launching PowerShell/script. 
+Sysmon 19–21; periodically enumerate WMI subscriptions
+(<code>Get-WmiObject -Namespace root\subscription</code>) and diff
+against a baseline; EDR WMI-persistence analytics. 
+Baseline and monitor WMI subscriptions; least privilege; application
+control on consumer actions. Response: remove the subscription, find
+initial access, hunt fleet-wide. </p>
+<p></p>
+<h3 id="s018--bootlogon-scripts-winlogon-dll-hijacks-t1547-t1574">S018 —
+Boot/logon scripts, Winlogon, DLL hijacks (T1547, T1574)</h3>
+<p><strong>What it is.</strong> Subtler autostarts: Winlogon
+Shell/Userinit keys, <code>AppInit_DLLs</code>, Image File Execution
+Options "debugger" hijack, DLL search-order hijacking (dropping a
+malicious DLL where a trusted app loads it). <strong>Impact.</strong>
+Persistence and/or execution under a trusted process (also evasion).
+<strong>How it appears.</strong> <em>Windows:</em> registry sets on
+those specific keys (Sysmon 13); Sysmon 7 image load of an unsigned DLL
+from a user-writable path by a signed app. <strong>IOA/IOC.</strong>
+Modifications to Winlogon/IFEO/AppInit keys; signed app loading an
+unsigned DLL from an unusual path.  Monitor those specific
+registry keys; Sysmon 7 for suspicious DLL loads (unsigned, wrong path);
+Autoruns covers these locations.  Application control
+(blocks unauthorised DLLs); least privilege; keep software in protected
+paths. Response: remove, identify, hunt. </p>
+<p></p>
+<h3
+id="s019--linux-persistence-cron-systemd-shell-profiles-ssh-keys-t1053003-t1543002-t1546004-t1098004">S019
+— Linux persistence: cron, systemd, shell profiles, SSH keys (T1053.003,
+T1543.002, T1546.004, T1098.004)</h3>
+<p><strong>What it is.</strong> Linux equivalents: a cron job, a
+malicious systemd service/timer, a payload in
+<code>~/.bashrc</code>/<code>/etc/profile.d</code>, or an attacker's
+<strong>SSH public key added to <code>authorized_keys</code></strong> (a
+silent backdoor needing no password). <strong>Impact.</strong> Durable
+access; the SSH-key method is especially quiet. <strong>How it
+appears.</strong> <em>Linux:</em> new crontab entries; new files in
+<code>/etc/systemd/system/</code>; edits to shell profiles; a new line
+in <code>~/.ssh/authorized_keys</code>. <strong>IOA/IOC.</strong> New
+cron/systemd unit launching a network shell; unexpected
+<code>authorized_keys</code> entry; profile scripts with base64/curl.
+ File-integrity monitoring / auditd on cron dirs, systemd
+unit dirs, shell profiles and <code>authorized_keys</code>; alert on new
+units/keys; <code>systemctl list-timers</code>, diff crontabs against
+baseline.  Restrict who can edit these; key-based SSH with
+tightly controlled <code>authorized_keys</code> (and monitoring); least
+privilege; immutable/monitored config. Response: remove the persistence,
+rotate keys, find entry, rebuild if root was compromised. </p>
+<p></p>
+<h3
+id="s020--account-creation--manipulation-for-persistence-t1136-t1098">S020
+— Account creation / manipulation for persistence (T1136, T1098)</h3>
+<p><strong>What it is.</strong> Creating a new account, adding an
+account to a privileged group, or re-enabling a dormant account so the
+attacker can log back in "legitimately." <strong>Impact.</strong>
+Persistent, credentialed access that blends in. <strong>How it
+appears.</strong> <em>Windows:</em> 4720 (user created), 4728/4732/4756
+(added to group), 4738 (changed), 4722 (enabled). <em>Linux:</em> new
+<code>/etc/passwd</code> entry, especially a second UID-0 account; new
+sudoers entry. <strong>IOA/IOC.</strong> New/enabled account outside HR
+process; addition to Domain Admins; second UID-0 user. 
+Alert on 4720/4722 and privileged-group additions (4728/4732/4756) —
+cross-check against the HR/joiner process; Linux: monitor
+<code>/etc/passwd</code>, <code>/etc/sudoers</code> (auditd/FIM) and
+alert on UID-0 additions.  Tight account-management
+process with approvals; alert on any privileged-group change; least
+privilege; regular access reviews. Response: disable the rogue account,
+review what it did, investigate who created it. </p>
+<h2 id="92-privilege-escalation--from-user-to-adminroot">9.2 Privilege
+Escalation — from user to admin/root</h2>
+<p>The attacker usually lands as a normal user and needs more power to
+reach their goal. Escalation is <strong>vertical</strong>
+(user→admin/root). (Horizontal movement between same-level accounts is
+lateral movement, Chapter 11.)</p>
+<p></p>
+<h3 id="s021--windows-uac-bypass--token-abuse-t1548002-t1134">S021 —
+Windows: UAC bypass &amp; token abuse (T1548.002, T1134)</h3>
+<p><strong>What it is.</strong> Bypassing User Account Control to
+elevate without a prompt, or manipulating access tokens (e.g.
+impersonating a more privileged token; "potato" techniques abusing
+SYSTEM service tokens). <strong>Impact.</strong> User →
+administrator/SYSTEM locally. <strong>How it appears.</strong>
+<em>Windows:</em> known auto-elevating binaries launched with hijacked
+registry/paths; a process suddenly running at high integrity/SYSTEM with
+an odd parent; specific event patterns of token manipulation.
+<strong>IOA/IOC.</strong> Medium-integrity process spawning a
+high-integrity child via a known bypass; unusual
+<code>SeImpersonate</code> usage; 4672 for accounts that shouldn't have
+privileges.  EDR behavioural detections for known
+UAC-bypass and token-abuse patterns; alert on unexpected
+high-integrity/SYSTEM processes with user parents; monitor 4672
+anomalies. Keep Windows patched (many escalations are CVEs).  Set UAC to always prompt; least privilege (fewer admins to
+target); patch promptly; credential/Attack-Surface-Reduction
+protections; EDR. Response: contain, determine the method, patch/harden,
+assume local admin achieved and hunt further. </p>
+<p></p>
+<h3
+id="s022--windows-unquoted-service-paths-weak-serviceregistry-permissions-t1574011-t1574010">S022
+— Windows: unquoted service paths, weak service/registry permissions
+(T1574.011, T1574.010)</h3>
+<p><strong>What it is.</strong> Misconfigurations let a low-privileged
+user replace or influence what a SYSTEM service runs — unquoted paths
+with spaces, writable service binaries, or writable service registry
+keys. <strong>Impact.</strong> User → SYSTEM via a legitimate service
+start. <strong>How it appears.</strong> <em>Windows:</em> a service
+binary or its directory writable by users; a file dropped into an
+unquoted-path location; service restart then SYSTEM code runs.
+<strong>IOA/IOC.</strong> New file in a service's path written by a
+user; service configuration change (4657/7040); SYSTEM process from an
+unexpected binary.  Proactively audit for these
+misconfigurations (they're findings, not just detections); monitor
+service binary/registry changes; EDR. Correlate a user file-write into a
+service path with a subsequent SYSTEM execution.  Fix the
+misconfigurations (quote paths, correct permissions); least privilege;
+regular configuration audits (this is preventive VAPT territory).
+Response: contain, remediate the config, hunt for similar hosts. </p>
+<p></p>
+<h3
+id="s023--linux-suidsgid-abuse-sudo-misconfig-capabilities-path-t1548001-t1068">S023
+— Linux: SUID/SGID abuse, sudo misconfig, capabilities, PATH (T1548.001,
+T1068)</h3>
+<p><strong>What it is.</strong> Escalating via a misconfigured SUID
+binary (runs as its owner, often root), an over-permissive sudoers
+entry, dangerous Linux capabilities, or a writable PATH/library that a
+root process trusts. Also kernel exploits (T1068).
+<strong>Impact.</strong> User → root. <strong>How it appears.</strong>
+<em>Linux:</em> execution of an unusual SUID binary; sudo used in an
+unexpected way; auditd showing a privileged action from a normal user;
+new SUID files. <strong>IOA/IOC.</strong> Unexpected SUID binary run;
+sudo to a shell/editor that shouldn't be allowed; new SUID bit set;
+kernel-exploit process crashes/logs.  auditd rules for
+SUID execs and privileged syscalls; periodic scans for
+<strong>unexpected SUID/SGID files</strong> and risky
+sudoers/capabilities (preventive audit); alert on <code>sudo</code>
+anomalies in auth logs.  Remove unnecessary SUID bits;
+tightly scope sudoers (no shell/editor escapes); drop unneeded
+capabilities; patch the kernel; least privilege. Response: contain, fix
+the misconfig, patch, assume root and investigate. </p>
+<p></p>
+<h3 id="s024--exploiting-a-vulnerable-driver-byovd-t1068-t1211">S024 —
+Exploiting a vulnerable driver (BYOVD) (T1068, T1211)</h3>
+<p><strong>What it is.</strong> "Bring Your Own Vulnerable Driver":
+loading a legitimately-signed but vulnerable kernel driver to gain
+kernel privileges and disable security tools. <strong>Impact.</strong>
+Kernel-level control; can blind the EDR — very serious, usually
+hands-on-keyboard. <strong>How it appears.</strong> <em>Windows:</em> a
+new kernel-driver service (7045 for a driver) loading a file from a
+user-writable path; security services stopping shortly after (Sysmon/EDR
+tamper events). <strong>IOA/IOC.</strong> Known-vulnerable driver
+hash/name loaded; kernel-driver install from odd path; EDR processes
+terminated.  Alert on kernel-driver installs, especially
+known-vulnerable drivers (Microsoft's vulnerable-driver blocklist,
+LOLDrivers list); watch for <strong>security tooling being
+disabled</strong> right after a driver load (S029 links here).  Enable Microsoft's <strong>vulnerable driver blocklist</strong>
+and HVCI/memory integrity where supported; application/driver control;
+EDR tamper protection. Response: treat as a hands-on attacker with
+kernel access — contain, block the driver, rotate credentials, expect
+ransomware next. </p>
+<p></p>
+<ul>
+<li><strong>Persistence homes (a finite list you can watch):</strong>
+Run keys/Startup, Scheduled Tasks (4698), Services (7045), WMI
+subscriptions (Sysmon 19–21), Winlogon/IFEO/AppInit/DLL-hijack,
+new/elevated accounts (4720/4728), and on Linux <strong>cron, systemd,
+shell profiles, and <code>authorized_keys</code> (SSH key =
+backdoor)</strong>. <strong>Sysinternals Autoruns</strong> enumerates
+Windows autostarts.</li>
+<li><strong>Privilege escalation:</strong> Windows via <strong>UAC
+bypass, token abuse, service/registry misconfig, unpatched CVEs,
+BYOVD</strong>; Linux via <strong>SUID/SGID, sudo misconfig,
+capabilities, kernel exploits.</strong></li>
+<li>Many escalations are <strong>misconfigurations you can find
+proactively</strong> — that's preventive VAPT, not just detection.</li>
+<li><strong>BYOVD</strong> can disable your EDR — watch for driver
+installs followed by security tools stopping. </li>
+</ul>
+<p> Ransomware crews routinely combine these: phish in,
+escalate with an unpatched local flaw or a BYOVD to disable the EDR,
+create a service or task to persist, then deploy the encryptor. Each
+step — the task, the service, the driver, the disabled agent — is a link
+you could catch. Public incident reports on groups like LockBit and
+BlackCat/ALPHV describe exactly this pattern; the defensive takeaway is
+that <strong>any single link caught early stops the ransomware before
+encryption.</strong> </p>
+<p></p>
+<p class="q">Q1. Why is persistence a gift to defenders even though it helps the attacker?</p>
+<p class="a">Because the attacker *must* persist to keep access, and there are only a finite, well-known set of places to do it (Run keys, tasks, services, WMI, cron, systemd, SSH keys). Monitoring those known locations turns a requirement of the attack into a reliable detection point.</p>
+<p class="q">Q2. A signed application loads an unsigned DLL from a user's AppData folder. What technique, and how do you catch it?</p>
+<p class="a">DLL search-order hijacking (T1574). Catch it with Sysmon Event ID 7 (image loaded), flagging a trusted app loading an unsigned DLL from an unusual/user-writable path; application control prevents it.</p>
+<p class="q">Q3. On Linux you find a second account with UID 0. Why does it matter and what do you do?</p>
+<p class="a">Any UID-0 account has full root power, so a second one is a hidden root backdoor. Disable/remove it, investigate how and when it was created (auth logs, history), rotate credentials and keys, and consider rebuilding if root was compromised.</p>
+<p class="q">Q4. What is BYOVD and why is it so dangerous?</p>
+<p class="a">Bring Your Own Vulnerable Driver: loading a signed-but-vulnerable kernel driver to gain kernel privileges and disable security tools. It's dangerous because kernel access can blind your EDR and enable anything; detect via driver-install monitoring and the vulnerable-driver blocklist, and treat it as a hands-on-keyboard emergency.</p>
