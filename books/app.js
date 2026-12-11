@@ -59,6 +59,7 @@
       '</div></div>';
   }
   function renderGrid() {
+    if (!data) return;
     var q = query.trim().toLowerCase(), shown = 0;
     $('#grid').innerHTML = data.books.map(function (b) {
       if (!hasFormat(b, filter)) return '';
@@ -91,7 +92,7 @@
   });
   $('#q').addEventListener('input', function (e) {
     query = e.target.value;
-    if (!$('#detail').hidden) location.hash = '#/';
+    if (data && !$('#detail').hidden) location.hash = '#/';
     renderGrid();
   });
 
@@ -162,7 +163,7 @@
     try { localStorage.setItem('gol-last', JSON.stringify({ id: b.id, i: i })); } catch (e) { /* ignore */ }
     markPlaying();
   }
-  function step(d) { if (cur) play(cur.b, Math.min(cur.b.chapters.length - 1, Math.max(0, cur.i + d))); }
+  function step(d) { if (!cur) return; var n = cur.i + d; if (n < 0 || n >= cur.b.chapters.length) return; play(cur.b, n); }
   function markPlaying() {
     $$('.chap').forEach(function (r) { r.classList.toggle('playing', !!cur && r.dataset.ch === cur.b.id + ':' + cur.i); });
     $$('[data-play]').forEach(function (btn) {

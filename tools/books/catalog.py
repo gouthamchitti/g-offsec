@@ -13,7 +13,9 @@ lib = json.load(open(os.path.join(ROOT, 'content/library.json')))
 def duration(path):
     out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
                          capture_output=True, text=True).stdout.strip()
-    return round(float(out or 0))
+    if not out:
+        raise RuntimeError(f'ffprobe could not read the duration of {path}')
+    return round(float(out))
 
 
 def size(rel):
