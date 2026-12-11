@@ -85,7 +85,7 @@
   $$('#chips .chip').forEach(function (c) {
     c.addEventListener('click', function () {
       filter = c.dataset.f;
-      $$('#chips .chip').forEach(function (x) { x.classList.toggle('on', x === c); });
+      $$('#chips .chip').forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', String(x === c)); });
       renderGrid();
     });
   });
@@ -168,10 +168,12 @@
     $$('[data-play]').forEach(function (btn) {
       var on = cur && btn.closest('.chap').dataset.ch === cur.b.id + ':' + cur.i && !audio.paused;
       btn.textContent = on ? '❚❚' : '▶';
+      btn.setAttribute('aria-label', (on ? 'Pause' : 'Play') + ' chapter ' + (+btn.dataset.play + 1));
     });
   }
-  audio.addEventListener('play', function () { $('#plPlay').textContent = '❚❚'; markPlaying(); });
-  audio.addEventListener('pause', function () { $('#plPlay').textContent = '▶'; markPlaying(); });
+  function syncPlayBtn() { var p = audio.paused; $('#plPlay').textContent = p ? '▶' : '❚❚'; $('#plPlay').setAttribute('aria-label', p ? 'Play' : 'Pause'); markPlaying(); }
+  audio.addEventListener('play', syncPlayBtn);
+  audio.addEventListener('pause', syncPlayBtn);
   audio.addEventListener('ended', function () { if (cur && cur.i < cur.b.chapters.length - 1) step(1); });
   audio.addEventListener('timeupdate', function () {
     $('#plCur').textContent = clock(audio.currentTime); $('#plDur').textContent = clock(audio.duration);

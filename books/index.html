@@ -38,12 +38,12 @@
     <div id="featured" class="featured"></div>
     <div class="shelf-head">
       <h2>The library</h2>
-      <div class="chips" id="chips" role="tablist" aria-label="Filter by format">
-        <button class="chip on" data-f="all">All</button>
-        <button class="chip" data-f="pdf">PDF</button>
-        <button class="chip" data-f="epub">EPUB</button>
-        <button class="chip" data-f="audio">Audiobook</button>
-        <button class="chip" data-f="video">Video book</button>
+      <div class="chips" id="chips" role="group" aria-label="Filter by format">
+        <button class="chip on" data-f="all" aria-pressed="true">All</button>
+        <button class="chip" data-f="pdf" aria-pressed="false">PDF</button>
+        <button class="chip" data-f="epub" aria-pressed="false">EPUB</button>
+        <button class="chip" data-f="audio" aria-pressed="false">Audiobook</button>
+        <button class="chip" data-f="video" aria-pressed="false">Video book</button>
       </div>
     </div>
     <div id="grid" class="grid"></div>
@@ -79,7 +79,7 @@
   <img id="plCover" alt="">
   <div class="pl-meta"><b id="plTitle"></b><span id="plSub"></span></div>
   <button id="plPrev" class="pl-btn" aria-label="Previous chapter">⏮</button>
-  <button id="plPlay" class="pl-btn big" aria-label="Play or pause">▶</button>
+  <button id="plPlay" class="pl-btn big" aria-label="Play">▶</button>
   <button id="plNext" class="pl-btn" aria-label="Next chapter">⏭</button>
   <div class="pl-seek"><span id="plCur">0:00</span><input id="plBar" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="plDur">0:00</span></div>
   <button id="plRate" class="pl-btn small" aria-label="Playback speed">1×</button>
