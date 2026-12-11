@@ -1,8 +1,65 @@
 {
-  "threatmodel": {"slug": "threat-modeling-goutham-kumar", "accent": "#b18cff", "dark": "#1a1033", "print": "#6a3fd1", "emoji": "🧩", "category": "Defensive", "tagline": "Fifty worked models, from design to defence", "blurb": "A practitioner's manual for finding design weaknesses before an attacker does. Part 0 teaches the discipline: when to model, the techniques and tools, data-flow diagrams, trust zones and the DMZ, running a session step by step, and rating threats. Then come method runbooks and fifty complete threat models across web, API, cloud, mobile, identity, data and AI, OT/ICS and IoT.", "video": true, "featured": true},
-  "zero2hero": {"slug": "cyber-zero-to-hero-goutham-kumar", "accent": "#26ff9c", "dark": "#06261a", "print": "#0d8a55", "emoji": "🧭", "category": "Foundations", "tagline": "Think like a SOC analyst, from first principles", "blurb": "Learn cybersecurity as a way of thinking, not a list of definitions. From operating systems, crypto and your own lab to telemetry, SIEM and EDR, you build the reasoning to go from 'something is odd' to 'here is what happened and how we stop it'."},
-  "threathunt": {"slug": "threat-hunting-goutham-kumar", "accent": "#ff8a4d", "dark": "#2a1306", "print": "#c2541a", "emoji": "🏹", "category": "Defensive", "tagline": "A hunt library: assume breach, then go and look", "blurb": "The hunting system plus thirty ready hunts across initial access, execution, persistence, privilege escalation, evasion, credential access, discovery and lateral movement. Each discovery becomes a new detection."},
-  "threatintel": {"slug": "threat-intelligence-goutham-kumar", "accent": "#35d6ff", "dark": "#061f2a", "print": "#0a7fa3", "emoji": "📡", "category": "Defensive", "tagline": "Turn threat data into decisions", "blurb": "The operating manual for a CTI function: the intelligence cycle, models and standards, then core runbooks, actor and campaign playbooks, vulnerability and strategic playbooks, and operational integration."},
-  "ir": {"slug": "incident-response-playbooks-goutham-kumar", "accent": "#ff5c7a", "dark": "#2a0710", "print": "#c21f42", "emoji": "🚨", "category": "Defensive", "tagline": "Fifty playbooks for when the alert fires at 02:00", "blurb": "A working book, not a textbook. Each playbook covers trigger signals, inputs, outputs, roles, decision points, evidence to keep and communications, and ends with a realistic scenario."},
-  "blueops": {"slug": "blue-ops-handbook-goutham-kumar", "accent": "#5b8cff", "dark": "#0a1433", "print": "#2a55c9", "emoji": "🔵", "category": "Defensive", "tagline": "Numbered procedures for the whole blue team", "blurb": "Ready-to-adapt procedures for the work a security team repeats: incident response, threat hunting, turning intelligence into action, modelling risk and driving vulnerabilities down, written so anyone can follow them under pressure."}
+  "threatmodel": {
+    "slug": "threat-modeling-goutham-kumar",
+    "accent": "#b18cff",
+    "dark": "#1a1033",
+    "print": "#6a3fd1",
+    "emoji": "🧩",
+    "category": "Defensive",
+    "tagline": "Fifty worked models, from design to defence",
+    "blurb": "A practitioner's manual for finding design weaknesses before an attacker does. Part 0 teaches the discipline: when to model, the techniques and tools, data-flow diagrams, trust zones and the DMZ, running a session step by step, and rating threats. Then come method runbooks and fifty complete threat models across web, API, cloud, mobile, identity, data and AI, OT/ICS and IoT.",
+    "video": true,
+    "featured": true,
+    "published": true
+  },
+  "zero2hero": {
+    "slug": "cyber-zero-to-hero-goutham-kumar",
+    "accent": "#26ff9c",
+    "dark": "#06261a",
+    "print": "#0d8a55",
+    "emoji": "🧭",
+    "category": "Foundations",
+    "tagline": "Think like a SOC analyst, from first principles",
+    "blurb": "Learn cybersecurity as a way of thinking, not a list of definitions. From operating systems, crypto and your own lab to telemetry, SIEM and EDR, you build the reasoning to go from 'something is odd' to 'here is what happened and how we stop it'."
+  },
+  "threathunt": {
+    "slug": "threat-hunting-goutham-kumar",
+    "accent": "#ff8a4d",
+    "dark": "#2a1306",
+    "print": "#c2541a",
+    "emoji": "🏹",
+    "category": "Defensive",
+    "tagline": "A hunt library: assume breach, then go and look",
+    "blurb": "The hunting system plus thirty ready hunts across initial access, execution, persistence, privilege escalation, evasion, credential access, discovery and lateral movement. Each discovery becomes a new detection."
+  },
+  "threatintel": {
+    "slug": "threat-intelligence-goutham-kumar",
+    "accent": "#35d6ff",
+    "dark": "#061f2a",
+    "print": "#0a7fa3",
+    "emoji": "📡",
+    "category": "Defensive",
+    "tagline": "Turn threat data into decisions",
+    "blurb": "The operating manual for a CTI function: the intelligence cycle, models and standards, then core runbooks, actor and campaign playbooks, vulnerability and strategic playbooks, and operational integration."
+  },
+  "ir": {
+    "slug": "incident-response-playbooks-goutham-kumar",
+    "accent": "#ff5c7a",
+    "dark": "#2a0710",
+    "print": "#c21f42",
+    "emoji": "🚨",
+    "category": "Defensive",
+    "tagline": "Fifty playbooks for when the alert fires at 02:00",
+    "blurb": "A working book, not a textbook. Each playbook covers trigger signals, inputs, outputs, roles, decision points, evidence to keep and communications, and ends with a realistic scenario."
+  },
+  "blueops": {
+    "slug": "blue-ops-handbook-goutham-kumar",
+    "accent": "#5b8cff",
+    "dark": "#0a1433",
+    "print": "#2a55c9",
+    "emoji": "🔵",
+    "category": "Defensive",
+    "tagline": "Numbered procedures for the whole blue team",
+    "blurb": "Ready-to-adapt procedures for the work a security team repeats: incident response, threat hunting, turning intelligence into action, modelling risk and driving vulnerabilities down, written so anyone can follow them under pressure."
+  }
 }
