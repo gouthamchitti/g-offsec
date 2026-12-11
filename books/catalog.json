@@ -1,0 +1,718 @@
+{
+ "author": "Goutham Kumar",
+ "apk": "https://github.com/gouthamchitti/g-offsec/releases/tag/v1.0.0",
+ "books": [
+  {
+   "id": "threatmodel",
+   "title": "Threat Modeling",
+   "slug": "threat-modeling-goutham-kumar",
+   "category": "Defensive",
+   "emoji": "🧩",
+   "accent": "#b18cff",
+   "tagline": "Fifty worked models, from design to defence",
+   "blurb": "A practitioner's manual for finding design weaknesses before an attacker does. Part 0 teaches the discipline: when to model, the techniques and tools, data-flow diagrams, trust zones and the DMZ, running a session step by step, and rating threats. Then come method runbooks and fifty complete threat models across web, API, cloud, mobile, identity, data and AI, OT/ICS and IoT.",
+   "featured": true,
+   "words": 40967,
+   "pages": 135,
+   "cover": "covers/threatmodel.svg",
+   "audioSeconds": 17137,
+   "audioBytes": 68540152,
+   "files": {
+    "pdf": {
+     "href": "files/threatmodel/threat-modeling-goutham-kumar.pdf",
+     "size": 1969553
+    },
+    "epub": {
+     "href": "files/threatmodel/threat-modeling-goutham-kumar.epub",
+     "size": 1145754
+    },
+    "video": {
+     "href": "files/threatmodel/threat-modeling-goutham-kumar-video-book.mp4",
+     "size": 79913657
+    }
+   },
+   "chapters": [
+    {
+     "title": "Part 0 — The Discipline of Threat Modeling",
+     "audio": "../content/threatmodel/audio/001.mp3",
+     "size": 1136204,
+     "seconds": 284
+    },
+    {
+     "title": "When You Threat-Model: Before, During and After",
+     "audio": "../content/threatmodel/audio/002.mp3",
+     "size": 1095020,
+     "seconds": 274
+    },
+    {
+     "title": "The Techniques — and How to Choose",
+     "audio": "../content/threatmodel/audio/003.mp3",
+     "size": 1271084,
+     "seconds": 318
+    },
+    {
+     "title": "The Tools on the Market",
+     "audio": "../content/threatmodel/audio/004.mp3",
+     "size": 1144076,
+     "seconds": 286
+    },
+    {
+     "title": "Drawing the System: Architecture and Data-Flow Diagrams",
+     "audio": "../content/threatmodel/audio/005.mp3",
+     "size": 1086860,
+     "seconds": 272
+    },
+    {
+     "title": "Segregation: Trust Zones, the DMZ and Segmentation",
+     "audio": "../content/threatmodel/audio/006.mp3",
+     "size": 1431500,
+     "seconds": 358
+    },
+    {
+     "title": "How to Run a Threat-Modeling Exercise, Step by Step",
+     "audio": "../content/threatmodel/audio/007.mp3",
+     "size": 1510700,
+     "seconds": 378
+    },
+    {
+     "title": "Rating and Prioritising Threats",
+     "audio": "../content/threatmodel/audio/008.mp3",
+     "size": 1128140,
+     "seconds": 282
+    },
+    {
+     "title": "Part A — Method Runbooks",
+     "audio": "../content/threatmodel/audio/009.mp3",
+     "size": 2545580,
+     "seconds": 636
+    },
+    {
+     "title": "TM-R05 · Risk Rating and Prioritisation",
+     "audio": "../content/threatmodel/audio/010.mp3",
+     "size": 2384108,
+     "seconds": 596
+    },
+    {
+     "title": "Part C — Web Application Scenarios",
+     "audio": "../content/threatmodel/audio/011.mp3",
+     "size": 2607692,
+     "seconds": 652
+    },
+    {
+     "title": "SC-03 · Healthcare Patient Portal",
+     "audio": "../content/threatmodel/audio/012.mp3",
+     "size": 2120396,
+     "seconds": 530
+    },
+    {
+     "title": "SC-05 · Content Management / Publishing Platform",
+     "audio": "../content/threatmodel/audio/013.mp3",
+     "size": 3798860,
+     "seconds": 950
+    },
+    {
+     "title": "Part D — API and Microservices Scenarios",
+     "audio": "../content/threatmodel/audio/014.mp3",
+     "size": 3287564,
+     "seconds": 822
+    },
+    {
+     "title": "SC-12 · B2B Partner Integration API",
+     "audio": "../content/threatmodel/audio/015.mp3",
+     "size": 3053996,
+     "seconds": 763
+    },
+    {
+     "title": "Part E — Cloud Scenarios",
+     "audio": "../content/threatmodel/audio/016.mp3",
+     "size": 3055148,
+     "seconds": 764
+    },
+    {
+     "title": "SC-18 · Hybrid / Multi-Cloud Connectivity",
+     "audio": "../content/threatmodel/audio/017.mp3",
+     "size": 2848940,
+     "seconds": 712
+    },
+    {
+     "title": "Part F — Mobile and Endpoint Scenarios",
+     "audio": "../content/threatmodel/audio/018.mp3",
+     "size": 3843308,
+     "seconds": 961
+    },
+    {
+     "title": "Part G — Identity and Access Scenarios",
+     "audio": "../content/threatmodel/audio/019.mp3",
+     "size": 4110668,
+     "seconds": 1028
+    },
+    {
+     "title": "Part H — Enterprise IT Scenarios",
+     "audio": "../content/threatmodel/audio/020.mp3",
+     "size": 3150764,
+     "seconds": 788
+    },
+    {
+     "title": "SC-32 · VPN / Remote-Access Infrastructure",
+     "audio": "../content/threatmodel/audio/021.mp3",
+     "size": 3174380,
+     "seconds": 794
+    },
+    {
+     "title": "Part I — Data and AI Scenarios",
+     "audio": "../content/threatmodel/audio/022.mp3",
+     "size": 3920780,
+     "seconds": 980
+    },
+    {
+     "title": "Part J — OT / ICS Scenarios",
+     "audio": "../content/threatmodel/audio/023.mp3",
+     "size": 4771340,
+     "seconds": 1193
+    },
+    {
+     "title": "SC-43 · Building Management System (BMS)",
+     "audio": "../content/threatmodel/audio/024.mp3",
+     "size": 4667372,
+     "seconds": 1167
+    },
+    {
+     "title": "Part K — IoT and Emerging Scenarios",
+     "audio": "../content/threatmodel/audio/025.mp3",
+     "size": 4648652,
+     "seconds": 1162
+    },
+    {
+     "title": "Part L — Reference",
+     "audio": "../content/threatmodel/audio/026.mp3",
+     "size": 747020,
+     "seconds": 187
+    }
+   ]
+  },
+  {
+   "id": "zero2hero",
+   "title": "Cyber: Zero to Hero",
+   "slug": "cyber-zero-to-hero-goutham-kumar",
+   "category": "Foundations",
+   "emoji": "🧭",
+   "accent": "#26ff9c",
+   "tagline": "Think like a SOC analyst, from first principles",
+   "blurb": "Learn cybersecurity as a way of thinking, not a list of definitions. From operating systems, crypto and your own lab to telemetry, SIEM and EDR, you build the reasoning to go from 'something is odd' to 'here is what happened and how we stop it'.",
+   "featured": false,
+   "words": 43145,
+   "pages": 129,
+   "cover": "covers/zero2hero.svg",
+   "audioSeconds": 21408,
+   "audioBytes": 85634828,
+   "files": {
+    "pdf": {
+     "href": "files/zero2hero/cyber-zero-to-hero-goutham-kumar.pdf",
+     "size": 1452792
+    },
+    "epub": {
+     "href": "files/zero2hero/cyber-zero-to-hero-goutham-kumar.epub",
+     "size": 1124741
+    }
+   },
+   "chapters": [
+    {
+     "title": "How to Use This Book",
+     "audio": "../content/zero2hero/audio/001.mp3",
+     "size": 4161260,
+     "seconds": 1040
+    },
+    {
+     "title": "Part 1 — Foundations",
+     "audio": "../content/zero2hero/audio/002.mp3",
+     "size": 3187052,
+     "seconds": 797
+    },
+    {
+     "title": "Chapter 3 — Operating Systems for Defenders (Windows & Linux)",
+     "audio": "../content/zero2hero/audio/003.mp3",
+     "size": 3538604,
+     "seconds": 885
+    },
+    {
+     "title": "Chapter 4 — Information Security Principles, Cryptography and Your Lab",
+     "audio": "../content/zero2hero/audio/004.mp3",
+     "size": 2992652,
+     "seconds": 748
+    },
+    {
+     "title": "Part 2 — Telemetry: Where the Truth Lives",
+     "audio": "../content/zero2hero/audio/005.mp3",
+     "size": 2357132,
+     "seconds": 589
+    },
+    {
+     "title": "Chapter 6 — SIEM, EDR and the Detection Stack",
+     "audio": "../content/zero2hero/audio/006.mp3",
+     "size": 2563436,
+     "seconds": 641
+    },
+    {
+     "title": "Part 3 — Attacks and Their Fingerprints",
+     "audio": "../content/zero2hero/audio/007.mp3",
+     "size": 1663340,
+     "seconds": 416
+    },
+    {
+     "title": "Chapter 8 — Reconnaissance, Initial Access and Execution",
+     "audio": "../content/zero2hero/audio/008.mp3",
+     "size": 5956652,
+     "seconds": 1489
+    },
+    {
+     "title": "Chapter 9 — Persistence and Privilege Escalation",
+     "audio": "../content/zero2hero/audio/009.mp3",
+     "size": 4803020,
+     "seconds": 1201
+    },
+    {
+     "title": "Chapter 10 — Defense Evasion and Credential Access",
+     "audio": "../content/zero2hero/audio/010.mp3",
+     "size": 5670668,
+     "seconds": 1418
+    },
+    {
+     "title": "Chapter 11 — Discovery and Lateral Movement",
+     "audio": "../content/zero2hero/audio/011.mp3",
+     "size": 3914444,
+     "seconds": 979
+    },
+    {
+     "title": "Chapter 12 — Collection, Command & Control, and Exfiltration",
+     "audio": "../content/zero2hero/audio/012.mp3",
+     "size": 3033740,
+     "seconds": 758
+    },
+    {
+     "title": "Chapter 13 — Impact, and Network/On-Path Attacks",
+     "audio": "../content/zero2hero/audio/013.mp3",
+     "size": 4317836,
+     "seconds": 1079
+    },
+    {
+     "title": "Part 4 — Tools Through the Defender's Lens",
+     "audio": "../content/zero2hero/audio/014.mp3",
+     "size": 2665484,
+     "seconds": 666
+    },
+    {
+     "title": "Chapter 15 — Nmap, Cracking Tools and the Kali Toolkit (Know Them to Catch Them)",
+     "audio": "../content/zero2hero/audio/015.mp3",
+     "size": 2533868,
+     "seconds": 633
+    },
+    {
+     "title": "Chapter 16 — The Linux Command Line and the Troubleshooting Method",
+     "audio": "../content/zero2hero/audio/016.mp3",
+     "size": 2413100,
+     "seconds": 603
+    },
+    {
+     "title": "Part 5 — Applications: Web, Cloud, Mobile and AI",
+     "audio": "../content/zero2hero/audio/017.mp3",
+     "size": 4166732,
+     "seconds": 1042
+    },
+    {
+     "title": "Chapter 18 — Cloud, Mobile, AI and Thin-Client Security",
+     "audio": "../content/zero2hero/audio/018.mp3",
+     "size": 2957516,
+     "seconds": 739
+    },
+    {
+     "title": "Part 6 — Operational Technology (OT / ICS)",
+     "audio": "../content/zero2hero/audio/019.mp3",
+     "size": 2734604,
+     "seconds": 684
+    },
+    {
+     "title": "Part 7 — Governance, Risk and Compliance",
+     "audio": "../content/zero2hero/audio/020.mp3",
+     "size": 2399372,
+     "seconds": 600
+    },
+    {
+     "title": "Part 8 — The Blue-Team Disciplines",
+     "audio": "../content/zero2hero/audio/021.mp3",
+     "size": 2595020,
+     "seconds": 649
+    },
+    {
+     "title": "Chapter 22 — Threat Intelligence, Threat Modeling, Defense in Depth and Maturity",
+     "audio": "../content/zero2hero/audio/022.mp3",
+     "size": 2528300,
+     "seconds": 632
+    },
+    {
+     "title": "Part 9 — Building and Leading",
+     "audio": "../content/zero2hero/audio/023.mp3",
+     "size": 2918252,
+     "seconds": 730
+    },
+    {
+     "title": "Part 10 — The Question Bank",
+     "audio": "../content/zero2hero/audio/024.mp3",
+     "size": 4445036,
+     "seconds": 1111
+    },
+    {
+     "title": "Chapter 25 — Question Bank, Part 2 (Movement to Leadership)",
+     "audio": "../content/zero2hero/audio/025.mp3",
+     "size": 5117708,
+     "seconds": 1279
+    }
+   ]
+  },
+  {
+   "id": "threathunt",
+   "title": "Threat Hunting",
+   "slug": "threat-hunting-goutham-kumar",
+   "category": "Defensive",
+   "emoji": "🏹",
+   "accent": "#ff8a4d",
+   "tagline": "A hunt library: assume breach, then go and look",
+   "blurb": "The hunting system plus thirty ready hunts across initial access, execution, persistence, privilege escalation, evasion, credential access, discovery and lateral movement. Each discovery becomes a new detection.",
+   "featured": false,
+   "words": 16743,
+   "pages": 65,
+   "cover": "covers/threathunt.svg",
+   "audioSeconds": 6197,
+   "audioBytes": 24788704,
+   "files": {
+    "pdf": {
+     "href": "files/threathunt/threat-hunting-goutham-kumar.pdf",
+     "size": 722466
+    },
+    "epub": {
+     "href": "files/threathunt/threat-hunting-goutham-kumar.epub",
+     "size": 1041633
+    }
+   },
+   "chapters": [
+    {
+     "title": "Part 0 — The Hunting System",
+     "audio": "../content/threathunt/audio/001.mp3",
+     "size": 1323404,
+     "seconds": 331
+    },
+    {
+     "title": "Part A — Initial Access and Execution",
+     "audio": "../content/threathunt/audio/002.mp3",
+     "size": 1932524,
+     "seconds": 483
+    },
+    {
+     "title": "HH-03 · Living-off-the-Land Execution (LOLBins)",
+     "audio": "../content/threathunt/audio/003.mp3",
+     "size": 2477900,
+     "seconds": 619
+    },
+    {
+     "title": "Part B — Persistence and Privilege Escalation",
+     "audio": "../content/threathunt/audio/004.mp3",
+     "size": 3691052,
+     "seconds": 923
+    },
+    {
+     "title": "Part C — Defense Evasion and Credential Access",
+     "audio": "../content/threathunt/audio/005.mp3",
+     "size": 4645292,
+     "seconds": 1161
+    },
+    {
+     "title": "Part D — Discovery and Lateral Movement",
+     "audio": "../content/threathunt/audio/006.mp3",
+     "size": 3748076,
+     "seconds": 937
+    },
+    {
+     "title": "Part E — Command-and-Control and Exfiltration",
+     "audio": "../content/threathunt/audio/007.mp3",
+     "size": 3755948,
+     "seconds": 939
+    },
+    {
+     "title": "Part F — Cloud, Identity and OT",
+     "audio": "../content/threathunt/audio/008.mp3",
+     "size": 3214508,
+     "seconds": 804
+    }
+   ]
+  },
+  {
+   "id": "threatintel",
+   "title": "Threat Intelligence",
+   "slug": "threat-intelligence-goutham-kumar",
+   "category": "Defensive",
+   "emoji": "📡",
+   "accent": "#35d6ff",
+   "tagline": "Turn threat data into decisions",
+   "blurb": "The operating manual for a CTI function: the intelligence cycle, models and standards, then core runbooks, actor and campaign playbooks, vulnerability and strategic playbooks, and operational integration.",
+   "featured": false,
+   "words": 11699,
+   "pages": 46,
+   "cover": "covers/threatintel.svg",
+   "audioSeconds": 4284,
+   "audioBytes": 17134056,
+   "files": {
+    "pdf": {
+     "href": "files/threatintel/threat-intelligence-goutham-kumar.pdf",
+     "size": 524792
+    },
+    "epub": {
+     "href": "files/threatintel/threat-intelligence-goutham-kumar.epub",
+     "size": 1008992
+    }
+   },
+   "chapters": [
+    {
+     "title": "Part 0 — The Intelligence System",
+     "audio": "../content/threatintel/audio/001.mp3",
+     "size": 1464236,
+     "seconds": 366
+    },
+    {
+     "title": "Part A — Core Runbooks",
+     "audio": "../content/threatintel/audio/002.mp3",
+     "size": 3390284,
+     "seconds": 848
+    },
+    {
+     "title": "TI-R06 · Malware Triage and IOC Extraction",
+     "audio": "../content/threatintel/audio/003.mp3",
+     "size": 3127820,
+     "seconds": 782
+    },
+    {
+     "title": "Part B — Actor and Campaign Playbooks",
+     "audio": "../content/threatintel/audio/004.mp3",
+     "size": 3296684,
+     "seconds": 824
+    },
+    {
+     "title": "Part C — Vulnerability, Strategic and Requirements Playbooks",
+     "audio": "../content/threatintel/audio/005.mp3",
+     "size": 3176108,
+     "seconds": 794
+    },
+    {
+     "title": "Part D — Operational Integration Playbooks",
+     "audio": "../content/threatintel/audio/006.mp3",
+     "size": 2678924,
+     "seconds": 670
+    }
+   ]
+  },
+  {
+   "id": "ir",
+   "title": "Incident Response Playbooks",
+   "slug": "incident-response-playbooks-goutham-kumar",
+   "category": "Defensive",
+   "emoji": "🚨",
+   "accent": "#ff5c7a",
+   "tagline": "Fifty playbooks for when the alert fires at 02:00",
+   "blurb": "A working book, not a textbook. Each playbook covers trigger signals, inputs, outputs, roles, decision points, evidence to keep and communications, and ends with a realistic scenario.",
+   "featured": false,
+   "words": 36359,
+   "pages": 132,
+   "cover": "covers/ir.svg",
+   "audioSeconds": 10345,
+   "audioBytes": 41383992,
+   "files": {
+    "pdf": {
+     "href": "files/ir/incident-response-playbooks-goutham-kumar.pdf",
+     "size": 1248337
+    },
+    "epub": {
+     "href": "files/ir/incident-response-playbooks-goutham-kumar.epub",
+     "size": 1026773
+    }
+   },
+   "chapters": [
+    {
+     "title": "Part 0 — The Incident Response System",
+     "audio": "../content/ir/audio/001.mp3",
+     "size": 1221740,
+     "seconds": 305
+    },
+    {
+     "title": "Templates and Drafts",
+     "audio": "../content/ir/audio/002.mp3",
+     "size": 2532620,
+     "seconds": 633
+    },
+    {
+     "title": "Part A — Malware and Ransomware",
+     "audio": "../content/ir/audio/003.mp3",
+     "size": 2113772,
+     "seconds": 528
+    },
+    {
+     "title": "IR-03 · Commodity Malware on a Single Endpoint",
+     "audio": "../content/ir/audio/004.mp3",
+     "size": 2318924,
+     "seconds": 580
+    },
+    {
+     "title": "IR-06 · Removable-Media (USB) Borne Malware",
+     "audio": "../content/ir/audio/005.mp3",
+     "size": 2223980,
+     "seconds": 556
+    },
+    {
+     "title": "Part B — Email and Identity",
+     "audio": "../content/ir/audio/006.mp3",
+     "size": 3031820,
+     "seconds": 758
+    },
+    {
+     "title": "IR-13 · MFA Fatigue / Push-Bombing",
+     "audio": "../content/ir/audio/007.mp3",
+     "size": 2907980,
+     "seconds": 727
+    },
+    {
+     "title": "IR-17 · External Guest Account Abuse (Teams, SharePoint, Slack)",
+     "audio": "../content/ir/audio/008.mp3",
+     "size": 1594124,
+     "seconds": 398
+    },
+    {
+     "title": "Part C — Network and Infrastructure",
+     "audio": "../content/ir/audio/009.mp3",
+     "size": 2290700,
+     "seconds": 573
+    },
+    {
+     "title": "IR-22 · Lateral Movement Inside the Network",
+     "audio": "../content/ir/audio/010.mp3",
+     "size": 2232812,
+     "seconds": 558
+    },
+    {
+     "title": "IR-25 · Web Application / Web Shell Compromise",
+     "audio": "../content/ir/audio/011.mp3",
+     "size": 2181740,
+     "seconds": 545
+    },
+    {
+     "title": "Part D — Cloud and SaaS",
+     "audio": "../content/ir/audio/012.mp3",
+     "size": 2134700,
+     "seconds": 534
+    },
+    {
+     "title": "IR-31 · Kubernetes / Container Compromise",
+     "audio": "../content/ir/audio/013.mp3",
+     "size": 2158700,
+     "seconds": 540
+    },
+    {
+     "title": "Part E — Insider, Fraud and Data",
+     "audio": "../content/ir/audio/014.mp3",
+     "size": 2186444,
+     "seconds": 547
+    },
+    {
+     "title": "IR-37 · Financial Fraud / Unauthorised Transactions",
+     "audio": "../content/ir/audio/015.mp3",
+     "size": 2071532,
+     "seconds": 518
+    },
+    {
+     "title": "Part F — Supply Chain, OT and Emerging",
+     "audio": "../content/ir/audio/016.mp3",
+     "size": 2169836,
+     "seconds": 542
+    },
+    {
+     "title": "IR-43 · Third-Party / Managed-Service-Provider Compromise",
+     "audio": "../content/ir/audio/017.mp3",
+     "size": 2141708,
+     "seconds": 535
+    },
+    {
+     "title": "IR-46 · Customer-Facing Account Takeover / Fraud at Scale",
+     "audio": "../content/ir/audio/018.mp3",
+     "size": 3870860,
+     "seconds": 968
+    }
+   ]
+  },
+  {
+   "id": "blueops",
+   "title": "Blue Ops Handbook",
+   "slug": "blue-ops-handbook-goutham-kumar",
+   "category": "Defensive",
+   "emoji": "🔵",
+   "accent": "#5b8cff",
+   "tagline": "Numbered procedures for the whole blue team",
+   "blurb": "Ready-to-adapt procedures for the work a security team repeats: incident response, threat hunting, turning intelligence into action, modelling risk and driving vulnerabilities down, written so anyone can follow them under pressure.",
+   "featured": false,
+   "words": 10251,
+   "pages": 34,
+   "cover": "covers/blueops.svg",
+   "audioSeconds": 6438,
+   "audioBytes": 25749812,
+   "files": {
+    "pdf": {
+     "href": "files/blueops/blue-ops-handbook-goutham-kumar.pdf",
+     "size": 492923
+    },
+    "epub": {
+     "href": "files/blueops/blue-ops-handbook-goutham-kumar.epub",
+     "size": 1017366
+    }
+   },
+   "chapters": [
+    {
+     "title": "How to Use This Handbook",
+     "audio": "../content/blueops/audio/001.mp3",
+     "size": 914444,
+     "seconds": 229
+    },
+    {
+     "title": "Part 1 — Foundations",
+     "audio": "../content/blueops/audio/002.mp3",
+     "size": 5341004,
+     "seconds": 1335
+    },
+    {
+     "title": "Incident-Response Playbooks (IR-23 … IR-42)",
+     "audio": "../content/blueops/audio/003.mp3",
+     "size": 3839276,
+     "seconds": 960
+    },
+    {
+     "title": "Part 3 — Threat-Hunting Hypotheses & Playbooks",
+     "audio": "../content/blueops/audio/004.mp3",
+     "size": 5567564,
+     "seconds": 1392
+    },
+    {
+     "title": "Threat-Hunting Playbooks (HH-31 … HH-55)",
+     "audio": "../content/blueops/audio/005.mp3",
+     "size": 3998540,
+     "seconds": 1000
+    },
+    {
+     "title": "Part 4 — Threat Intelligence",
+     "audio": "../content/blueops/audio/006.mp3",
+     "size": 3649388,
+     "seconds": 912
+    },
+    {
+     "title": "Part 6 — Vulnerability Management",
+     "audio": "../content/blueops/audio/007.mp3",
+     "size": 2439596,
+     "seconds": 610
+    }
+   ]
+  }
+ ]
+}

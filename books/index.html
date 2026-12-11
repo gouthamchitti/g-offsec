@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07090e">
+<title>G OffSec Library — Books by Goutham Kumar</title>
+<meta name="description" content="Download free security books by Goutham Kumar: Threat Modeling and more, as PDF, EPUB, audiobook and video book.">
+<meta property="og:title" content="G OffSec Library — Threat Modeling and more">
+<meta property="og:description" content="Free security books by Goutham Kumar. Download as PDF, EPUB, audiobook or video book.">
+<link rel="icon" href="../icon/favicon.png">
+<link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to books</a>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="G OffSec Library home">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="96,50 73,89.8 27,89.8 4,50 27,10.2 73,10.2" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M62 38 A18 18 0 1 0 62 63 L62 52 L50 52" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>G&nbsp;OffSec <b>Library</b></span>
+  </a>
+  <label class="searchbox"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search books and chapters…" autocomplete="off" aria-label="Search books and chapters"></label>
+  <nav class="topnav">
+    <a href="../" class="ghost">Read online</a>
+    <div class="themes" role="radiogroup" aria-label="Theme">
+      <button data-theme-set="dark" role="radio" title="Dark">◐</button>
+      <button data-theme-set="light" role="radio" title="Light">☀</button>
+      <button data-theme-set="terminal" role="radio" title="Terminal">&gt;_</button>
+      <button data-theme-set="paper" role="radio" title="Paper">❦</button>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <section id="home">
+    <div id="featured" class="featured"></div>
+    <div class="shelf-head">
+      <h2>The library</h2>
+      <div class="chips" id="chips" role="group" aria-label="Filter by format">
+        <button class="chip on" data-f="all" aria-pressed="true">All</button>
+        <button class="chip" data-f="pdf" aria-pressed="false">PDF</button>
+        <button class="chip" data-f="epub" aria-pressed="false">EPUB</button>
+        <button class="chip" data-f="audio" aria-pressed="false">Audiobook</button>
+        <button class="chip" data-f="video" aria-pressed="false">Video book</button>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
+    <p id="empty" class="empty" hidden>No book or chapter matches that search.</p>
+    <section class="extras">
+      <div class="extra">
+        <h3>📱 Android app</h3>
+        <p>Every book, offline, with read-along narration.</p>
+        <a id="apk" class="btn ghost" href="#" rel="noopener">Get the APK</a>
+      </div>
+      <div class="extra">
+        <h3>📖 Read in the browser</h3>
+        <p>The online reader works offline after first load and syncs audio with the text.</p>
+        <a class="btn ghost" href="../">Open the reader</a>
+      </div>
+      <div class="extra">
+        <h3>🔗 Share</h3>
+        <p>Send anyone this page, or a direct link to a single book.</p>
+        <button class="btn ghost" id="shareHome">Copy library link</button>
+      </div>
+    </section>
+  </section>
+
+  <section id="detail" hidden></section>
+</main>
+
+<footer class="foot">
+  <span>© <span id="author">Goutham Kumar</span>. Free to read, download and share for learning.</span>
+  <span class="mono">no tracking · no sign-up · static site</span>
+</footer>
+
+<div id="player" class="player" hidden>
+  <img id="plCover" alt="">
+  <div class="pl-meta"><b id="plTitle"></b><span id="plSub"></span></div>
+  <button id="plPrev" class="pl-btn" aria-label="Previous chapter">⏮</button>
+  <button id="plPlay" class="pl-btn big" aria-label="Play">▶</button>
+  <button id="plNext" class="pl-btn" aria-label="Next chapter">⏭</button>
+  <div class="pl-seek"><span id="plCur">0:00</span><input id="plBar" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="plDur">0:00</span></div>
+  <button id="plRate" class="pl-btn small" aria-label="Playback speed">1×</button>
+  <button id="plClose" class="pl-btn small" aria-label="Close player">✕</button>
+  <audio id="audio" preload="none"></audio>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
