@@ -1,16 +1,23 @@
 {
   "threatmodel": {
     "slug": "threat-modeling-goutham-kumar",
-    "accent": "#b18cff",
-    "dark": "#1a1033",
+    "accent": "#5cc8ff",
+    "dark": "#0a1f3d",
     "print": "#6a3fd1",
     "emoji": "🧩",
     "category": "Defensive",
-    "tagline": "Fifty worked models, from design to defence",
-    "blurb": "A practitioner's manual for finding design weaknesses before an attacker does. Part 0 teaches the discipline: when to model, the techniques and tools, data-flow diagrams, trust zones and the DMZ, running a session step by step, and rating threats. Then come method runbooks and fifty complete threat models across web, API, cloud, mobile, identity, data and AI, OT/ICS and IoT.",
+    "tagline": "Fifty worked threat models, from design to defence",
+    "blurb": "A complete, publishable manual: the discipline in depth (lifecycle, techniques, market tools, diagrams, segregation, running a session, risk rating), eight method runbooks, and fifty worked threat models across web, API, cloud, mobile, identity, enterprise IT, data, AI, IoT and OT. Every scenario has a real story, a full architecture diagram with servers, databases, API gateways, a DMZ and trust zones, and a detailed step-by-step walkthrough.",
     "video": true,
     "featured": true,
-    "published": true
+    "published": true,
+    "pdf": "threat-modeling-runbooks-playbooks-chitti-goutham-kumar.pdf",
+    "author": "Chitti Goutham Kumar",
+    "subtitle": "Runbooks & Playbooks",
+    "series": "The Security Operations Field Library · Volume 4",
+    "edition": "2026-09-28",
+    "motto": "Draw it · Zone it · Break it on paper · Rate it · Fix the design",
+    "cover": "covers/threatmodel.jpg"
   },
   "zero2hero": {
     "slug": "cyber-zero-to-hero-goutham-kumar",

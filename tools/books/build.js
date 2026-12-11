@@ -117,9 +117,13 @@ ${chapters}
 }
 
 function slideHtml(b, m, i, total, ch) {
+  const author = m.author || AUTHOR;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Inter,'DejaVu Sans',sans-serif;background:#070a10;color:#fff}
-.bg{position:absolute;inset:0;background:radial-gradient(1100px 700px at 85% 15%, ${m.accent}55, transparent 60%),linear-gradient(135deg,#070a10,${m.dark})}
+@font-face{font-family:LatoW;font-weight:400;src:url('file://${ROOT}/books/fonts/lato-latin-400-normal.woff2')}
+@font-face{font-family:LatoW;font-weight:900;src:url('file://${ROOT}/books/fonts/lato-latin-900-normal.woff2')}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:LatoW,Lato,Inter,'DejaVu Sans',sans-serif;background:#06101f;color:#fff}
+.bg{position:absolute;inset:0;background:radial-gradient(1100px 700px at 85% 10%, ${m.accent}44, transparent 60%),linear-gradient(160deg,#06101f,${m.dark})}
+.rule{width:220px;height:6px;background:#ff8a3d;margin-top:34px}
 .grid{position:absolute;inset:0;background-image:linear-gradient(${m.accent}12 2px,transparent 2px),linear-gradient(90deg,${m.accent}12 2px,transparent 2px);background-size:60px 60px}
 .wrap{position:absolute;left:140px;right:140px;top:150px;bottom:120px;display:flex;flex-direction:column}
 .kick{font-family:'DejaVu Sans Mono',monospace;color:${m.accent};font-size:34px;letter-spacing:2px}
@@ -128,10 +132,10 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Inter,
 .foot{margin-top:auto;display:flex;align-items:center;gap:30px;font-size:30px;color:#cfd8e3}
 .bar{flex:1;height:10px;background:#ffffff1f;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:${(i / total) * 100}%;background:${m.accent}}
 </style></head><body><div class="bg"></div><div class="grid"></div><div class="wrap">
-<div class="kick">${m.emoji} ${esc(b.title.toUpperCase())} · VIDEO BOOK · ${AUTHOR.toUpperCase()}</div>
+<div class="kick" style="color:#ff8a3d">${esc((m.series || 'G OffSec').toUpperCase())}</div>
 <div class="num">${String(i).padStart(2, '0')}</div>
-<div class="t">${esc(ch.title)}</div>
-<div class="foot"><span>Chapter ${i} of ${total}</span><div class="bar"><i></i></div><span>G OffSec</span></div>
+<div class="t">${esc(ch.title)}</div><div class="rule"></div>
+<div class="foot"><span>Chapter ${i} of ${total}</span><div class="bar"><i></i></div><span>${esc(b.title)}${m.subtitle ? ' · ' + esc(m.subtitle) : ''} · ${esc(author)}</span></div>
 </div></body></html>`;
 }
 
@@ -154,11 +158,19 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Inter,
     // cover PNG (for EPUB cover + video intro)
     const tmp = path.join(ROOT, 'tools/books/.tmp', id);
     fs.mkdirSync(tmp, { recursive: true });
+    if (m.cover) {
+      // real cover art: render it to cover.png at 600 px wide
+      await page.setViewportSize({ width: 600, height: 848 });
+      await page.goto('file://' + path.join(OUT, m.cover));
+      await page.screenshot({ path: path.join(tmp, 'cover.png') });
+    } else {
     await page.setViewportSize({ width: 800, height: 1200 });
     await page.setContent(`<html><body style="margin:0">${svg.replace('width="1600" height="2400"', 'width="800" height="1200"')}</body></html>`);
     await page.screenshot({ path: path.join(tmp, 'cover.png') });
+    }
 
-    // PDF
+    // PDF (skipped when the author's original PDF is published instead)
+    if (!m.pdf) {
     console.log(`[${id}] pdf`);
     await page.setContent(printHtml(id, b, m), { waitUntil: 'load' });
     await page.pdf({
@@ -166,13 +178,17 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Inter,
       displayHeaderFooter: true, headerTemplate: '<span></span>',
       footerTemplate: `<div style="width:100%;font-size:8px;color:#8a94a3;padding:0 18mm;display:flex;justify-content:space-between;font-family:sans-serif"><span>${esc(b.title)} — ${AUTHOR}</span><span class="pageNumber"></span></div>`,
     });
+    }
 
     // Video-book slides (featured books only)
     if (m.video) {
       console.log(`[${id}] slides`);
       await page.setViewportSize({ width: 1920, height: 1080 });
       for (let i = 0; i < b.chapters.length; i++) {
-        await page.setContent(slideHtml(b, m, i + 1, b.chapters.length, b.chapters[i]));
+        const sf = path.join(tmp, 'slide.html');
+        fs.writeFileSync(sf, slideHtml(b, m, i + 1, b.chapters.length, b.chapters[i]));
+        await page.goto('file://' + sf);
+        await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: path.join(tmp, `slide-${String(i + 1).padStart(3, '0')}.png`) });
       }
     }

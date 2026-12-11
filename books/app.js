@@ -33,19 +33,21 @@
     var b = book, f = b.files;
     $('#top').innerHTML =
       '<div class="cover-stage"><img class="cover" src="' + b.cover + '" alt="Cover of ' + esc(b.title) + ' by ' + esc(data.author) + '"></div>' +
-      '<div><div class="pills"><span class="pill hot">Free</span><span class="pill">No sign-up</span><span class="pill">PDF · EPUB · Audio · Video</span></div>' +
-      '<h1>' + esc(b.title) + '</h1><p class="tag">' + esc(b.tagline) + '</p>' +
-      '<p class="byline">by <b>' + esc(data.author) + '</b></p>' +
+      '<div>' + (b.series ? '<p class="series">' + esc(b.series) + '</p>' : '') +
+      '<h1>' + esc(b.title) + (b.subtitle ? '<span class="sub">' + esc(b.subtitle) + '</span>' : '') + '</h1>' +
+      '<div class="rule"></div>' +
       '<p class="blurb">' + esc(b.blurb) + '</p>' +
+      '<div class="tags"><span class="tag-b"><b>50</b>scenarios</span><span class="tag-b"><b>8</b>method runbooks</span><span class="tag-b"><b>50</b>architecture diagrams</span><span class="tag-b"><b>STRIDE</b>· PASTA · LINDDUN</span></div>' +
+      '<p class="byline-caps">' + esc(data.author) + '</p>' + (b.motto ? '<p class="motto">' + esc(b.motto) + '</p>' : '') +
       '<div class="actions">' +
       (f.pdf ? '<a class="btn" href="' + f.pdf.href + '" download>⬇ Download PDF <small>' + mb(f.pdf.size) + '</small></a>' : '') +
       '<a class="btn ghost" href="#listen">🎧 Listen</a>' +
       (f.video ? '<a class="btn ghost" href="#watch">▶ Watch</a>' : '') +
       '<a class="btn ghost" href="#formats">All formats</a>' +
-      '</div></div>';
+      '</div>' + (b.edition ? '<p class="edition">Edition ' + esc(b.edition) + ' · Free · No sign-up</p>' : '') + '</div>';
     var models = b.sections.filter(function (s) { return s.code.indexOf('SC') === 0; }).length;
     var runbooks = b.sections.length - models;
-    $('#statband').innerHTML = [[models, 'worked threat models'], [runbooks, 'method runbooks'], [b.pages, 'pages'], [hm(b.audioSeconds), 'of narration']]
+    $('#statband').innerHTML = [[models, 'worked threat models'], [runbooks, 'method runbooks'], [b.pages, 'pages in print'], [hm(b.audioSeconds), 'of narration']]
       .map(function (s) { return '<div><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
     $('#dockCover').src = b.cover;
     if (f.pdf) { $('#dockPdf').href = f.pdf.href; $('#ctaPdf').href = f.pdf.href; $('#ctaPdf').setAttribute('download', ''); $('#peekPdf').href = f.pdf.href; }
@@ -53,7 +55,7 @@
 
   function renderFormats() {
     var b = book, f = b.files, cards = [];
-    if (f.pdf) cards.push(['📕', 'PDF', b.pages + ' pages, A4, print-ready with every diagram.', '<a class="btn" href="' + f.pdf.href + '" download>⬇ PDF <small>' + mb(f.pdf.size) + '</small></a>']);
+    if (f.pdf) cards.push(['📕', 'PDF · original edition', 'The book exactly as published: ' + b.pages + ' pages, A4, every diagram' + (b.edition ? ', edition ' + esc(b.edition) : '') + '.', '<a class="btn" href="' + f.pdf.href + '" download>⬇ PDF <small>' + mb(f.pdf.size) + '</small></a>']);
     if (f.epub) cards.push(['📗', 'EPUB', 'Reflowable ebook for Apple Books, Kobo, Google Play Books and Kindle (Send to Kindle).', '<a class="btn ghost" href="' + f.epub.href + '" download>⬇ EPUB <small>' + mb(f.epub.size) + '</small></a>']);
     if (b.audioSeconds) cards.push(['🎧', 'Audiobook', hm(b.audioSeconds) + ' of narration in ' + b.chapters.length + ' MP3 chapters.<div class="progress" hidden><i></i></div>', '<button class="btn ghost" data-act="zip">⬇ All MP3s (ZIP) <small>' + mb(b.audioBytes) + '</small></button>']);
     if (f.video) cards.push(['🎬', 'Video book', 'One MP4 with a title card and chapter marker for every chapter.', '<a class="btn ghost" href="' + f.video.href + '" download>⬇ MP4 <small>' + mb(f.video.size) + '</small></a>']);
