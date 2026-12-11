@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Writes books/catalog.json (sizes, durations, chapter list) for the library web app.
+Run after build.js and build.sh."""
+import json
+import os
+import subprocess
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+meta = json.load(open(os.path.join(ROOT, 'tools/books/meta.json')))
+lib = json.load(open(os.path.join(ROOT, 'content/library.json')))
+
+
+def duration(path):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
+                         capture_output=True, text=True).stdout.strip()
+    return round(float(out or 0))
+
+
+def size(rel):
+    return os.path.getsize(os.path.join(ROOT, rel))
+
+
+books = []
+for entry in lib:
+    bid = entry['id']
+    m = meta[bid]
+    book = json.load(open(os.path.join(ROOT, 'content', bid, 'book.json')))
+    chapters = []
+    for i, c in enumerate(book['chapters'], 1):
+        audio = f'content/{bid}/audio/{i:03d}.mp3'
+        ch = {'title': c['title']}
+        if os.path.exists(os.path.join(ROOT, audio)):
+            ch.update(audio='../' + audio, size=size(audio), seconds=duration(os.path.join(ROOT, audio)))
+        chapters.append(ch)
+    files = {}
+    for kind, name in (('pdf', f"{m['slug']}.pdf"), ('epub', f"{m['slug']}.epub"), ('video', f"{m['slug']}-video-book.mp4")):
+        rel = f'books/files/{bid}/{name}'
+        if os.path.exists(os.path.join(ROOT, rel)):
+            files[kind] = {'href': f'files/{bid}/{name}', 'size': size(rel)}
+    pdf = os.path.join(ROOT, f'books/files/{bid}/{m["slug"]}.pdf')
+    info = subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout
+    pages = next((int(l.split()[-1]) for l in info.splitlines() if l.startswith('Pages:')), None)
+    books.append({
+        'id': bid, 'title': book['title'], 'slug': m['slug'], 'category': m['category'], 'emoji': m['emoji'],
+        'accent': m['accent'], 'tagline': m['tagline'], 'blurb': m['blurb'], 'featured': bool(m.get('featured')),
+        'words': entry.get('words'), 'pages': pages, 'cover': f'covers/{bid}.svg',
+        'audioSeconds': sum(c.get('seconds', 0) for c in chapters),
+        'audioBytes': sum(c.get('size', 0) for c in chapters),
+        'files': files, 'chapters': chapters,
+    })
+
+books.sort(key=lambda b: not b['featured'])
+out = {'author': 'Goutham Kumar', 'apk': 'https://github.com/gouthamchitti/g-offsec/releases/tag/v1.0.0', 'books': books}
+json.dump(out, open(os.path.join(ROOT, 'books/catalog.json'), 'w'), ensure_ascii=False, indent=1)
+print('wrote books/catalog.json', len(books), 'books')

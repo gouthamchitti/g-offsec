@@ -320,3 +320,5 @@ body.reading{padding-top:calc(54px + 48px + env(safe-area-inset-top));padding-bo
 .legal a{color:var(--acc);word-break:break-word}
 .legal .legal-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--faint);font-family:var(--mono);font-size:12px}
 .dr-copy{display:block;margin-top:6px;color:var(--faint);font-size:10px;line-height:1.5}
+.hero-dl{display:inline-block;font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--acc);border:1px solid var(--line2);border-radius:10px;padding:7px 12px;margin:0 0 14px;text-decoration:none;background:var(--glass)}
+.hero-dl:hover{border-color:var(--acc)}
