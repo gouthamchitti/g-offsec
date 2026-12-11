@@ -15,7 +15,7 @@ for id in ${ONLY:-$(python3 -c "import json;print(' '.join(json.load(open('$META
   pandoc -f html+raw_html "${chapters[@]}" -o "$out/$slug.epub" \
     --metadata title="$title" --metadata author="Goutham Kumar" --metadata lang=en \
     --epub-cover-image="$tmp/cover.png" --toc --toc-depth=1 --split-level=1
-  if [ "$video" = "True" ]; then
+  if [ "$video" = "True" ] && [ -z "${SKIP_VIDEO:-}" ]; then
     echo "[$id] video book"
     rm -f "$tmp"/seg-*.mp4 "$tmp/list.txt" "$tmp/chapters.txt"
     printf ';FFMETADATA1\ntitle=%s — Video Book\nartist=Goutham Kumar\n' "$title" > "$tmp/chapters.txt"
