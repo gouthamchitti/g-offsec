@@ -58,7 +58,7 @@ for entry in lib:
             ch.update(audio='../' + audio, size=size(audio), seconds=duration(os.path.join(ROOT, audio)))
         chapters.append(ch)
     files = {}
-    for kind, name in (('pdf', f"{m['slug']}.pdf"), ('epub', f"{m['slug']}.epub"), ('video', f"{m['slug']}-video-book.mp4")):
+    for kind, name in (('pdf', m.get('pdf', f"{m['slug']}.pdf")), ('epub', f"{m['slug']}.epub"), ('video', f"{m['slug']}-video-book.mp4")):
         rel = f'books/files/{bid}/{name}'
         if os.path.exists(os.path.join(ROOT, rel)):
             files[kind] = {'href': f'files/{bid}/{name}', 'size': size(rel)}
@@ -67,12 +67,14 @@ for entry in lib:
                                                  capture_output=True, text=True).stdout or '{}')
                 files[kind]['chapters'] = [round(float(c['start_time']), 3) for c in info.get('chapters', [])]
     poster = f'books/files/{bid}/poster.jpg'
-    pdf = os.path.join(ROOT, f'books/files/{bid}/{m["slug"]}.pdf')
+    pdf = os.path.join(ROOT, f'books/files/{bid}/' + m.get('pdf', f'{m["slug"]}.pdf'))
     info = subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout
     pages = next((int(l.split()[-1]) for l in info.splitlines() if l.startswith('Pages:')), None)
     books.append({
         'id': bid, 'title': book['title'], 'slug': m['slug'], 'category': m['category'], 'emoji': m['emoji'],
         'accent': m['accent'], 'tagline': m['tagline'], 'blurb': m['blurb'], 'featured': bool(m.get('featured')),
+        'subtitle': m.get('subtitle'), 'series': m.get('series'), 'edition': m.get('edition'), 'motto': m.get('motto'),
+        'author': m.get('author'),
         'words': entry.get('words'), 'pages': pages, 'cover': m.get('cover', f'covers/{bid}.svg'),
         'poster': poster[len('books/'):] if os.path.exists(os.path.join(ROOT, poster)) else None,
         'audioSeconds': sum(c.get('seconds', 0) for c in chapters),
@@ -81,6 +83,6 @@ for entry in lib:
     })
 
 books.sort(key=lambda b: not b['featured'])
-out = {'author': 'Goutham Kumar', 'apk': 'https://github.com/gouthamchitti/g-offsec/releases/tag/v1.0.0', 'books': books}
+out = {'author': (books[0].get('author') if books else None) or 'Goutham Kumar', 'apk': 'https://github.com/gouthamchitti/g-offsec/releases/tag/v1.0.0', 'books': books}
 json.dump(out, open(os.path.join(ROOT, 'books/catalog.json'), 'w'), ensure_ascii=False, indent=1)
 print('wrote books/catalog.json', len(books), 'books')

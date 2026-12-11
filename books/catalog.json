@@ -1,5 +1,5 @@
 {
- "author": "Goutham Kumar",
+ "author": "Chitti Goutham Kumar",
  "apk": "https://github.com/gouthamchitti/g-offsec/releases/tag/v1.0.0",
  "books": [
   {
@@ -8,28 +8,33 @@
    "slug": "threat-modeling-goutham-kumar",
    "category": "Defensive",
    "emoji": "🧩",
-   "accent": "#b18cff",
-   "tagline": "Fifty worked models, from design to defence",
-   "blurb": "A practitioner's manual for finding design weaknesses before an attacker does. Part 0 teaches the discipline: when to model, the techniques and tools, data-flow diagrams, trust zones and the DMZ, running a session step by step, and rating threats. Then come method runbooks and fifty complete threat models across web, API, cloud, mobile, identity, data and AI, OT/ICS and IoT.",
+   "accent": "#5cc8ff",
+   "tagline": "Fifty worked threat models, from design to defence",
+   "blurb": "A complete, publishable manual: the discipline in depth (lifecycle, techniques, market tools, diagrams, segregation, running a session, risk rating), eight method runbooks, and fifty worked threat models across web, API, cloud, mobile, identity, enterprise IT, data, AI, IoT and OT. Every scenario has a real story, a full architecture diagram with servers, databases, API gateways, a DMZ and trust zones, and a detailed step-by-step walkthrough.",
    "featured": true,
+   "subtitle": "Runbooks & Playbooks",
+   "series": "The Security Operations Field Library · Volume 4",
+   "edition": "2026-09-28",
+   "motto": "Draw it · Zone it · Break it on paper · Rate it · Fix the design",
+   "author": "Chitti Goutham Kumar",
    "words": 40967,
-   "pages": 134,
-   "cover": "covers/threatmodel.svg",
+   "pages": 154,
+   "cover": "covers/threatmodel.jpg",
    "poster": "files/threatmodel/poster.jpg",
    "audioSeconds": 17137,
    "audioBytes": 68540152,
    "files": {
     "pdf": {
-     "href": "files/threatmodel/threat-modeling-goutham-kumar.pdf",
-     "size": 1996534
+     "href": "files/threatmodel/threat-modeling-runbooks-playbooks-chitti-goutham-kumar.pdf",
+     "size": 1357237
     },
     "epub": {
      "href": "files/threatmodel/threat-modeling-goutham-kumar.epub",
-     "size": 1145734
+     "size": 498196
     },
     "video": {
      "href": "files/threatmodel/threat-modeling-goutham-kumar-video-book.mp4",
-     "size": 79913657,
+     "size": 80700378,
      "chapters": [
       0.0,
       283.968,
