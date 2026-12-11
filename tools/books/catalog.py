@@ -62,6 +62,10 @@ for entry in lib:
         rel = f'books/files/{bid}/{name}'
         if os.path.exists(os.path.join(ROOT, rel)):
             files[kind] = {'href': f'files/{bid}/{name}', 'size': size(rel)}
+            if kind == 'video':  # exact chapter start times from the MP4's chapter markers
+                info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_chapters', '-of', 'json', os.path.join(ROOT, rel)],
+                                                 capture_output=True, text=True).stdout or '{}')
+                files[kind]['chapters'] = [round(float(c['start_time']), 3) for c in info.get('chapters', [])]
     poster = f'books/files/{bid}/poster.jpg'
     pdf = os.path.join(ROOT, f'books/files/{bid}/{m["slug"]}.pdf')
     info = subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout

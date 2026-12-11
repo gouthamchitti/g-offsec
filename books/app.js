@@ -68,10 +68,10 @@
     $('#watchNote').textContent = 'The whole book, narrated, with a title card for each of the ' + book.chapters.length + ' chapters. ' + hm(book.audioSeconds) + '.';
     $('#watchBox').innerHTML = '<div class="video-wrap"><video controls preload="metadata" playsinline poster="' + (book.poster || '') + '" src="' + v.href + '"></video></div>' +
       '<div class="jump" id="jump"></div>';
-    var vid = $('#watchBox video'), t = 0;
+    var vid = $('#watchBox video'), starts = v.chapters || [], t = 0;
     $('#jump').innerHTML = '<span class="mono">Jump to:</span>' + book.chapters.map(function (c, i) {
-      var start = t; t += c.seconds || 0;
-      return '<button class="chip" data-t="' + start + '" title="' + esc(c.title) + '">' + pad(i + 1) + '</button>';
+      var start = starts[i] != null ? starts[i] : t; t += c.seconds || 0;
+      return '<button class="chip" data-t="' + start + '" title="' + esc(c.title) + '" aria-label="Jump to chapter ' + (i + 1) + ': ' + esc(c.title) + '">' + pad(i + 1) + '</button>';
     }).join('');
     $$('#jump [data-t]').forEach(function (btn) {
       btn.addEventListener('click', function () { vid.currentTime = +btn.dataset.t; vid.play().catch(function () {}); if (!audio.paused) audio.pause(); });
