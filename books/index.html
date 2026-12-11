@@ -9,6 +9,9 @@
 <title>Threat Modeling by Goutham Kumar — free PDF, EPUB, audiobook and video book</title>
 <meta name="description" content="Threat Modeling by Goutham Kumar: the discipline, eight method runbooks and fifty worked threat models. Download free as PDF, EPUB, audiobook or video book.">
 <meta property="og:title" content="Threat Modeling — Goutham Kumar">
+<meta property="og:image" content="https://gouthamchitti.github.io/g-offsec/books/files/threatmodel/social.jpg">
+<meta property="og:type" content="book">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:description" content="Fifty worked threat models, from design to defence. Free PDF, EPUB, audiobook and video book.">
 <link rel="icon" href="../icon/favicon.png">
 <link rel="stylesheet" href="app.css">
@@ -22,9 +25,10 @@
     <span>Threat&nbsp;<b>Modeling</b></span>
   </a>
   <nav class="sections" aria-label="Sections">
-    <a href="#formats">Download</a><a href="#watch">Watch</a><a href="#listen">Listen</a><a href="#models">50 models</a><a href="#contents">Contents</a>
+    <a href="#formats">Download</a><a href="#watch">Watch</a><a href="#listen">Listen</a><a href="#learn">Learn</a><a href="#models">50 models</a><a href="#contents">Contents</a><a href="#author">Author</a>
   </nav>
   <div class="topnav">
+    <a class="li-btn" href="https://www.linkedin.com/in/chittigouthamkumar/" target="_blank" rel="noopener" aria-label="Goutham Kumar on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a>
     <div class="themes" role="radiogroup" aria-label="Theme">
       <button data-theme-set="dark" role="radio" title="Dark">◐</button>
       <button data-theme-set="light" role="radio" title="Light">☀</button>
@@ -34,44 +38,73 @@
   </div>
 </header>
 
+<div class="ambient" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="gridbg"></i></div>
 <main id="main">
   <section id="top" class="featured hero"></section>
   <div id="statband" class="statband"></div>
 
-  <section id="formats" class="block">
+  <section id="learn" class="block reveal">
+    <div class="block-head"><span class="kicker">What you'll be able to do</span><h2>From blank whiteboard to a defended design</h2><p>Part 0 teaches the craft. The runbooks make it repeatable. The fifty models show it done end to end.</p></div>
+    <div class="learn">
+      <div class="lc"><span>01</span><h3>Know when to model</h3><p>Before, during and after a build: where threat modeling pays off across the lifecycle.</p></div>
+      <div class="lc"><span>02</span><h3>Pick the right technique</h3><p>STRIDE, attack trees, abuse cases, LINDDUN and more, and how to choose between them.</p></div>
+      <div class="lc"><span>03</span><h3>Draw the system</h3><p>Architecture and data-flow diagrams that make trust boundaries impossible to miss.</p></div>
+      <div class="lc"><span>04</span><h3>Segregate it</h3><p>Trust zones, the DMZ and segmentation designed in, not bolted on.</p></div>
+      <div class="lc"><span>05</span><h3>Run the session</h3><p>A step-by-step exercise you can facilitate with your own team tomorrow.</p></div>
+      <div class="lc"><span>06</span><h3>Rate and fix</h3><p>Prioritise what you find and map every threat to a concrete control.</p></div>
+    </div>
+  </section>
+
+  <section id="formats" class="block reveal">
     <div class="block-head"><span class="kicker">Free download</span><h2>Pick your format</h2><p>Every format is the complete book. No sign-up, no email, no tracking.</p></div>
     <div id="formatGrid" class="formats"></div>
   </section>
 
-  <section id="watch" class="block">
+  <section id="watch" class="block reveal">
     <div class="block-head"><span class="kicker">Video book</span><h2>Watch it</h2><p id="watchNote"></p></div>
     <div id="watchBox"></div>
   </section>
 
-  <section id="listen" class="block">
+  <section id="listen" class="block reveal">
     <div class="block-head"><span class="kicker">Audiobook</span><h2>Listen chapter by chapter</h2><p id="listenNote"></p></div>
     <div id="chapterList" class="chapters"></div>
   </section>
 
-  <section id="models" class="block">
+  <section id="models" class="block reveal">
     <div class="block-head"><span class="kicker">The heart of the book</span><h2>Fifty worked threat models</h2><p>Each one is a real kind of system with an architecture diagram, a segregation design, a STRIDE threat table, an attack tree and mitigations mapped to controls. Tap one to hear its chapter.</p></div>
     <div class="chips" id="domainChips" role="group" aria-label="Filter models by domain"></div>
     <div id="modelGrid" class="models"></div>
   </section>
 
-  <section id="peek" class="block">
+  <section id="peek" class="block reveal">
     <div class="block-head"><span class="kicker">Peek inside</span><h2>A page from the book</h2><p>The opening of the first worked model, exactly as it appears in the book.</p></div>
     <div class="peek-wrap"><article id="peekBox" class="peek"></article><div class="peek-fade"><a class="btn" id="peekPdf" href="#formats">Read the full model in the PDF</a></div></div>
   </section>
 
-  <section id="contents" class="block">
+  <section id="contents" class="block reveal">
     <div class="block-head"><span class="kicker">Table of contents</span><h2>What's inside</h2></div>
     <div id="toc" class="toc-grid"></div>
   </section>
 
-  <section class="block cta">
+  <section id="author" class="block reveal">
+    <div class="author">
+      <img class="avatar" src="author.jpg" alt="Goutham Kumar" width="160" height="160">
+      <div>
+        <span class="kicker">About the author</span>
+        <h2>Goutham Kumar</h2>
+        <p class="role">Cybersecurity consultant and trainer · founder of <a href="https://cybertrainer.in" target="_blank" rel="noopener">CyberTrainer.in</a></p>
+        <p>Goutham writes practical field manuals for security teams: threat modeling, threat hunting, threat intelligence, incident response and blue-team operations. Threat Modeling is method first, then fifty worked examples you can adapt to your own systems.</p>
+        <div class="actions">
+          <a class="btn li" href="https://www.linkedin.com/in/chittigouthamkumar/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg> Connect on LinkedIn</a>
+          <a class="btn ghost" href="https://cybertrainer.in" target="_blank" rel="noopener">cybertrainer.in ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block cta reveal">
     <h2>Share it with your team</h2>
-    <p>Send this page to anyone. It works on phones, tablets and laptops.</p>
+    <p>Send this page to anyone. It works on phones, tablets and laptops. Questions or feedback? <a href="https://www.linkedin.com/in/chittigouthamkumar/" target="_blank" rel="noopener">Message Goutham on LinkedIn</a>.</p>
     <div class="actions center">
       <button class="btn" id="shareBtn">🔗 Share this book</button>
       <a class="btn ghost" id="ctaPdf" href="#formats">⬇ Download the PDF</a>
@@ -80,7 +113,7 @@
 </main>
 
 <footer class="foot">
-  <span>© Goutham Kumar. Free to read, download and share for learning.</span>
+  <span>© Goutham Kumar · <a href="https://www.linkedin.com/in/chittigouthamkumar/" target="_blank" rel="noopener">LinkedIn</a> · Free to read, download and share for learning.</span>
   <span class="mono">no tracking · no sign-up · static site</span>
 </footer>
 
@@ -95,6 +128,8 @@
   <button id="plClose" class="pl-btn small" aria-label="Close player">✕</button>
   <audio id="audio" preload="none"></audio>
 </div>
+
+<div id="dock" class="dock" hidden><img src="" alt="" id="dockCover"><div><b>Threat Modeling</b><span>Free · PDF, EPUB, audio, video</span></div><a class="btn" id="dockPdf" href="#formats" download>⬇ PDF</a></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>

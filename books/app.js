@@ -33,7 +33,7 @@
     var b = book, f = b.files;
     $('#top').innerHTML =
       '<div class="cover-stage"><img class="cover" src="' + b.cover + '" alt="Cover of ' + esc(b.title) + ' by ' + esc(data.author) + '"></div>' +
-      '<div><div class="kicker">Free book · ' + esc(b.category) + ' security</div>' +
+      '<div><div class="pills"><span class="pill hot">Free</span><span class="pill">No sign-up</span><span class="pill">PDF · EPUB · Audio · Video</span></div>' +
       '<h1>' + esc(b.title) + '</h1><p class="tag">' + esc(b.tagline) + '</p>' +
       '<p class="byline">by <b>' + esc(data.author) + '</b></p>' +
       '<p class="blurb">' + esc(b.blurb) + '</p>' +
@@ -47,7 +47,8 @@
     var runbooks = b.sections.length - models;
     $('#statband').innerHTML = [[models, 'worked threat models'], [runbooks, 'method runbooks'], [b.pages, 'pages'], [hm(b.audioSeconds), 'of narration']]
       .map(function (s) { return '<div><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
-    if (f.pdf) { $('#ctaPdf').href = f.pdf.href; $('#ctaPdf').setAttribute('download', ''); $('#peekPdf').href = f.pdf.href; }
+    $('#dockCover').src = b.cover;
+    if (f.pdf) { $('#dockPdf').href = f.pdf.href; $('#ctaPdf').href = f.pdf.href; $('#ctaPdf').setAttribute('download', ''); $('#peekPdf').href = f.pdf.href; }
   }
 
   function renderFormats() {
@@ -228,11 +229,36 @@
     }
   }
 
+  /* ---------- polish: reveal on scroll, active section in the nav, mobile download dock ---------- */
+  function enhance() {
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if ('IntersectionObserver' in window && !reduce) {
+      var ro = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -8% 0px' });
+      $$('.reveal').forEach(function (el) { el.classList.add('pre'); ro.observe(el); });
+    }
+    if ('IntersectionObserver' in window) {
+      var links = $$('.sections a');
+      var so = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id); });
+        });
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      links.forEach(function (a) { var t = document.getElementById(a.getAttribute('href').slice(1)); if (t) so.observe(t); });
+      var dock = $('#dock');
+      var ho = new IntersectionObserver(function (es) { dock.hidden = es[0].isIntersecting; });
+      ho.observe($('#top'));
+    }
+  }
+
   $('#shareBtn').addEventListener('click', function () { if (book) share(); });
 
   fetch('catalog.json').then(function (r) { return r.json(); }).then(function (d) {
     data = d; book = d.books[0];
     renderHero(); renderFormats(); renderWatch(); renderListen(); renderModels(); renderPeek(); renderToc();
+    enhance();
     if (location.hash && location.hash.length > 1) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   }).catch(function () { $('#top').innerHTML = '<p class="empty">Could not load the book. Please refresh.</p>'; });
 })();
