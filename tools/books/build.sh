@@ -23,8 +23,8 @@ for id in ${ONLY:-$(python3 -c "import json;print(' '.join(json.load(open('$META
     for f in content/$id/audio/*.mp3; do
       i=$((i+1)); n=$(printf %03d $i)
       ffmpeg -v error -y -loop 1 -framerate 1 -i "$tmp/slide-$n.png" -i "$f" \
-        -vf scale=1280:720 -c:v libx264 -preset medium -tune stillimage -crf 30 -pix_fmt yuv420p -r 1 -g 300 \
-        -c:a copy -shortest -movflags +faststart "$tmp/seg-$n.mp4"
+        -vf scale=960:540 -c:v libx264 -preset slow -tune stillimage -crf 34 -pix_fmt yuv420p -r 1 -g 120 -profile:v main \
+        -c:a aac -b:a 32k -ac 1 -ar 24000 -shortest -movflags +faststart "$tmp/seg-$n.mp4"
       echo "file 'seg-$n.mp4'" >> "$tmp/list.txt"
       dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$tmp/seg-$n.mp4")
       end=$(python3 -c "print(int($start + $dur*1000))")
